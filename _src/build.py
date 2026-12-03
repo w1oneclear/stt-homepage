@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""ST&T 정적 사이트 빌드: _src/pages/*.html + site.json -> 저장소 루트의 페이지들.
+
+사용: python3 _src/build.py            (GitHub Pages용, 깔끔한 주소)
+      python3 _src/build.py --preview  (로컬·미리보기용, index.html 명시 링크)
+"""
+import json, os, re, sys, html, datetime
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, '_src')
+OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else ROOT
+PREVIEW = '--preview' in sys.argv
+
+cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
+C, P = cfg['company'], cfg['pages']
+SITE = cfg['site_url'].rstrip('/') + '/'
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'faq', 'insights', 'contact', 'privacy']
+NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'faq', 'insights']
+esc = lambda s: html.escape(str(s), quote=True)
+
+# ---- 서비스 노출 스위치 (site.json services[].enabled) ----
+SVC = cfg['services']
+ON = set(x['id'] for x in SVC if x['enabled'])
+if any(x['enabled'] for x in SVC if x['group'] == 'cert'):
+    ON.add('cert')  # 기업인증(벤처·연구소·이노비즈 등) 중 하나라도 켜짐
+POSTS = cfg.get('insights', [])
+if POSTS:
+    ON.add('insights')  # 인사이트 글이 1개 이상일 때만 메뉴·페이지 생성
+CHANNELS = [(k, label, C.get(k, '')) for k, label in (('blog', '블로그'), ('youtube', '유튜브')) if C.get(k)]
+for k, _, _ in CHANNELS:
+    ON.add(k)  # 주소가 있는 채널만 노출
+
+
+def social_html():
+    if not CHANNELS:
+        return ''
+    return '<div class="social">%s</div>' % ''.join(
+        '<a href="%s" target="_blank" rel="noopener">%s</a>' % (esc(u), label) for _, label, u in CHANNELS)
+
+
+def post_html(x):
+    kind = {'blog': '블로그', 'youtube': '유튜브'}.get(x.get('type'), '인사이트')
+    return ('<a class="post" href="%s" target="_blank" rel="noopener"><p class="post-meta">%s · %s</p>'
+            '<h3>%s</h3><p>%s</p></a>') % (esc(x['url']), kind, esc(x.get('date', '')), esc(x['title']), esc(x.get('summary', '')))
+
+
+def is_on(ids):
+    return any(i in ON for i in (ids if isinstance(ids, list) else [ids]))
+
+
+def page_on(n):
+    return P[n].get('auto') is None or P[n]['auto'] in ON
+
+
+ACTIVE = [n for n in ORDER if page_on(n)]
+
+
+def gate(body):
+    """<!--if:a,b-->...<!--/if:a,b--> 는 a·b 중 하나라도 켜졌을 때만, <!--ifnot:a-->...<!--/ifnot:a--> 는 꺼졌을 때만 남깁니다."""
+    body = re.sub(r'<!--if:([\w,]+)-->(.*?)<!--/if:\1-->', lambda m: m.group(2) if is_on(m.group(1).split(',')) else '', body, flags=re.S)
+    body = re.sub(r'<!--ifnot:([\w,]+)-->(.*?)<!--/ifnot:\1-->', lambda m: '' if is_on(m.group(1).split(',')) else m.group(2), body, flags=re.S)
+    assert '<!--if' not in body and '<!--/if' not in body, '짝이 맞지 않는 if 블록이 있습니다'
+    return body
+
+
+CASES = [c for c in cfg['cases'] if 'svc' not in c or is_on(c['svc'])]
+FAQ = [x[:2] for x in cfg['faq'] if len(x) < 3 or is_on(x[2])]
+
+
+def pills_html():
+    items = [x for x in SVC if x['enabled']] + [{'pill': '기타·미정', 'pill_label': '잘 모르겠어요'}]
+    return ''.join('<label><input type="checkbox" name="services" value="%s"><span>%s</span></label>' % (
+        esc(x['pill']), esc(x.get('pill_label', x['pill']))) for x in items)
+
+
+def rel_root(name):
+    return '' if name == 'home' else '../'
+
+
+def link(name, root):
+    p = P[name]['path']
+    if PREVIEW:
+        return root + (p + 'index.html' if p else 'index.html')
+    return root + p if (root or p) else './'
+
+
+def case_html(c, root):
+    tags = ''.join('<span>%s</span>' % esc(t) for t in c['tags'])
+    return ('<article class="case" data-cat="%s"><img class="case-img" src="%sassets/img/%s.svg" width="640" height="400" alt="" loading="lazy">'
+            '<div class="case-tags">%s</div><h3>%s</h3><dl><dt>기간</dt><dd>%s</dd><dt>과제</dt><dd>%s</dd></dl>'
+            '<p class="case-res">%s</p></article>') % (esc(c['cat']), root, c['img'], tags, esc(c['title']),
+                                                       esc(c['period']), esc(c['task']), esc(c['result']))
+
+
+def faq_html(items):
+    return ''.join('<details><summary>%s</summary><p class="a">%s</p></details>' % (esc(q), esc(a)) for q, a in items)
+
+
+def jsonld(name):
+    org = {
+        '@type': ['Organization', 'ProfessionalService'],
+        '@id': SITE + '#org',
+        'name': C['name'], 'alternateName': [C['brand'], C['nameEn']],
+        'url': SITE, 'logo': SITE + 'assets/img/logo.png', 'image': SITE + 'assets/img/og.png',
+        'description': P['home']['description'],
+        'slogan': C['nameEn'], 'areaServed': {'@type': 'Country', 'name': '대한민국'},
+        'knowsAbout': ['수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
+        'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'ST&T ' + cfg['positioning'], 'itemListElement': [
+            {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': x['name'], 'description': x['summary'],
+                                               'url': SITE + x['url']}}
+            for x in SVC if x['enabled']]},
+    }
+    if CHANNELS:
+        org['sameAs'] = [u for _, _, u in CHANNELS]
+    if C.get('confirmed'):
+        org.update({'telephone': C['tel'], 'email': C['email']})  # 대표자명·주소는 게시하지 않음 (대표님 지시)
+    graph = [org, {'@type': 'WebSite', '@id': SITE + '#site', 'url': SITE, 'name': C['brand'], 'inLanguage': 'ko-KR',
+                   'publisher': {'@id': SITE + '#org'}}]
+    if name != 'home':
+        graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': '홈', 'item': SITE},
+            {'@type': 'ListItem', 'position': 2, 'name': P[name]['nav'] or P[name]['title'].split(' |')[0],
+             'item': SITE + P[name]['path']}]})
+    if name in ('faq', 'home'):
+        items = FAQ if name == 'faq' else FAQ[:4]
+        graph.append({'@type': 'FAQPage', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]})
+    data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, indent=1)
+    return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
+
+
+def header(name, root):
+    nav = ''.join('<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == name else '', P[n]['nav'])
+                  for n in NAV if page_on(n))
+    return ('<header class="hd" id="hd"><div class="wrap hd-in">'
+            '<a class="logo" href="%s" aria-label="ST&amp;T 홈"><img src="%sassets/img/logo.png" width="440" height="124" alt="ST&amp;T Sustainable Trade &amp; Trace"></a>'
+            '<nav class="gnb" id="gnb" aria-label="주 메뉴">%s' + social_html() + '<a href="%s" class="btn btn-y btn-sm gnb-cta">무료 상담신청</a></nav>'
+            '<button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="gnb"><span></span><span></span><span></span></button>'
+            '</div></header>') % (link('home', root), root, nav, link('contact', root))
+
+
+def footer(name, root):
+    fbar = '' if name == 'contact' else (
+        '<div class="fbar" id="fbar"><a href="tel:%s">전화</a><a href="%s" target="_blank" rel="noopener">카카오톡</a>'
+        '<a href="%s" class="fbar-main">무료 상담신청</a></div>') % (esc(C['tel']), esc(C['kakao']), link('contact', root))
+    return ('<footer class="ft"><div class="wrap ft-in"><div>'
+            '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
+            '<p class="ft-info">%s | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
+            '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">상담신청</a></nav></div>'
+            '<div class="wrap ft-copy">© %d ST&amp;T Co., Ltd. All rights reserved.</div></footer>%s') % (
+        root, esc(C['name']), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
+        esc(C['hours']), link('privacy', root), link('contact', root), datetime.date.today().year, fbar)
+
+
+def head(name, root):
+    p = P[name]
+    url = SITE + p['path']
+    v = ''
+    if cfg.get('naver_verification'):
+        v += '<meta name="naver-site-verification" content="%s">' % esc(cfg['naver_verification'])
+    if cfg.get('google_verification'):
+        v += '<meta name="google-site-verification" content="%s">' % esc(cfg['google_verification'])
+    robots = 'noindex,follow' if name == 'privacy' else 'index,follow,max-image-preview:large'
+    return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<title>{t}</title>\n<meta name="description" content="{d}">\n<meta name="robots" content="{r}">\n'
+            '<link rel="canonical" href="{u}">\n{v}'
+            '<meta property="og:type" content="website">\n<meta property="og:site_name" content="ST&amp;T">\n'
+            '<meta property="og:locale" content="ko_KR">\n<meta property="og:title" content="{t}">\n'
+            '<meta property="og:description" content="{d}">\n<meta property="og:url" content="{u}">\n'
+            '<meta property="og:image" content="{s}assets/img/og.png">\n<meta property="og:image:width" content="1200">\n'
+            '<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n'
+            '<meta name="theme-color" content="#141421">\n'
+            '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
+            '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
+            '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
+            '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">\n'
+            '<link rel="stylesheet" href="{root}assets/style.css">\n{ld}\n</head>\n').format(
+        t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name))
+
+
+def render(name):
+    root = rel_root(name)
+    body = open(os.path.join(SRC, 'pages', name + '.html'), encoding='utf-8').read()
+    subs = dict((k, esc(v)) for k, v in C.items())
+    n_main = sum(1 for x in SVC if x['enabled'] and x['group'] == 'main') + (1 if 'cert' in ON else 0)
+    subs.update(cases_home=''.join(case_html(c, root) for c in CASES[:3]),
+                cases_all=''.join(case_html(c, root) for c in CASES),
+                faq_home=faq_html(FAQ[:4]), faq_all=faq_html(FAQ), root=root,
+                svc_pills=pills_html(), svc_grid='grid-svc',
+                insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]))
+    body = gate(body)
+    body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
+    if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
+        body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
+        body = body.replace('href="../"', 'href="../index.html"')
+    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'page': name}, ensure_ascii=False)
+    doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
+           header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
+           '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js" defer></script>\n</body>\n</html>\n' % (cfgjs, root))
+    out = os.path.join(OUT, P[name]['path'], 'index.html')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'w', encoding='utf-8').write(doc)
+    return out
+
+
+def extras():
+    today = datetime.date.today().isoformat()
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for n in ACTIVE:
+        if n == 'privacy':
+            continue
+        sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
+    sm.append('</urlset>')
+    open(os.path.join(OUT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
+    open(os.path.join(OUT, 'robots.txt'), 'w').write(
+        'User-agent: *\nAllow: /\nDisallow: /_src/\nDisallow: /_apps-script/\n\n'
+        '# AI 검색·답변 엔진 허용 (GEO)\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\n'
+        'User-agent: ClaudeBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n'
+        'User-agent: Yeti\nAllow: /\n\nSitemap: %ssitemap.xml\n' % SITE)
+    lines = ['# ST&T 주식회사 (Sustainable Trade & Trace)', '',
+             '> ' + P['home']['description'], '',
+             '전문 분야: ' + cfg['positioning'], '',
+             '## 서비스']
+    lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
+    lines += ['', '## 주요 페이지']
+    lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
+    lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
+    open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
+    nf = render('home').replace('', '')  # ensure home exists
+    h = open(nf, encoding='utf-8').read()
+    m = re.search(r'<main id="main">.*?</main>', h, re.S)
+    notfound = h[:m.start()] + ('<main id="main"><div class="sub-hero"><div class="wrap"><p class="eyebrow">404</p>'
+                                '<h1>페이지를 찾을 수 없습니다</h1><p class="lead">주소가 바뀌었거나 삭제된 페이지입니다.</p>'
+                                '<div class="cta-row"><a class="btn btn-y" href="%s">홈으로</a></div></div></div></main>' % SITE) + h[m.end():]
+    notfound = notfound.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex">')
+    # 404는 어느 경로에서든 열리므로 상대경로를 절대경로로
+    notfound = notfound.replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
+    notfound = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, notfound).replace('href="./"', 'href="%s"' % SITE)
+    if not PREVIEW:
+        open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(notfound)
+
+
+if __name__ == '__main__':
+    for n in ORDER:
+        if page_on(n):
+            print('built', render(n))
+        elif P[n]['path'] and os.path.isdir(os.path.join(OUT, P[n]['path'])):
+            print('주의: %s 서비스가 꺼져 있습니다. 이전에 만든 %s 폴더를 저장소에서 지워 주세요.' % (n, P[n]['path']))
+    extras()
+    print('built sitemap.xml robots.txt llms.txt 404.html')
