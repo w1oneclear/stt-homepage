@@ -38,7 +38,7 @@ const CONFIG = {
     bizNo: '809-81-03081',
     tel: '02-542-5444',
     email: 'contact@stnt.co.kr',
-    kakao: 'https://pf.kakao.com/',      // 카카오톡 채널 채팅 URL
+    kakao: 'https://pf.kakao.com/_RkxceX/chat', // 카카오톡 채널 채팅 URL
     hours: '평일 09:00 - 18:00 (점심 12:00 - 13:00)',
     retention: '상담 종료 후 1년'
   }
