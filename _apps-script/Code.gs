@@ -24,7 +24,7 @@ const CONFIG = {
     name: 'ST&T 주식회사',
     nameEn: 'Sustainable Trade & Trace',
     bizNo: '000-00-00000',
-    tel: '02-0000-0000',
+    tel: '02-542-5444',
     email: 'contact@stnt.co.kr',
     kakao: 'https://pf.kakao.com/',      // 카카오톡 채널 채팅 URL
     hours: '평일 09:00 - 18:00 (점심 12:00 - 13:00)',
