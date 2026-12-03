@@ -253,6 +253,96 @@
     });
   }
 
+  /* 인증 기간·지원금 계산기 (/calculator/): ?c=iso9001,aeo&e=50&r=1&g=busan 로 결과 공유 */
+  var cForm = $('#calcForm'), cDataEl = $('#calcData');
+  if (cForm && cDataEl) {
+    var CD = JSON.parse(cDataEl.textContent), CBY = {};
+    CD.certs.forEach(function (c) { CBY[c.id] = c; });
+    var cesc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var md5 = function (tbl, n) { var t = CD.md5[tbl]; if (!t) return null; for (var i = 0; i < t.length; i++) if (n <= t[i][0]) return t[i][1]; return t[t.length - 1][1]; };
+    var rng = function (a, b, u) { return a === b ? a + u : a + '~' + b + u; };
+    var grpSvc = { 'ISO': 'ISO', 'AEO': 'AEO 공인', '해외인증': '해외인증' };
+    var cRun = function () {
+      var sel = $$('input[name="c"]:checked', cForm).map(function (i) { return CBY[i.value]; });
+      var emp = Math.max(1, Math.min(20000, parseInt($('#calcEmp').value, 10) || 1));
+      var rd = +$('#calcReady').value, reg = $('#calcRegion').value;
+      var u = new URLSearchParams();
+      if (sel.length) u.set('c', sel.map(function (c) { return c.id; }).join(','));
+      u.set('e', emp); u.set('r', rd); u.set('g', reg);
+      history.replaceState(null, '', location.pathname + '?' + u.toString() + location.hash);
+      $('#calcEmpty').hidden = !!sel.length; $('#calcOut').hidden = !sel.length;
+      if (!sel.length) return;
+      var isos = sel.filter(function (c) { return c.group === 'ISO'; });
+      var tracks = [], cards = [], daySum = 0, dayUnknown = 0;
+      if (isos.length) {
+        var pa = 0, pb = 0;
+        isos.forEach(function (c) { pa = Math.max(pa, c.prep[rd][0]); pb = Math.max(pb, c.prep[rd][1]); });
+        var extra = Math.min(isos.length - 1, 3);
+        pa += extra; pb += extra;
+        tracks.push({ n: isos.length > 1 ? 'ISO ' + isos.length + '종 통합' : isos[0].name, segs: [{ t: '체계 구축·운영 기록', a: pa, b: pb }, { t: '인증심사', a: 1, b: 1 }] });
+        isos.forEach(function (c) {
+          var d = c.md5 ? md5(c.md5, emp) : null;
+          if (d) daySum += d; else dayUnknown++;
+          cards.push({ c: c, rows: [['준비 기간', rng(c.prep[rd][0], c.prep[rd][1], '개월') + (isos.length > 1 ? ' (통합 진행 시 함께 준비)' : '')],
+            ['최초 인증심사', d ? d + '일 (1·2단계 합계, ' + emp + '명 기준)' : '인증기관이 규격별 기준으로 산정'],
+            ['사후·갱신심사', d ? '매년 약 ' + Math.max(1, Math.round(d / 3 * 2) / 2) + '일 · 3년 뒤 갱신 약 ' + Math.max(1, Math.round(d * 2 / 3 * 2) / 2) + '일' : '매년 사후심사, 3년마다 갱신심사']] });
+        });
+      }
+      sel.filter(function (c) { return c.group === 'AEO'; }).forEach(function (c) {
+        var p = c.prep[rd];
+        tracks.push({ n: c.name, segs: [{ t: '내부통제·안전관리 체계 정비', a: p[0], b: p[1] }, { t: '관세청 심사', a: c.review[0], b: c.review[1] }] });
+        cards.push({ c: c, rows: [['준비 기간', rng(p[0], p[1], '개월')], ['관세청 심사', '약 ' + rng(c.review[0], c.review[1], '개월') + ' (서류심사 60일·현장심사 60일 이내, 보완 기간 제외)'],
+          ['유효기간', c.id === 'aeo' ? '5년, 매년 정기 자체평가' : '만료 6개월 전까지 신청, 1년~1년 6개월 전 준비 시작 권장']] });
+      });
+      sel.filter(function (c) { return c.group === '해외인증'; }).forEach(function (c) {
+        tracks.push({ n: c.name, segs: [{ t: '시험·인증', a: c.test[0], b: c.test[1] }] });
+        cards.push({ c: c, rows: [['시험·인증 기간', '약 ' + rng(c.test[0], c.test[1], '개월')], ['좌우 요인', '모델 수, 적용 규격, 재시험 여부'], ['줄이는 방법', '설계 단계에서 인증 부품·적용 규격 사전 검토']] });
+      });
+      var tot = tracks.map(function (t) { return t.segs.reduce(function (s, g) { return [s[0] + g.a, s[1] + g.b]; }, [0, 0]); });
+      var ta = Math.max.apply(null, tot.map(function (x) { return x[0]; })), tb = Math.max.apply(null, tot.map(function (x) { return x[1]; }));
+      $('#calcMonths').textContent = rng(ta, tb, '개월');
+      $('#calcDays').textContent = isos.length ? (daySum ? daySum + '일' + (dayUnknown ? '+' : '') : '규격별 산정') : '-';
+      var scale = tb;
+      $('#calcGantt').innerHTML = '<div class="g-axis">' + Array.apply(null, Array(scale + 1)).map(function (_, i) { return '<span style="left:' + (i / scale * 100) + '%">' + (i % (scale > 12 ? 2 : 1) ? '' : i + '개월') + '</span>'; }).join('') + '</div>' +
+        tracks.map(function (t) {
+          var x = 0;
+          return '<div class="g-row"><b>' + cesc(t.n) + '</b><div class="g-bar">' + t.segs.map(function (g, k) {
+            var w = (g.b) / scale * 100, h = '<i class="g-seg s' + k + '" style="left:' + (x / scale * 100) + '%;width:' + w + '%" title="' + cesc(g.t) + ' ' + rng(g.a, g.b, '개월') + '"><em>' + cesc(g.t) + '</em></i>';
+            x += g.b; return h;
+          }).join('') + '</div></div>';
+        }).join('') + (isos.length > 1 ? '<p class="g-note">여러 ISO를 함께 받으면 문서·내부심사·경영검토를 한 번에 운영하고 통합심사로 심사일수를 줄일 수 있습니다.</p>' : '') +
+        '<p class="g-note">막대 길이는 최대 기간 기준이며, 서로 다른 인증은 동시에 진행할 수 있습니다.</p>';
+      $('#calcCards').innerHTML = cards.map(function (k) {
+        var svc = grpSvc[k.c.group];
+        return '<article class="rc-card"><div class="rc-card-top"><span class="rc-lv">' + cesc(k.c.group) + '</span></div><h3>' + cesc(k.c.name) + '</h3><dl class="calc-dl">' +
+          k.rows.map(function (r) { return '<dt>' + cesc(r[0]) + '</dt><dd>' + cesc(r[1]) + '</dd>'; }).join('') + '</dl>' +
+          '<div class="rc-links"><a class="rc-svc" href="' + CD.root + 'services/#' + k.c.anchor + '">ST&amp;T ' + cesc(svc) + ' 서비스 보기</a></div></article>';
+      }).join('');
+      var groups = {}; sel.forEach(function (c) { groups[c.group] = 1; });
+      var sup = CD.support.filter(function (s) { return s.for.some(function (g) { return groups[g]; }) && (!s.region || s.region === reg); });
+      $('#calcSupN').textContent = sup.length + '건';
+      $('#calcSup').innerHTML = sup.length ? sup.map(function (s) {
+        var nt = s.notice && CD.noticeIds.indexOf(s.notice) > -1 ? '<a href="' + CD.root + 'notices/#' + s.notice + '">공고 요약 보기</a>' : '';
+        return '<div class="calc-sup-i"><b>' + cesc(s.name) + '</b><p>' + cesc(s.desc) + '</p><div class="rc-links">' + nt + '<a class="rc-src" href="' + cesc(s.url) + '" target="_blank" rel="noopener nofollow">원문 ↗</a></div></div>';
+      }).join('') : '<p class="rc-note">선택한 조건에 맞는 지원사업이 지금은 없습니다. 새 공고는 <a href="' + CD.root + 'notices/">공고·지원사업</a>에서 매주 갱신합니다.</p>';
+      var summary = '인증 계산기: ' + sel.map(function (c) { return c.name; }).join(', ') + ' | 직원 ' + emp + '명 | 문서 수준 ' + ['없음', '일부', '갖춤'][rd] + ' | 지역 ' + $('#calcRegion').selectedOptions[0].text + ' | 예상 ' + rng(ta, tb, '개월') + (daySum ? ', ISO 최초심사 ' + daySum + '일' : '');
+      var p = new URLSearchParams();
+      p.set('interest', grpSvc[sel[0].group]); p.set('diag', summary.slice(0, 1000));
+      $('#calcCta').setAttribute('href', $('#calcCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+    };
+    $$('input,select', cForm).forEach(function (i) { i.addEventListener('change', cRun); i.addEventListener('input', cRun); });
+    (qs.get('c') || '').split(',').forEach(function (v) { var i = v && $('input[name="c"][value="' + v.replace(/[^\w-]/g, '') + '"]', cForm); if (i) i.checked = true; });
+    if (qs.get('e')) $('#calcEmp').value = parseInt(qs.get('e'), 10) || 50;
+    if (/^[012]$/.test(qs.get('r') || '')) $('#calcReady').value = qs.get('r');
+    if (qs.get('g') && $('#calcRegion option[value="' + qs.get('g').replace(/[^\w-]/g, '') + '"]')) $('#calcRegion').value = qs.get('g');
+    cRun();
+    var ccp = $('#calcCopy');
+    if (ccp) ccp.addEventListener('click', function () {
+      var done = function () { ccp.textContent = '링크를 복사했습니다'; setTimeout(function () { ccp.textContent = '결과 링크 복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
+    });
+  }
+
   /* ---------------- 상담 폼 ---------------- */
   var form = $('#inqForm');
   if (!form) return;

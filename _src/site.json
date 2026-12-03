@@ -201,6 +201,16 @@
       "description": "수출 지역과 품목만 고르면 EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 희토류 수출통제 등 해당할 수 있는 규제와 대응 일정을 1분 만에 확인하는 무료 자가진단. AEO·공급망 대응 준비도 체크도 함께 제공합니다.",
       "priority": "0.9"
     },
+    "calculator": {
+      "path": "calculator/",
+      "nav": "",
+      "crumb": "인증 기간·지원금 계산기",
+      "navOn": "diagnosis",
+      "parent": "diagnosis",
+      "title": "ISO·AEO 인증 기간·심사일수 계산기 | 인증 비용 지원사업까지 확인 | ST&T",
+      "description": "받으려는 인증과 직원 수를 넣으면 ISO 9001·14001·45001 등 8종, AEO 신규·갱신심사, CE·UL·FCC 해외인증의 준비 기간과 국제 기준 심사일수, 인증 비용을 줄여 주는 정부 지원사업(해외규격인증 50~70% 지원 등)을 계산하는 무료 도구입니다.",
+      "priority": "0.8"
+    },
     "cases": {
       "path": "cases/",
       "nav": "성공사례",

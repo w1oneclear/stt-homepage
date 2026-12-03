@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -266,6 +266,64 @@ def rc_jsonld():
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in RC['faq']]}]
 
 
+# ---- 인증 기간·지원금 계산기 (_src/calc.json) ----
+CALC = json.load(open(os.path.join(SRC, 'calc.json'), encoding='utf-8'))
+
+
+def calc_certs_html():
+    out = []
+    for g in ('ISO', 'AEO', '해외인증'):
+        out.append('<p class="calc-g">%s</p><div class="rc-opts">%s</div>' % (esc(g), ''.join(
+            '<label><input type="checkbox" name="c" value="%s"><span>%s</span></label>' % (esc(c['id']), esc(c['name']))
+            for c in CALC['certs'] if c['group'] == g)))
+    return ''.join(out)
+
+
+def calc_table_html():
+    q, e = CALC['md5']['qms'], CALC['md5']['ems']
+    rows, lo = [], 1
+    fmt = lambda v: ('%g' % v) + '일'
+    for (hi, dq), (_, de) in zip(q, e):
+        rows.append('<tr><th scope="row">%s~%s명</th><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            '{:,}'.format(lo), '{:,}'.format(hi), fmt(dq), fmt(de), fmt(de), fmt(max(1, round(dq / 3 * 2) / 2))))
+        lo = hi + 1
+    return ''.join(rows)
+
+
+def calc_periods_html():
+    out = []
+    for c in CALC['certs']:
+        prep = ' / '.join('%d~%d개월' % tuple(p) for p in c['prep']) if c.get('prep') else '-'
+        if c['group'] == 'ISO':
+            rv, life = '인증기관 1·2단계 심사 약 1개월', '3년, 매년 사후심사'
+        elif c['group'] == 'AEO':
+            rv, life = '관세청 심사 약 %d~%d개월' % tuple(c['review']), '5년, 매년 정기 자체평가, 만료 6개월 전까지 갱신 신청'
+        else:
+            prep, rv, life = '설계·부품 사전 검토 권장', '시험·인증 약 %d~%d개월' % tuple(c['test']), '규격 개정·설계 변경 시 재평가'
+        out.append('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % (esc(c['name']), prep, rv, life))
+    return ''.join(out)
+
+
+def calc_data_json(root):
+    d = dict(CALC)
+    d.pop('faq', None)
+    d['root'] = root
+    d['svcUrl'] = dict((x['pill'], x['url']) for x in SVC)
+    d['noticeIds'] = [x['id'] for x in NITEMS]
+    return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+
+def calc_jsonld():
+    url = SITE + 'calculator/'
+    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '인증 기간·지원금 계산기', 'url': url,
+             'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'inLanguage': 'ko-KR',
+             'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
+             'dateModified': CALC['updated'], 'publisher': {'@id': SITE + '#org'},
+             'description': P['calculator']['description'],
+             'about': [c['name'] for c in CALC['certs']]},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in CALC['faq']]}]
+
+
 def md(text):
     """qna.json 본문 간이 문법: '## 소제목', '- 목록', 빈 줄 문단, **굵게**"""
     out, ul = [], []
@@ -333,13 +391,14 @@ def qna_article(x):
         '</article><aside class="q-side">'
         '<div class="q-ask"><p class="q-label">%s 질문하기</p><p>비슷한 고민이 있으신가요? 상황을 남겨 주시면 담당 컨설턴트가 영업일 1일 이내에 답변드립니다.</p>'
         '<a class="btn btn-y btn-block" href="%s">질문 남기기</a><a class="q-ask-sub" href="%s" target="_blank" rel="noopener">카카오톡으로 묻기</a></div>'
-        '%s%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
+        '%s%s%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
     ) % (root, root, c['id'], esc(c['name']), esc(x['q']), esc(c['name']), esc(x['updated']),
          esc(x['a']), md(x['body']), esc(x['tip']),
          ('<div class="q-refs"><p class="q-label">참고 자료</p><ul>%s</ul></div>' % refs) if refs else '',
          esc(c['name']), qna_ask_link(root, x['cat']), esc(C['kakao']),
          ('<div class="q-rel"><p class="q-label">함께 보면 좋은 글</p><ul>%s</ul></div>' % li(rel)) if rel else '',
          ('<div class="q-rel"><p class="q-label">%s 다른 질문</p><ul>%s</ul></div>' % (esc(c['name']), li(same))) if same else '',
+         ('<a class="q-rc" href="%scalculator/"><b>인증 기간·지원금 계산하기</b><span>받으려는 인증과 직원 수로 준비 기간, 심사일수, 지원사업을 바로 확인</span></a>' % root) if x['cat'] in ('iso', 'aeo', 'global') else '',
          ('<a class="q-rc" href="%sdiagnosis/"><b>우리 회사도 대상일까?</b><span>수출 지역·품목만 고르면 해당 규제와 일정을 1분 만에 확인</span></a>' % root) if any(x['id'] in r['qna'] for r in RC['rules'] if r['kind'] == 'reg') else '',
          root)
 
@@ -408,6 +467,8 @@ def jsonld(name):
         graph += nt_jsonld()
     if name == 'diagnosis':
         graph += rc_jsonld()
+    if name == 'calculator':
+        graph += calc_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -487,7 +548,10 @@ def render(name, body=None):
                 nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N),
                 rc_markets=rc_opts(RC['markets'], 'm'), rc_products=rc_opts(RC['products'], 'p'), rc_flags=rc_opts(RC['flags'], 'f'),
                 rc_table=rc_table_html(root), rc_faq=faq_html(RC['faq']), rc_data=rc_data_json(root),
-                rc_updated=nt_dot(RC['updated']), rc_count=str(len(RC_REGS)))
+                rc_updated=nt_dot(RC['updated']), rc_count=str(len(RC_REGS)),
+                calc_certs=calc_certs_html(), calc_regions=''.join('<option value="%s">%s</option>' % (esc(r['id']), esc(r['name'])) for r in CALC['regions']),
+                calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
+                calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -540,6 +604,12 @@ def extras():
     lines += ['- %s [%s]: 대상 %s 일정: %s 근거: %s' % (r['name'], r['region'], r['target'],
               ', '.join('%s %s' % (d['d'], d['t']) for d in r['dates']) or '상시', r['src'] or '-') for r in RC['rules']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in RC['faq']]
+    lines += ['', '## 인증 기간·지원금 계산기 (%scalculator/, %s 기준)' % (SITE, CALC['updated']),
+              'ISO·AEO·해외인증의 준비 기간, IAF MD 5:2023 심사일수, 정부 지원사업을 계산하는 무료 도구.',
+              '- ISO 9001 최초 인증심사 일수(상시 인원 상한:일수): ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['qms'][:12]),
+              '- ISO 14001·45001(중간 위험) 최초 인증심사 일수: ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['ems'][:12])]
+    lines += ['- 지원사업 %s: %s' % (x['name'], x['desc']) for x in CALC['support']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
