@@ -436,6 +436,17 @@ def _pdf_pages(f):
 RES_PAGES = _pdf_pages(os.path.join(ROOT, 'assets', 'docs', 'stt-2027-export-regulation-checklist.pdf'))
 
 
+def res_jsonld():
+    url = SITE + 'resources/'
+    return [{'@type': 'CollectionPage', '@id': url + '#page', 'url': url, 'name': 'ST&T 무료 자료실', 'inLanguage': 'ko-KR',
+             'publisher': {'@id': SITE + '#org'}, 'mainEntity': {
+                 '@type': 'DigitalDocument', 'name': '2027 수출 규제 대응 체크리스트', 'encodingFormat': 'application/pdf',
+                 'inLanguage': 'ko-KR', 'numberOfPages': RES_PAGES, 'dateModified': RC['updated'], 'isAccessibleForFree': True,
+                 'image': SITE + 'assets/img/checklist-cover.png', 'author': {'@id': SITE + '#org'},
+                 'about': [r['name'] for r in RC['rules'] if r['kind'] == 'reg'],
+                 'description': 'EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제 등 수출 규제 일정과 규제별 점검 항목, 업종별 우선순위, 지원사업을 정리한 무료 PDF 체크리스트'}}]
+
+
 # ---- 업종별 랜딩 (_src/industries.json) ----
 IND = json.load(open(os.path.join(SRC, 'industries.json'), encoding='utf-8'))
 CALC_BY = dict((c['id'], c) for c in CALC['certs'])
@@ -704,6 +715,8 @@ def jsonld(name):
         graph += calc_jsonld()
     if name == 'calendar':
         graph += cal_jsonld()
+    if name == 'resources':
+        graph += res_jsonld()
     graph += ind_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
