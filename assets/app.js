@@ -147,15 +147,3 @@
       .catch(function () { done({ ok: false }); });
   });
 })();
-
-// 진단용: 주소 뒤에 ?dbg 를 붙이면 브라우저·다크모드 인식 상태를 화면 하단에 표시
-(function () {
-  if (location.search.indexOf('dbg') < 0) return;
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:8px;right:8px;top:80px;z-index:999;background:#fff;color:#000;border:2px solid red;padding:10px;font:13px/1.5 monospace;word-break:break-all';
-  d.textContent = 'dark=' + matchMedia('(prefers-color-scheme: dark)').matches +
-    ' | sb-dark=' + document.documentElement.classList.contains('sb-dark') +
-    ' | css=' + (document.querySelector('link[rel=stylesheet][href*=style]') || {}).href.split('v=')[1] +
-    ' | ' + navigator.userAgent;
-  document.body.appendChild(d);
-})();
