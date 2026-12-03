@@ -108,8 +108,9 @@
 
   $('#f-phone').addEventListener('input', function (e) {
     var d = e.target.value.replace(/\D/g, '').slice(0, 11);
-    var re = d.indexOf('02') === 0 ? /^(02)(\d{0,4})(\d{0,4}).*/ : /^(\d{3})(\d{0,4})(\d{0,4}).*/;
-    e.target.value = d.replace(re, function (_, a, b, c) { return [a, b, c].filter(Boolean).join('-'); });
+    var a = d.indexOf('02') === 0 ? 2 : 3, rest = d.length - a;
+    var mid = rest <= 7 ? 3 : 4; // 02-542-5444, 031-123-4567 / 02-1234-5678, 010-1234-5678
+    e.target.value = [d.slice(0, a), d.slice(a, a + mid), d.slice(a + mid)].filter(Boolean).join('-');
   });
   $('#f-bizno').addEventListener('input', function (e) {
     var d = e.target.value.replace(/\D/g, '').slice(0, 10);
