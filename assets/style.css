@@ -650,3 +650,42 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
   .g-axis{margin-left:0}.g-row{grid-template-columns:1fr;gap:4px}
 }
 #calcCards{margin-bottom:32px}
+
+/* ---- 규제 캘린더 (/calendar/) ---- */
+.cal-subs{display:grid;gap:10px}
+.cal-sub{display:block;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 20px;color:#fff}
+.cal-sub:first-child{background:var(--y);border-color:var(--y);color:var(--navy-t)}
+.cal-sub b{display:block;font-size:17px}.cal-sub b::after{content:' →'}
+.cal-sub span{font-size:13.5px;opacity:.8}
+.cal-sec{padding-top:40px}
+.cal-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:clamp(24px,3vw,56px);align-items:start}
+.cal-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+.cal-past{font-size:14px;color:var(--ink-2);display:flex;gap:6px;align-items:center;cursor:pointer}
+.cal-m{margin-bottom:28px}
+.cal-m h2{font-size:20px;padding-bottom:10px;border-bottom:2px solid var(--navy);margin-bottom:6px}
+.cal-m ol{list-style:none;padding:0;margin:0}
+.cal-e{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cal-e time{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--gray);border-radius:12px;height:64px}
+.cal-e time b{font-size:24px;line-height:1}.cal-e time small{font-size:12px;color:var(--ink-3)}
+.cal-e.k-reg time{background:var(--navy);color:#fff}.cal-e.k-reg time small{color:rgba(255,255,255,.7)}
+.cal-e.k-prog time{background:var(--y)}
+.cal-tag{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.cal-tag span{font-size:12px;font-weight:700;background:var(--gray);border-radius:6px;padding:2px 8px;color:var(--ink-2)}
+.cal-tag .dday{background:#E7EEF8;color:var(--blue)}.cal-tag .dday.hot{background:#FDECE4;color:#B23A0B}.cal-tag .dday:empty{display:none}
+.cal-e h3{font-size:16.5px;line-height:1.45}.cal-e h3 a{color:var(--ink)}.cal-e h3 a:hover{color:var(--blue-t)}
+.cal-what{font-size:14.5px;color:var(--ink-2)}
+.cal-e.is-past{opacity:.55}
+.cal-side{position:sticky;top:calc(var(--hd) + 20px);display:grid;gap:16px}
+.cal-mail{background:var(--navy);color:#fff;border-radius:20px;padding:26px;display:grid;gap:10px}
+.cal-mail p:not(.rc-cta-t):not(.cal-msg){font-size:14.5px;color:rgba(255,255,255,.8)}
+.cal-mail input[type=email],.cal-mail input:not([type]){height:48px;border-radius:12px;border:0;padding:0 14px;font:inherit;font-size:16px;width:100%}
+.cal-agree{display:flex;gap:8px;font-size:12.5px;color:rgba(255,255,255,.75);line-height:1.55;align-items:flex-start}
+.cal-agree input{margin-top:3px;flex:none}.cal-agree a{color:var(--y);text-decoration:underline}
+.cal-msg{font-size:14px;color:var(--y);min-height:1em}
+.cal-help{border:1px solid var(--line);border-radius:16px;padding:20px}
+.cal-help ul{padding-left:18px;font-size:14px;color:var(--ink-2);display:grid;gap:6px;margin:8px 0 12px}
+.cal-help code{font-size:12.5px;background:var(--gray);padding:1px 6px;border-radius:4px;word-break:break-all}
+.cal-copy{color:var(--blue-t)}
+.n-soon-sub{display:block;margin-top:10px;font-size:14px;font-weight:700;color:var(--y)}
+@media (max-width:1024px){.cal-layout{grid-template-columns:1fr}.cal-side{position:static}}
+.rc-h-sub{font-size:14px;font-weight:700;color:var(--blue-t);margin-left:10px}

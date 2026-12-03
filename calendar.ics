@@ -1,0 +1,399 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//ST&T//Export Regulation Calendar//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:ST&T 수출 규제·지원사업 캘린더
+X-WR-TIMEZONE:Asia/Seoul
+X-WR-CALDESC:수출입 기업이 챙겨야 할 EU·미국·중국 규제 
+ 시행일과 정부 지원사업 마감일 (stnt.co.kr)
+REFRESH-INTERVAL;VALUE=DURATION:P1D
+X-PUBLISHED-TTL:P1D
+BEGIN:VEVENT
+UID:9f25fd24251c4c62@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20260101
+DTEND;VALUE=DATE:20260102
+SUMMARY:EU 탄소국경조정제도(CBAM): 확정기간 시작(인증서 
+ 구매 의무)
+DESCRIPTION:EU로 수입되는 철강·알루미늄·시멘트·비료·
+ 수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의
+ 무.\n자세히: https://stnt.co.kr/diagnosis/#rc-cbam\n원문: https://ta
+ xation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en\n— ST&
+ T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cbam
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 탄소국경조정제도(CBAM)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2904a3086c0ba7ae@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+SUMMARY:미국 태양광 232조 최저수입가격 12월 4일 시행
+DESCRIPTION:태양광 폴리실리콘(kg당 21달러)\, 잉곳·웨이퍼(
+ kg당 100달러)\, 셀(W당 0.22달러)\, 모듈(W당 0.38달러)에 최
+ 저수입가격이 적용돼\, 신고가가 이보다 낮으면 차액을 
+ 관세로 냅니다. 잉곳·웨이퍼·셀·모듈에는 15% 관세도 
+ 붙으며\, 한국산은 232조 관세와 기본세율을 합쳐 15%로 
+ 맞춰졌습니다.\n자세히: https://stnt.co.kr/notices/#us-solar-232-m
+ ip\n원문: https://now.solar/2026/12/02/us-section-232-price-floors-for-s
+ olar-imports-begin-december-4-taiyangnews\n— ST&T 수출입 기업 인
+ 증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/notices/#us-solar-232-mip
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 태양광 232조 최저수입가격 12월 4일 시행
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:1fa75e75b1a3834d@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261225
+SUMMARY:[부산] 2026년 중소기업 ISO 인증 지원사업: 신청 마
+ 감
+DESCRIPTION:부산 소재 중소기업·소상공인의 ISO 9001(품질)\,
+  14001(환경)\, 45001(안전보건) 인증 취득과 인증 심사원 양
+ 성과정 교육을 지원합니다. 이메일로 신청합니다.\n자세
+ 히: https://stnt.co.kr/notices/#busan-iso-2026\n원문: https://www.bizin
+ fo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118467\n
+ — ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/notices/#busan-iso-2026
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:[부산] 2026년 중소기업 ISO 인증 지원사업
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:39867973b1baad42@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261230
+DTEND;VALUE=DATE:20261231
+SUMMARY:EU 산림전용방지법(EUDR): 중·대규모 사업자 적용
+DESCRIPTION:소·코코아·커피·팜유·고무·대두·목재와 그 
+ 파생제품(가구\, 종이\, 타이어\, 가죽\, 초콜릿 등)을 EU 
+ 시장에 출시하거나 EU에서 수출하는 사업자.\n자세히: htt
+ ps://stnt.co.kr/diagnosis/#rc-eudr\n원문: https://environment.ec.europa.
+ eu/topics/forests/eu-deforestation-regulation-eudr_en\n— ST&T 수출입 
+ 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-eudr
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 산림전용방지법(EUDR)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:da3be12ea0835a2a@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:[국내] 2026년 2차 EU CBAM 대응 기업지원 컨설팅: 모
+ 집 완료 시 조기 마감
+DESCRIPTION:철강·알루미늄·시멘트·비료·수소 등 CBAM 대
+ 상 품목을 생산하는 중소·중견기업에 배출량 산정·보
+ 고서 작성 기술지원\, 검증 대응 관리체계\, 담당자 현장
+ 교육을 지원합니다. 이메일로 신청합니다.\n자세히: https
+ ://stnt.co.kr/notices/#keco-cbam-consulting-2026-2\n원문: https://www.bi
+ zinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000121611\
+ n— ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/notices/#keco-cbam-consulting-2026-2
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:2026년 2차 EU CBAM 대응 기업지원 컨설팅
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:615c50bdfccece2c@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+SUMMARY:EU 탄소국경조정제도(CBAM): 노르웨이·아이슬란드
+ 로 확대
+DESCRIPTION:EU로 수입되는 철강·알루미늄·시멘트·비료·
+ 수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의
+ 무.\n자세히: https://stnt.co.kr/diagnosis/#rc-cbam\n원문: https://ta
+ xation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en\n— ST&
+ T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cbam
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 탄소국경조정제도(CBAM)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d2649e68d47a2326@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270105
+DTEND;VALUE=DATE:20270106
+SUMMARY:미국 301조 '과잉생산' 관세안(참고): USTR 서면 의견
+  마감
+DESCRIPTION:한국 등 14개 경제권 제품(232조 대상 품목 제외)
+ . 2026년 11월 USTR 관세안 제시\, 확정 전.\n자세히: https://st
+ nt.co.kr/diagnosis/#rc-us-301\n원문: https://ustr.gov/about/policy-offic
+ es/press-office/press-releases/2026/november/ustr-makes-determinations-and
+ -proposes-actions-14-section-301-investigations-relating-structural\n— S
+ T&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-us-301
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 301조 '과잉생산' 관세안(참고)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d7013a9ee4e6379c@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270110
+DTEND;VALUE=DATE:20270111
+SUMMARY:중국 희토류·핵심광물 수출통제: 희토류 추가 통
+ 제 유예 만료
+DESCRIPTION:희토류(사마륨·디스프로슘·터븀 등)\, 갈륨·
+ 게르마늄·안티모니·흑연 등을 쓰는 소재·부품을 중국
+ 에서 조달하는 기업.\n자세히: https://stnt.co.kr/diagnosis/#rc-c
+ n-export\n원문: https://www.mofcom.gov.cn/\n— ST&T 수출입 기업 
+ 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cn-export
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:중국 희토류·핵심광물 수출통제
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:55f4d55dc891e3bf@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270126
+SUMMARY:미국 301조 '과잉생산' 관세안(참고): 공청회 시작
+DESCRIPTION:한국 등 14개 경제권 제품(232조 대상 품목 제외)
+ . 2026년 11월 USTR 관세안 제시\, 확정 전.\n자세히: https://st
+ nt.co.kr/diagnosis/#rc-us-301\n원문: https://ustr.gov/about/policy-offic
+ es/press-office/press-releases/2026/november/ustr-makes-determinations-and
+ -proposes-actions-14-section-301-investigations-relating-structural\n— S
+ T&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-us-301
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 301조 '과잉생산' 관세안(참고)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:0505eef2600b4c54@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270127
+DTEND;VALUE=DATE:20270128
+SUMMARY:중국 희토류·핵심광물 수출통제: 미국향 갈륨·게
+ 르마늄 수출 불허 조항 유예 만료
+DESCRIPTION:희토류(사마륨·디스프로슘·터븀 등)\, 갈륨·
+ 게르마늄·안티모니·흑연 등을 쓰는 소재·부품을 중국
+ 에서 조달하는 기업.\n자세히: https://stnt.co.kr/diagnosis/#rc-c
+ n-export\n원문: https://www.mofcom.gov.cn/\n— ST&T 수출입 기업 
+ 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cn-export
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:중국 희토류·핵심광물 수출통제
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:6ac470c3555350f6@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270218
+DTEND;VALUE=DATE:20270219
+SUMMARY:EU 배터리 규정(배터리 여권·공급망 실사): 배터리
+  여권 의무화
+DESCRIPTION:EU에 출시되는 전기차·경량 운송수단(전기자전
+ 거 등)·2kWh 초과 산업용 배터리와 그 공급망.\n자세히: ht
+ tps://stnt.co.kr/diagnosis/#rc-battery\n원문: https://eur-lex.europa.eu/
+ eli/reg/2023/1542/oj\n— ST&T 수출입 기업 인증·컨설팅 https://
+ stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-battery
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 배터리 규정(배터리 여권·공급망 실사)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ebc5e043acfffca2@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270630
+DTEND;VALUE=DATE:20270701
+SUMMARY:EU 산림전용방지법(EUDR): 소규모·영세 사업자 적용
+DESCRIPTION:소·코코아·커피·팜유·고무·대두·목재와 그 
+ 파생제품(가구\, 종이\, 타이어\, 가죽\, 초콜릿 등)을 EU 
+ 시장에 출시하거나 EU에서 수출하는 사업자.\n자세히: htt
+ ps://stnt.co.kr/diagnosis/#rc-eudr\n원문: https://environment.ec.europa.
+ eu/topics/forests/eu-deforestation-regulation-eudr_en\n— ST&T 수출입 
+ 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-eudr
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 산림전용방지법(EUDR)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d60d7f6dff9e1f12@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270818
+DTEND;VALUE=DATE:20270819
+SUMMARY:EU 배터리 규정(배터리 여권·공급망 실사): 공급망
+  실사 의무 적용
+DESCRIPTION:EU에 출시되는 전기차·경량 운송수단(전기자전
+ 거 등)·2kWh 초과 산업용 배터리와 그 공급망.\n자세히: ht
+ tps://stnt.co.kr/diagnosis/#rc-battery\n원문: https://eur-lex.europa.eu/
+ eli/reg/2023/1542/oj\n— ST&T 수출입 기업 인증·컨설팅 https://
+ stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-battery
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 배터리 규정(배터리 여권·공급망 실사)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d5fc55a2b57e70bb@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270930
+DTEND;VALUE=DATE:20271001
+SUMMARY:EU 탄소국경조정제도(CBAM): 2026년 수입분 첫 연간 
+ 신고·인증서 제출
+DESCRIPTION:EU로 수입되는 철강·알루미늄·시멘트·비료·
+ 수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의
+ 무.\n자세히: https://stnt.co.kr/diagnosis/#rc-cbam\n원문: https://ta
+ xation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en\n— ST&
+ T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cbam
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 탄소국경조정제도(CBAM)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:0238a61fd5aefde4@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20271214
+DTEND;VALUE=DATE:20271215
+SUMMARY:EU 강제노동 제품 금지 규정: 적용 시작
+DESCRIPTION:EU 시장에 출시되거나 EU에서 수출되는 모든 제
+ 품(원산지·기업 규모 무관).\n자세히: https://stnt.co.kr/diagn
+ osis/#rc-eu-flr\n원문: https://single-market-economy.ec.europa.eu/single
+ -market/goods/forced-labour-regulation_en\n— ST&T 수출입 기업 인
+ 증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-eu-flr
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 강제노동 제품 금지 규정
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:0594bc361b42ffac@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20271230
+DTEND;VALUE=DATE:20271231
+SUMMARY:EU 산림전용방지법(EUDR): 추가 품목 적용
+DESCRIPTION:소·코코아·커피·팜유·고무·대두·목재와 그 
+ 파생제품(가구\, 종이\, 타이어\, 가죽\, 초콜릿 등)을 EU 
+ 시장에 출시하거나 EU에서 수출하는 사업자.\n자세히: htt
+ ps://stnt.co.kr/diagnosis/#rc-eudr\n원문: https://environment.ec.europa.
+ eu/topics/forests/eu-deforestation-regulation-eudr_en\n— ST&T 수출입 
+ 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-eudr
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 산림전용방지법(EUDR)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:817cdd3e04e3f540@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20271231
+DTEND;VALUE=DATE:20280101
+SUMMARY:미국 232조 품목별 관세(참고): 232조 금속 임시 세
+ 율 종료 예정
+DESCRIPTION:철강·알루미늄·구리와 그 파생상품\, 자동차·
+ 부품\, 반도체\, 태양광 등 미국 232조 조치 품목.\n자세히
+ : https://stnt.co.kr/diagnosis/#rc-us-232\n원문: https://www.cbp.gov/tra
+ de/programs-administration/entry-summary/232-tariffs-aluminum-and-steel\n
+ — ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-us-232
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 232조 품목별 관세(참고)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:f1e40a292f659e2e@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20280726
+DTEND;VALUE=DATE:20280727
+SUMMARY:EU 공급망 실사 지침(CSDDD): EU 회원국 국내법 전환 
+ 기한
+DESCRIPTION:직접 대상: EU 기업은 직원 5\,000명 초과·전 세
+ 계 매출 15억 유로 초과\, EU 밖 기업은 EU 내 매출 15억 유
+ 로 초과. 협력사는 원청을 통해 간접 적용.\n자세히: https
+ ://stnt.co.kr/diagnosis/#rc-csddd\n원문: https://eur-lex.europa.eu/eli/d
+ ir/2024/1760/oj\n— ST&T 수출입 기업 인증·컨설팅 https://stnt.
+ co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-csddd
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 공급망 실사 지침(CSDDD)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:ef4c517bfc5c44e9@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20290726
+DTEND;VALUE=DATE:20290727
+SUMMARY:EU 공급망 실사 지침(CSDDD): 대상 기업 적용 시작
+DESCRIPTION:직접 대상: EU 기업은 직원 5\,000명 초과·전 세
+ 계 매출 15억 유로 초과\, EU 밖 기업은 EU 내 매출 15억 유
+ 로 초과. 협력사는 원청을 통해 간접 적용.\n자세히: https
+ ://stnt.co.kr/diagnosis/#rc-csddd\n원문: https://eur-lex.europa.eu/eli/d
+ ir/2024/1760/oj\n— ST&T 수출입 기업 인증·컨설팅 https://stnt.
+ co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-csddd
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 공급망 실사 지침(CSDDD)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

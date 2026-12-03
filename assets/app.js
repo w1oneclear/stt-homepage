@@ -343,6 +343,49 @@
     });
   }
 
+  /* 규제 캘린더 (/calendar/): D-day, 종류·지역 필터, 지난 일정, 구독 주소 복사, 주간 메일 구독 */
+  var calList = $('#calList');
+  if (calList) {
+    var ck = 'all', cr = 'all';
+    var cApply = function () {
+      var past = $('#calPast').checked;
+      $$('.cal-e', calList).forEach(function (li) {
+        var n = dday(li.dataset.d);
+        var el = $('.dday', li);
+        if (n < 0) { li.classList.add('is-past'); el.textContent = '지남'; } else { el.textContent = ddayTxt(n); el.classList.toggle('hot', n <= 14); }
+        li.hidden = !((ck === 'all' || li.dataset.kind === ck) && (cr === 'all' || li.dataset.region === cr) && (past || n >= 0));
+      });
+      $$('.cal-m', calList).forEach(function (m) { m.hidden = !$$('.cal-e', m).some(function (li) { return !li.hidden; }); });
+    };
+    $$('#calKind button').forEach(function (b) { b.addEventListener('click', function () { ck = b.dataset.k; $$('#calKind button').forEach(function (x) { x.classList.toggle('on', x === b); }); cApply(); }); });
+    $$('#calReg button').forEach(function (b) { b.addEventListener('click', function () { cr = b.dataset.r; $$('#calReg button').forEach(function (x) { x.classList.toggle('on', x === b); }); cApply(); }); });
+    $('#calPast').addEventListener('change', cApply);
+    cApply();
+    var icsUrl = 'https://stnt.co.kr/calendar.ics';
+    var ccb = $('#calCopy');
+    if (ccb) ccb.addEventListener('click', function () {
+      var done = function () { ccb.textContent = '주소를 복사했습니다'; setTimeout(function () { ccb.textContent = '구독 주소 복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(icsUrl).then(done, done); else done();
+    });
+    var sf = $('#cal-mail');
+    if (sf) sf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = $('#subMsg'), em = $('#subEmail').value.trim();
+      if (em.indexOf('@') < 1 || em.indexOf('.') < 0) { msg.textContent = '이메일 주소를 확인해 주세요.'; return; }
+      if (!$('#subAgree').checked) { msg.textContent = '수신 동의에 체크해 주세요.'; return; }
+      var btn = $('#subBtn'); btn.disabled = true; msg.textContent = '처리 중입니다…';
+      var body = { action: 'subscribe', email: em, company: $('#subCompany').value.trim(), agree: true, website: $('#subHp').value, source: location.pathname };
+      var fin = function (r) {
+        btn.disabled = false;
+        msg.textContent = r && r.ok ? '구독 신청이 완료되었습니다. 확인 메일을 보내 드렸습니다.' : ((r && r.message) || '잠시 후 다시 시도해 주세요.');
+        if (r && r.ok) sf.reset();
+      };
+      if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
+      fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); }).then(fin, function () { fin(null); });
+    });
+  }
+
   /* ---------------- 상담 폼 ---------------- */
   var form = $('#inqForm');
   if (!form) return;
