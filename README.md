@@ -8,7 +8,7 @@ ST&T 주식회사(Sustainable Trade & Trace) 공식 홈페이지입니다.
 ```
 / (index.html)        홈
 /about/               회사소개
-/services/            5대 서비스 (AEO · ISO · 공급망 Trace · EU CBAM · 해외인증 + 핵심 용어)
+/services/            6대 서비스 (AEO · ISO 8종 · ESG · 공급망 Trace · EU CBAM · 해외인증 + 핵심 용어)
 /certification/       기업인증 (벤처·연구소·이노비즈 등, 현재 꺼짐: 켜면 자동 생성)
 /diagnosis/           자가진단 (AEO 준비도 · 공급망·CBAM 대응 준비도)
 /insights/            인사이트 (블로그·유튜브 글 목록, 글이 생기면 자동 생성)
