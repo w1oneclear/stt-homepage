@@ -186,6 +186,7 @@ def head(name, root):
             '<meta name="theme-color" content="#141421">\n'
             '<meta name="color-scheme" content="only light">\n'
             '<meta name="supported-color-schemes" content="light">\n'
+            '<script>try{{if(/SamsungBrowser/.test(navigator.userAgent)&&matchMedia("(prefers-color-scheme: dark)").matches){{document.documentElement.classList.add("sb-dark");document.querySelector(\'meta[name=color-scheme]\').content="dark"}}}}catch(e){{}}</script>\n'
             '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
             '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
