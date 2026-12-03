@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -324,6 +324,107 @@ def calc_jsonld():
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in CALC['faq']]}]
 
 
+# ---- 규제 캘린더 (regcheck.json 일정 + notices.json 마감일) ----
+def cal_events():
+    ev, seen = [], set()
+    for r in RC['rules']:
+        if r['kind'] == 'opp':
+            continue
+        for d in r['dates']:
+            ev.append({'d': d['d'], 'title': '%s: %s' % (r['name'], d['t']), 'name': r['name'], 'what': d['t'],
+                       'region': r['region'], 'kind': 'reg', 'desc': r['target'], 'path': 'diagnosis/#rc-' + r['id'], 'src': r['src']})
+            seen.add(d['d'])
+    for x in NITEMS:
+        if not x.get('deadline') or (x['type'] == 'notice' and x['deadline'] in seen):
+            continue
+        prog = x['type'] == 'program'
+        what = x.get('deadline_text') or ('신청 마감' if prog else '시행·기한')
+        ev.append({'d': x['deadline'], 'title': x['title'] if what in x['title'] else '%s: %s' % (x['title'], what), 'name': x['title'], 'what': what,
+                   'region': NREG.get(x.get('region', ''), '국내'), 'kind': 'prog' if prog else 'notice',
+                   'desc': x['summary'], 'path': 'notices/#' + x['id'], 'src': x['url']})
+    ev.sort(key=lambda e: (e['d'], e['kind']))
+    return ev
+
+
+CAL = cal_events()
+CAL_KIND = {'reg': '규제 일정', 'notice': '공고 기한', 'prog': '지원사업 마감'}
+
+
+def cal_list_html(root):
+    out, cur = [], None
+    for e in CAL:
+        ym = e['d'][:7]
+        if ym != cur:
+            if cur:
+                out.append('</ol></section>')
+            out.append('<section class="cal-m" data-ym="%s"><h2>%s년 %d월</h2><ol>' % (ym, ym[:4], int(ym[5:7])))
+            cur = ym
+        out.append('<li class="cal-e k-%s%s" data-d="%s" data-kind="%s" data-region="%s"><time datetime="%s"><b>%d</b><small>%s</small></time>'
+                   '<div><p class="cal-tag"><span>%s</span><span>%s</span><span class="dday"></span></p><h3><a href="%s%s">%s</a></h3><p class="cal-what">%s</p></div></li>' % (
+            e['kind'], ' is-past' if e['d'] < TODAY else '', e['d'], e['kind'], esc(e['region']), e['d'], int(e['d'][8:]),
+            '월화수목금토일'[datetime.date.fromisoformat(e['d']).weekday()] + '요일',
+            CAL_KIND[e['kind']], esc(e['region']), root, e['path'], esc(e['name']), esc(e['what'])))
+    if cur:
+        out.append('</ol></section>')
+    return ''.join(out)
+
+
+def cal_regions_html():
+    regs = []
+    for e in CAL:
+        if e['region'] not in regs:
+            regs.append(e['region'])
+    return '<button type="button" class="on" data-r="all">전체 지역</button>' + ''.join('<button type="button" data-r="%s">%s</button>' % (esc(r), esc(r)) for r in regs)
+
+
+def ics_text():
+    def fold(line):
+        b, out = line.encode('utf-8'), []
+        while len(b) > 74:
+            cut = 74
+            while (b[cut] & 0xC0) == 0x80:
+                cut -= 1
+            out.append(b[:cut].decode('utf-8'))
+            b = b[cut:]
+        out.append(b.decode('utf-8'))
+        return '\r\n '.join(out)
+
+    def tx(t):
+        return t.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
+    stamp = NT['updated'].replace('-', '') + 'T000000Z'
+    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ST&T//Export Regulation Calendar//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+         'X-WR-CALNAME:ST&T 수출 규제·지원사업 캘린더', 'X-WR-TIMEZONE:Asia/Seoul',
+         'X-WR-CALDESC:수출입 기업이 챙겨야 할 EU·미국·중국 규제 시행일과 정부 지원사업 마감일 (stnt.co.kr)',
+         'REFRESH-INTERVAL;VALUE=DURATION:P1D', 'X-PUBLISHED-TTL:P1D']
+    for e in CAL:
+        d = e['d'].replace('-', '')
+        nxt = (datetime.date.fromisoformat(e['d']) + datetime.timedelta(days=1)).strftime('%Y%m%d')
+        uid = hashlib.md5((e['d'] + e['title']).encode('utf-8')).hexdigest()[:16] + '@stnt.co.kr'
+        L += ['BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + nxt,
+              fold('SUMMARY:' + tx(e['title'] if e['title'].startswith((e['region'], '[')) else '[%s] %s' % (e['region'], e['title']))),
+              fold('DESCRIPTION:' + tx('%s\n자세히: %s%s\n원문: %s\n— ST&T 수출입 기업 인증·컨설팅 %scontact/' % (e['desc'], SITE, e['path'], e['src'] or '-', SITE))),
+              fold('URL:' + SITE + e['path']), 'TRANSP:TRANSPARENT',
+              'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(e['name'][:60]), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT']
+    L.append('END:VCALENDAR')
+    return '\r\n'.join(fold(l) if not l.startswith(('SUMMARY', 'DESCRIPTION:', 'URL')) else l for l in L) + '\r\n'
+
+
+def cal_json():
+    return json.dumps({'updated': NT['updated'], 'site': SITE, 'events': [dict(e, url=SITE + e['path']) for e in CAL],
+                       'notices': [{'id': x['id'], 'type': x['type'], 'title': x['title'], 'summary': x['summary'], 'date': x['date'],
+                                    'deadline': x.get('deadline', ''), 'url': SITE + 'notices/#' + x['id']} for x in NITEMS]},
+                      ensure_ascii=False, indent=1)
+
+
+def cal_jsonld():
+    url = SITE + 'calendar/'
+    return [{'@type': 'CollectionPage', '@id': url + '#page', 'url': url, 'name': '수출 규제·지원사업 캘린더', 'inLanguage': 'ko-KR',
+             'dateModified': NT['updated'], 'publisher': {'@id': SITE + '#org'},
+             'mainEntity': {'@type': 'ItemList', 'itemListElement': [
+                 {'@type': 'ListItem', 'position': i + 1, 'name': '%s %s' % (e['d'], e['title']), 'url': SITE + e['path']}
+                 for i, e in enumerate(x for x in CAL if x['d'] >= TODAY)]}}]
+
+
 def md(text):
     """qna.json 본문 간이 문법: '## 소제목', '- 목록', 빈 줄 문단, **굵게**"""
     out, ul = [], []
@@ -469,6 +570,8 @@ def jsonld(name):
         graph += rc_jsonld()
     if name == 'calculator':
         graph += calc_jsonld()
+    if name == 'calendar':
+        graph += cal_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -551,7 +654,9 @@ def render(name, body=None):
                 rc_updated=nt_dot(RC['updated']), rc_count=str(len(RC_REGS)),
                 calc_certs=calc_certs_html(), calc_regions=''.join('<option value="%s">%s</option>' % (esc(r['id']), esc(r['name'])) for r in CALC['regions']),
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
-                calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']))
+                calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
+                cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
+                kakao_friend=esc(C['kakao'].replace('/chat', '/friend')))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -610,9 +715,13 @@ def extras():
               '- ISO 14001·45001(중간 위험) 최초 인증심사 일수: ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['ems'][:12])]
     lines += ['- 지원사업 %s: %s' % (x['name'], x['desc']) for x in CALC['support']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
+    lines += ['', '## 수출 규제·지원사업 캘린더 (%scalendar/, 구독 %scalendar.ics)' % (SITE, SITE)]
+    lines += ['- %s [%s] %s' % (e['d'], e['region'], e['title']) for e in CAL if e['d'] >= TODAY]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(OUT, 'calendar.ics'), 'w', encoding='utf-8', newline='').write(ics_text())
+    open(os.path.join(OUT, 'calendar.json'), 'w', encoding='utf-8').write(cal_json())
     nf = render('home').replace('', '')  # ensure home exists
     h = open(nf, encoding='utf-8').read()
     m = re.search(r'<main id="main">.*?</main>', h, re.S)

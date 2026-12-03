@@ -232,6 +232,16 @@
       "description": "수출입 기업이 꼭 알아야 할 관세청·산업통상부·EU(CBAM·EUDR) 공고와 인증·컨설팅 비용을 지원하는 정부지원사업을 매주 골라 요약하고 마감일과 원문 링크를 함께 안내합니다.",
       "priority": "0.8"
     },
+    "calendar": {
+      "path": "calendar/",
+      "nav": "",
+      "crumb": "수출 규제·지원사업 캘린더",
+      "navOn": "notices",
+      "parent": "notices",
+      "title": "2027 수출 규제 캘린더 | CBAM·EUDR·UFLPA 시행일·지원사업 마감일 구독 | ST&T",
+      "description": "EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA·관세 조치, 중국 희토류 수출통제 시행일과 인증·컨설팅 지원사업 마감일을 한눈에 보고 구글·아웃룩 캘린더 구독이나 주간 메일로 받아 보세요.",
+      "priority": "0.8"
+    },
     "faq": {
       "path": "faq/",
       "nav": "FAQ",

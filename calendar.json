@@ -1,0 +1,380 @@
+{
+ "updated": "2026-12-03",
+ "site": "https://stnt.co.kr/",
+ "events": [
+  {
+   "d": "2026-01-01",
+   "title": "EU 탄소국경조정제도(CBAM): 확정기간 시작(인증서 구매 의무)",
+   "name": "EU 탄소국경조정제도(CBAM)",
+   "what": "확정기간 시작(인증서 구매 의무)",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU로 수입되는 철강·알루미늄·시멘트·비료·수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의무.",
+   "path": "diagnosis/#rc-cbam",
+   "src": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cbam"
+  },
+  {
+   "d": "2026-12-04",
+   "title": "미국 태양광 232조 최저수입가격 12월 4일 시행",
+   "name": "미국 태양광 232조 최저수입가격 12월 4일 시행",
+   "what": "시행",
+   "region": "미국",
+   "kind": "notice",
+   "desc": "태양광 폴리실리콘(kg당 21달러), 잉곳·웨이퍼(kg당 100달러), 셀(W당 0.22달러), 모듈(W당 0.38달러)에 최저수입가격이 적용돼, 신고가가 이보다 낮으면 차액을 관세로 냅니다. 잉곳·웨이퍼·셀·모듈에는 15% 관세도 붙으며, 한국산은 232조 관세와 기본세율을 합쳐 15%로 맞춰졌습니다.",
+   "path": "notices/#us-solar-232-mip",
+   "src": "https://now.solar/2026/12/02/us-section-232-price-floors-for-solar-imports-begin-december-4-taiyangnews",
+   "url": "https://stnt.co.kr/notices/#us-solar-232-mip"
+  },
+  {
+   "d": "2026-12-24",
+   "title": "[부산] 2026년 중소기업 ISO 인증 지원사업: 신청 마감",
+   "name": "[부산] 2026년 중소기업 ISO 인증 지원사업",
+   "what": "신청 마감",
+   "region": "국내",
+   "kind": "prog",
+   "desc": "부산 소재 중소기업·소상공인의 ISO 9001(품질), 14001(환경), 45001(안전보건) 인증 취득과 인증 심사원 양성과정 교육을 지원합니다. 이메일로 신청합니다.",
+   "path": "notices/#busan-iso-2026",
+   "src": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118467",
+   "url": "https://stnt.co.kr/notices/#busan-iso-2026"
+  },
+  {
+   "d": "2026-12-30",
+   "title": "EU 산림전용방지법(EUDR): 중·대규모 사업자 적용",
+   "name": "EU 산림전용방지법(EUDR)",
+   "what": "중·대규모 사업자 적용",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "소·코코아·커피·팜유·고무·대두·목재와 그 파생제품(가구, 종이, 타이어, 가죽, 초콜릿 등)을 EU 시장에 출시하거나 EU에서 수출하는 사업자.",
+   "path": "diagnosis/#rc-eudr",
+   "src": "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-eudr"
+  },
+  {
+   "d": "2026-12-31",
+   "title": "2026년 2차 EU CBAM 대응 기업지원 컨설팅: 모집 완료 시 조기 마감",
+   "name": "2026년 2차 EU CBAM 대응 기업지원 컨설팅",
+   "what": "모집 완료 시 조기 마감",
+   "region": "국내",
+   "kind": "prog",
+   "desc": "철강·알루미늄·시멘트·비료·수소 등 CBAM 대상 품목을 생산하는 중소·중견기업에 배출량 산정·보고서 작성 기술지원, 검증 대응 관리체계, 담당자 현장교육을 지원합니다. 이메일로 신청합니다.",
+   "path": "notices/#keco-cbam-consulting-2026-2",
+   "src": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000121611",
+   "url": "https://stnt.co.kr/notices/#keco-cbam-consulting-2026-2"
+  },
+  {
+   "d": "2027-01-01",
+   "title": "EU 탄소국경조정제도(CBAM): 노르웨이·아이슬란드로 확대",
+   "name": "EU 탄소국경조정제도(CBAM)",
+   "what": "노르웨이·아이슬란드로 확대",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU로 수입되는 철강·알루미늄·시멘트·비료·수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의무.",
+   "path": "diagnosis/#rc-cbam",
+   "src": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cbam"
+  },
+  {
+   "d": "2027-01-05",
+   "title": "미국 301조 '과잉생산' 관세안(참고): USTR 서면 의견 마감",
+   "name": "미국 301조 '과잉생산' 관세안(참고)",
+   "what": "USTR 서면 의견 마감",
+   "region": "미국",
+   "kind": "reg",
+   "desc": "한국 등 14개 경제권 제품(232조 대상 품목 제외). 2026년 11월 USTR 관세안 제시, 확정 전.",
+   "path": "diagnosis/#rc-us-301",
+   "src": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural",
+   "url": "https://stnt.co.kr/diagnosis/#rc-us-301"
+  },
+  {
+   "d": "2027-01-10",
+   "title": "중국 희토류·핵심광물 수출통제: 희토류 추가 통제 유예 만료",
+   "name": "중국 희토류·핵심광물 수출통제",
+   "what": "희토류 추가 통제 유예 만료",
+   "region": "중국",
+   "kind": "reg",
+   "desc": "희토류(사마륨·디스프로슘·터븀 등), 갈륨·게르마늄·안티모니·흑연 등을 쓰는 소재·부품을 중국에서 조달하는 기업.",
+   "path": "diagnosis/#rc-cn-export",
+   "src": "https://www.mofcom.gov.cn/",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cn-export"
+  },
+  {
+   "d": "2027-01-25",
+   "title": "미국 301조 '과잉생산' 관세안(참고): 공청회 시작",
+   "name": "미국 301조 '과잉생산' 관세안(참고)",
+   "what": "공청회 시작",
+   "region": "미국",
+   "kind": "reg",
+   "desc": "한국 등 14개 경제권 제품(232조 대상 품목 제외). 2026년 11월 USTR 관세안 제시, 확정 전.",
+   "path": "diagnosis/#rc-us-301",
+   "src": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural",
+   "url": "https://stnt.co.kr/diagnosis/#rc-us-301"
+  },
+  {
+   "d": "2027-01-27",
+   "title": "중국 희토류·핵심광물 수출통제: 미국향 갈륨·게르마늄 수출 불허 조항 유예 만료",
+   "name": "중국 희토류·핵심광물 수출통제",
+   "what": "미국향 갈륨·게르마늄 수출 불허 조항 유예 만료",
+   "region": "중국",
+   "kind": "reg",
+   "desc": "희토류(사마륨·디스프로슘·터븀 등), 갈륨·게르마늄·안티모니·흑연 등을 쓰는 소재·부품을 중국에서 조달하는 기업.",
+   "path": "diagnosis/#rc-cn-export",
+   "src": "https://www.mofcom.gov.cn/",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cn-export"
+  },
+  {
+   "d": "2027-02-18",
+   "title": "EU 배터리 규정(배터리 여권·공급망 실사): 배터리 여권 의무화",
+   "name": "EU 배터리 규정(배터리 여권·공급망 실사)",
+   "what": "배터리 여권 의무화",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU에 출시되는 전기차·경량 운송수단(전기자전거 등)·2kWh 초과 산업용 배터리와 그 공급망.",
+   "path": "diagnosis/#rc-battery",
+   "src": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+   "url": "https://stnt.co.kr/diagnosis/#rc-battery"
+  },
+  {
+   "d": "2027-06-30",
+   "title": "EU 산림전용방지법(EUDR): 소규모·영세 사업자 적용",
+   "name": "EU 산림전용방지법(EUDR)",
+   "what": "소규모·영세 사업자 적용",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "소·코코아·커피·팜유·고무·대두·목재와 그 파생제품(가구, 종이, 타이어, 가죽, 초콜릿 등)을 EU 시장에 출시하거나 EU에서 수출하는 사업자.",
+   "path": "diagnosis/#rc-eudr",
+   "src": "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-eudr"
+  },
+  {
+   "d": "2027-08-18",
+   "title": "EU 배터리 규정(배터리 여권·공급망 실사): 공급망 실사 의무 적용",
+   "name": "EU 배터리 규정(배터리 여권·공급망 실사)",
+   "what": "공급망 실사 의무 적용",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU에 출시되는 전기차·경량 운송수단(전기자전거 등)·2kWh 초과 산업용 배터리와 그 공급망.",
+   "path": "diagnosis/#rc-battery",
+   "src": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+   "url": "https://stnt.co.kr/diagnosis/#rc-battery"
+  },
+  {
+   "d": "2027-09-30",
+   "title": "EU 탄소국경조정제도(CBAM): 2026년 수입분 첫 연간 신고·인증서 제출",
+   "name": "EU 탄소국경조정제도(CBAM)",
+   "what": "2026년 수입분 첫 연간 신고·인증서 제출",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU로 수입되는 철강·알루미늄·시멘트·비료·수소(전력 포함). EU 수입자 기준 연 50톤 초과 시 신고 의무.",
+   "path": "diagnosis/#rc-cbam",
+   "src": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cbam"
+  },
+  {
+   "d": "2027-12-14",
+   "title": "EU 강제노동 제품 금지 규정: 적용 시작",
+   "name": "EU 강제노동 제품 금지 규정",
+   "what": "적용 시작",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU 시장에 출시되거나 EU에서 수출되는 모든 제품(원산지·기업 규모 무관).",
+   "path": "diagnosis/#rc-eu-flr",
+   "src": "https://single-market-economy.ec.europa.eu/single-market/goods/forced-labour-regulation_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-eu-flr"
+  },
+  {
+   "d": "2027-12-30",
+   "title": "EU 산림전용방지법(EUDR): 추가 품목 적용",
+   "name": "EU 산림전용방지법(EUDR)",
+   "what": "추가 품목 적용",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "소·코코아·커피·팜유·고무·대두·목재와 그 파생제품(가구, 종이, 타이어, 가죽, 초콜릿 등)을 EU 시장에 출시하거나 EU에서 수출하는 사업자.",
+   "path": "diagnosis/#rc-eudr",
+   "src": "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-eudr"
+  },
+  {
+   "d": "2027-12-31",
+   "title": "미국 232조 품목별 관세(참고): 232조 금속 임시 세율 종료 예정",
+   "name": "미국 232조 품목별 관세(참고)",
+   "what": "232조 금속 임시 세율 종료 예정",
+   "region": "미국",
+   "kind": "reg",
+   "desc": "철강·알루미늄·구리와 그 파생상품, 자동차·부품, 반도체, 태양광 등 미국 232조 조치 품목.",
+   "path": "diagnosis/#rc-us-232",
+   "src": "https://www.cbp.gov/trade/programs-administration/entry-summary/232-tariffs-aluminum-and-steel",
+   "url": "https://stnt.co.kr/diagnosis/#rc-us-232"
+  },
+  {
+   "d": "2028-07-26",
+   "title": "EU 공급망 실사 지침(CSDDD): EU 회원국 국내법 전환 기한",
+   "name": "EU 공급망 실사 지침(CSDDD)",
+   "what": "EU 회원국 국내법 전환 기한",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "직접 대상: EU 기업은 직원 5,000명 초과·전 세계 매출 15억 유로 초과, EU 밖 기업은 EU 내 매출 15억 유로 초과. 협력사는 원청을 통해 간접 적용.",
+   "path": "diagnosis/#rc-csddd",
+   "src": "https://eur-lex.europa.eu/eli/dir/2024/1760/oj",
+   "url": "https://stnt.co.kr/diagnosis/#rc-csddd"
+  },
+  {
+   "d": "2029-07-26",
+   "title": "EU 공급망 실사 지침(CSDDD): 대상 기업 적용 시작",
+   "name": "EU 공급망 실사 지침(CSDDD)",
+   "what": "대상 기업 적용 시작",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "직접 대상: EU 기업은 직원 5,000명 초과·전 세계 매출 15억 유로 초과, EU 밖 기업은 EU 내 매출 15억 유로 초과. 협력사는 원청을 통해 간접 적용.",
+   "path": "diagnosis/#rc-csddd",
+   "src": "https://eur-lex.europa.eu/eli/dir/2024/1760/oj",
+   "url": "https://stnt.co.kr/diagnosis/#rc-csddd"
+  }
+ ],
+ "notices": [
+  {
+   "id": "eudr-2026-12-30",
+   "type": "notice",
+   "title": "EU 산림전용방지법(EUDR), 12월 30일부터 중·대규모 기업에 적용",
+   "summary": "소, 코코아, 커피, 팜유, 고무, 대두, 목재와 그 파생제품을 EU 시장에 내놓거나 EU에서 수출하는 중·대규모 사업자는 2026년 12월 30일부터 실사 의무를 집니다. 소규모·영세 사업자는 2027년 6월 30일, 위임법으로 새로 추가된 품목은 2027년 12월 30일부터 적용됩니다.",
+   "date": "2026-12-03",
+   "deadline": "2026-12-30",
+   "url": "https://stnt.co.kr/notices/#eudr-2026-12-30"
+  },
+  {
+   "id": "cbam-first-declaration-2027",
+   "type": "notice",
+   "title": "CBAM 첫 연간 신고·인증서 제출 기한은 2027년 9월 30일",
+   "summary": "2026년 1월 확정기간이 시작되면서 EU 수입자는 2026년 수입분의 내재 배출량을 2027년 9월 30일까지 신고하고 그만큼의 CBAM 인증서를 제출해야 합니다. 인증서 가격은 2026년엔 분기 평균, 2027년부터는 EU ETS 경매가의 주간 평균으로 정해집니다.",
+   "date": "2026-12-03",
+   "deadline": "2027-09-30",
+   "url": "https://stnt.co.kr/notices/#cbam-first-declaration-2027"
+  },
+  {
+   "id": "kcs-export-for-all",
+   "type": "notice",
+   "title": "관세청 「모두의 수출」 종합대책: 유망기업 3,000곳 맞춤 지원",
+   "summary": "관세청이 내수기업·소상공인의 수출을 돕는 종합대책을 내놨습니다. 수출 유망기업 3,000곳을 골라 성장단계별 '수출성장 클리닉'을 제공하고, 역직구 지원 포털 구축, K-푸드·뷰티 원산지 증명 서류 간소화, 해외 수입규제 정보 제공 확대 등을 순차 시행합니다.",
+   "date": "2026-12-03",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#kcs-export-for-all"
+  },
+  {
+   "id": "us-solar-232-mip",
+   "type": "notice",
+   "title": "미국 태양광 232조 최저수입가격 12월 4일 시행",
+   "summary": "태양광 폴리실리콘(kg당 21달러), 잉곳·웨이퍼(kg당 100달러), 셀(W당 0.22달러), 모듈(W당 0.38달러)에 최저수입가격이 적용돼, 신고가가 이보다 낮으면 차액을 관세로 냅니다. 잉곳·웨이퍼·셀·모듈에는 15% 관세도 붙으며, 한국산은 232조 관세와 기본세율을 합쳐 15%로 맞춰졌습니다.",
+   "date": "2026-12-02",
+   "deadline": "2026-12-04",
+   "url": "https://stnt.co.kr/notices/#us-solar-232-mip"
+  },
+  {
+   "id": "aeo-mra-mongolia",
+   "type": "notice",
+   "title": "한-몽골 AEO 상호인정약정(MRA) 12월 1일 발효",
+   "summary": "2019년 서명한 한-몽골 AEO 상호인정약정이 12월 1일부터 시행됐습니다. 몽골로 수출하는 국내 AEO 업체는 별도 절차 없이 현지에서 신속 통관, 수입 검사율 하향 등의 혜택을 받습니다. 이로써 AEO MRA 체결국은 미국·중국·일본 등 25개국이 됐습니다.",
+   "date": "2026-12-01",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#aeo-mra-mongolia"
+  },
+  {
+   "id": "us-301-excess-capacity",
+   "type": "notice",
+   "title": "미국, 301조 '과잉생산' 관세 제안: 한국산 최대 15%",
+   "summary": "USTR이 한국 등 14개 경제권의 구조적 과잉생산 관행에 대해 301조 조치를 결정하고 관세안을 냈습니다. 한국산은 MFN 세율과 기존 301조 관세를 뺀 순증 기준 최대 15%, 협의 결과가 미흡하면 최대 25%가 제시됐습니다. 232조 대상인 철강·알루미늄·구리와 파생상품, 승용차·부품, 반도체, 특허 의약품, 목재 등은 제외됩니다. 서면 의견은 2027년 1월 5일까지, 공청회는 1월 25일부터 열립니다.",
+   "date": "2026-11-25",
+   "deadline": "2027-01-05",
+   "url": "https://stnt.co.kr/notices/#us-301-excess-capacity"
+  },
+  {
+   "id": "cn-critical-minerals-suspension",
+   "type": "notice",
+   "title": "중국 희토류·갈륨·게르마늄 추가 수출통제 유예, 2027년 1월 만료",
+   "summary": "중국이 2025년 10월 발표한 희토류 추가 통제(제55~58호, 제61·62호 공고) 유예를 2027년 1월 10일까지, 미국향 갈륨·게르마늄·안티모니 수출 원칙적 불허 조항 유예를 1월 27일까지 각각 61일 연장했습니다. 사마륨·디스프로슘·터븀 등 7개 희토류의 수출허가제는 유예 없이 계속 시행 중입니다.",
+   "date": "2026-11-24",
+   "deadline": "2027-01-10",
+   "url": "https://stnt.co.kr/notices/#cn-critical-minerals-suspension"
+  },
+  {
+   "id": "cbam-eea-2027",
+   "type": "notice",
+   "title": "CBAM, 2027년 1월부터 노르웨이·아이슬란드로 확대",
+   "summary": "EEA 공동위원회 결정(No 283/2026)이 11월 18일 발효되어, 2027년 1월 1일부터 노르웨이·아이슬란드로 들어가는 CBAM 대상 품목에도 EU와 같은 규칙이 적용됩니다. 11월 16일에는 제3국에서 이미 낸 탄소가격을 공제하는 세부 규칙(시행규칙 2026/2498)도 채택됐습니다.",
+   "date": "2026-11-18",
+   "deadline": "2027-01-01",
+   "url": "https://stnt.co.kr/notices/#cbam-eea-2027"
+  },
+  {
+   "id": "us-uflpa-entity-2026-10",
+   "type": "notice",
+   "title": "미국 UFLPA 제재 목록 190개로 늘어…10월 BGI 계열 3곳 추가",
+   "summary": "위구르 강제노동방지법(UFLPA) 제재 목록이 10월 29일 갱신돼 중국 유전체 기업 BGI Genomics, MGI Tech, Shenzhen BGI Technology가 추가됐습니다. 목록은 총 190개 기업이며, 8월에는 알루미늄·면화·섬유 등 43곳이 한꺼번에 추가된 바 있습니다. 목록 기업이 만든 제품은 미국 수입 금지 대상으로 추정됩니다.",
+   "date": "2026-10-29",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#us-uflpa-entity-2026-10"
+  },
+  {
+   "id": "busan-iso-2026",
+   "type": "program",
+   "title": "[부산] 2026년 중소기업 ISO 인증 지원사업",
+   "summary": "부산 소재 중소기업·소상공인의 ISO 9001(품질), 14001(환경), 45001(안전보건) 인증 취득과 인증 심사원 양성과정 교육을 지원합니다. 이메일로 신청합니다.",
+   "date": "2026-02-12",
+   "deadline": "2026-12-24",
+   "url": "https://stnt.co.kr/notices/#busan-iso-2026"
+  },
+  {
+   "id": "keco-cbam-consulting-2026-2",
+   "type": "program",
+   "title": "2026년 2차 EU CBAM 대응 기업지원 컨설팅",
+   "summary": "철강·알루미늄·시멘트·비료·수소 등 CBAM 대상 품목을 생산하는 중소·중견기업에 배출량 산정·보고서 작성 기술지원, 검증 대응 관리체계, 담당자 현장교육을 지원합니다. 이메일로 신청합니다.",
+   "date": "2026-05-06",
+   "deadline": "2026-12-31",
+   "url": "https://stnt.co.kr/notices/#keco-cbam-consulting-2026-2"
+  },
+  {
+   "id": "voucher-2027-package",
+   "type": "program",
+   "title": "2027년 수출바우처, 산업부 바우처가 '4대 패키지'로 개편",
+   "summary": "2027년 산업부 산업바우처가 첨단제조, K-소비재, 서비스·디지털, 기후·에너지 4대 패키지로 바뀝니다. 기후·에너지 패키지에는 '전력·설비 인증'과 '탄소·ESG 규제' 대응 메뉴가, 첨단제조 패키지에는 '공급망 분석'과 '통상리스크 대응' 메뉴가 들어갑니다. 패키지 메뉴는 2027년 1월 15일까지 확정됩니다.",
+   "date": "2026-11-20",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#voucher-2027-package"
+  },
+  {
+   "id": "kpc-esg-supply-chain-2026",
+   "type": "program",
+   "title": "2026년 수출 중소·중견기업 ESG 공급망 컨설팅 지원사업",
+   "summary": "원청사로부터 ESG 경영을 요구받거나 해외 ESG 규제 대응이 필요한 기업 500곳에 EU CSDDD·EcoVadis 등 글로벌 기준으로 ESG 진단과 개선 컨설팅을 제공하고, 국문·영문 '경영수준확인서'를 발급합니다.",
+   "date": "2026-05-11",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#kpc-esg-supply-chain-2026"
+  },
+  {
+   "id": "korcham-re100-consulting-2026",
+   "type": "program",
+   "title": "2026년 중소·중견기업 재생에너지 사용 컨설팅(상시 모집)",
+   "summary": "전문기관이 기업을 방문해 전력 사용량과 재생에너지 설치 잠재량을 진단하고(현장진단), 맞춤형 재생에너지 활용 전략과 RE100 이행 로드맵을 세워 줍니다(이행전략).",
+   "date": "2026-11-05",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#korcham-re100-consulting-2026"
+  },
+  {
+   "id": "gyeongnam-global-cert-2026-3",
+   "type": "program",
+   "title": "[경남] 2026년 3차 중소기업 해외인증 획득 지원사업",
+   "summary": "경남에 본사나 공장이 있는 중소기업이 2026년 안에 취득을 마친 해외인증의 획득비용 50%(업체당 300만원 이내)를 사후 지원합니다. 지원 대상 규격은 국가별 567개가 공고문에 정리돼 있습니다.",
+   "date": "2026-09-29",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#gyeongnam-global-cert-2026-3"
+  },
+  {
+   "id": "kosme-trade-change-2026",
+   "type": "program",
+   "title": "2026년 통상변화대응지원사업(컨설팅·융자)",
+   "summary": "통상조약 이행 등으로 피해를 입었거나 피해가 우려되는 기업을 통상변화대응지원 기업으로 지정해 기술·경영 혁신 컨설팅과 융자(업체당 60억원 한도, 고정금리 2%)를 지원합니다.",
+   "date": "2026-04-14",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#kosme-trade-change-2026"
+  }
+ ]
+}

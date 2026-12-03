@@ -16,6 +16,8 @@
  *   REPLY_TO             신청자 확인 메일의 회신 주소 (회사 메일 개설 후)
  *   SEND_FROM            신청자 확인 메일의 보내는 주소 (예: contact@stnt.co.kr).
  *                        Gmail 설정 → 계정 → "다른 주소에서 메일 보내기"에 먼저 등록되어 있어야 합니다.
+ * 규제 브리핑 메일(홈페이지 /calendar/ 구독): 편집기에서 setupDigest() 1회 실행 → 매주 월요일 오전 9시 발송
+ *   구독자는 같은 스프레드시트의 "구독자" 탭에 쌓이고, 해지하면 상태가 "해지"로 바뀝니다.
  * 카카오 연결: 편집기에서 kakaoLoginLink() 실행 → 로그에 나온 주소를 열어 카카오 로그인·동의
  *   → "카카오톡 알림 연결 완료" 화면과 테스트 메시지가 오면 끝
  */
@@ -57,6 +59,7 @@ const STATUS_OPTIONS = ['신규', '연락완료', '상담중', '계약', '보류
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.code || p.error) return kakaoCallback_(p);
+  if (p.unsub) return unsubscribe_(p);
   return ContentService.createTextOutput(JSON.stringify({ ok: true, service: 'ST&T inquiry API' }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -69,7 +72,7 @@ function doPost(e) {
   let result;
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    result = submitInquiry(data);
+    result = data.action === 'subscribe' ? subscribe_(data) : submitInquiry(data);
   } catch (err) {
     result = { ok: false, message: '요청을 처리하지 못했습니다.' };
   }
@@ -349,4 +352,116 @@ function kakaoTest() {
   const token = kakaoAccessToken_();
   if (!token) throw new Error('카카오 연결이 안 되어 있습니다. kakaoLoginLink()부터 실행해 주세요.');
   kakaoSend_(token, '[ST&T] 카카오톡 알림 테스트 메시지입니다.');
+}
+
+
+/* ===================== 규제 브리핑 메일 구독 (/calendar/) ===================== */
+const SUB_SHEET = '구독자';
+const SUB_HEADERS = ['이메일', '회사명', '구독일시', '상태', '해지일시', '해지토큰', '수신동의', '유입 페이지', '최근 발송'];
+const DIGEST_SOURCE = 'https://stnt.co.kr/calendar.json';
+
+function subSheet_() {
+  const ss = getSheet_().getParent();
+  let sh = ss.getSheetByName(SUB_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SUB_SHEET);
+    sh.appendRow(SUB_HEADERS);
+    sh.getRange(1, 1, 1, SUB_HEADERS.length).setFontWeight('bold').setBackground('#141421').setFontColor('#FFD710');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function subscribe_(f) {
+  if (f.website) return { ok: true };
+  const email = String(f.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { ok: false, message: '이메일 주소를 확인해 주세요.' };
+  if (!f.agree) return { ok: false, message: '수신 동의가 필요합니다.' };
+  const cache = CacheService.getScriptCache(), ck = 'subs_' + Utilities.base64EncodeWebSafe(email).slice(0, 200);
+  if (cache.get(ck)) return { ok: true };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, message: '접속이 많습니다. 잠시 후 다시 시도해 주세요.' };
+  let token;
+  try {
+    const sh = subSheet_(), now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+    const vals = sh.getDataRange().getValues();
+    const i = vals.findIndex((r, k) => k > 0 && String(r[0]).toLowerCase() === email);
+    token = Utilities.getUuid().replace(/-/g, '');
+    const row = [email, f.company, now, '구독', '', token, '동의(' + now + ')', f.source, ''].map(safeCell_);
+    if (i > 0) sh.getRange(i + 1, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    cache.put(ck, '1', 60);
+  } finally { lock.releaseLock(); }
+  try {
+    sendAsCompany_({ to: email, name: 'ST&T', subject: '[ST&T] 수출 규제·지원사업 브리핑 구독이 완료되었습니다',
+      htmlBody: mailWrap_('<p>안녕하세요. ST&amp;T입니다.</p><p>수출 규제·지원사업 주간 브리핑 구독이 완료되었습니다. 매주 월요일 오전, 이번 주 챙길 규제 일정과 새로 나온 공고·지원사업을 정리해 보내 드립니다.</p>' +
+        '<p>캘린더 앱에서 일정을 바로 보고 싶으시면 <a href="https://stnt.co.kr/calendar/">규제 캘린더</a>에서 구독할 수 있습니다.</p>', email, token) });
+  } catch (err) { console.error('sub mail', err); }
+  return { ok: true };
+}
+
+function unsubscribe_(p) {
+  const html = msg => HtmlService.createHtmlOutput('<div style="font-family:sans-serif;padding:40px;text-align:center"><h2>' + msg +
+    '</h2><p><a href="https://stnt.co.kr/">ST&amp;T 홈페이지로</a></p></div>').setTitle('ST&T 구독 해지');
+  const sh = subSheet_(), vals = sh.getDataRange().getValues(), email = String(p.unsub).toLowerCase();
+  const i = vals.findIndex((r, k) => k > 0 && String(r[0]).toLowerCase() === email && String(r[5]) === String(p.t || ''));
+  if (i < 1) return html('해지 링크가 올바르지 않습니다. contact@stnt.co.kr 로 알려 주시면 바로 처리해 드립니다.');
+  sh.getRange(i + 1, 4, 1, 2).setValues([['해지', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss')]]);
+  return html('구독이 해지되었습니다. 그동안 받아 주셔서 감사합니다.');
+}
+
+/** 메일 공통 틀: 정보통신망법상 전송자 명칭·연락처·수신거부 방법 표시 */
+function mailWrap_(body, email, token) {
+  const C = CONFIG.COMPANY, url = prop_('WEBAPP_URL');
+  const unsub = url ? url + '?unsub=' + encodeURIComponent(email) + '&t=' + token : 'mailto:' + C.email + '?subject=' + encodeURIComponent('구독 해지');
+  return '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#141421;max-width:640px">' + body +
+    '<hr style="border:0;border-top:1px solid #e4e6ec;margin:24px 0"><p style="font-size:12px;color:#7a7c8c">' +
+    '본 메일은 수신에 동의하신 분께 보내는 광고성 정보입니다. 수신을 원하지 않으시면 <a href="' + unsub + '">여기에서 수신거부</a>하실 수 있습니다.<br>' +
+    C.name + ' | 사업자등록번호 ' + C.bizNo + ' | ' + C.tel + ' | ' + C.email + ' | https://stnt.co.kr</p></div>';
+}
+
+/** 최초 1회 수동 실행: 매주 월요일 오전 9시(서울) 브리핑 트리거 등록 + 권한 요청 */
+function setupDigest() {
+  subSheet_();
+  UrlFetchApp.getRequest(DIGEST_SOURCE);
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sendWeeklyDigest')) {
+    ScriptApp.newTrigger('sendWeeklyDigest').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(9).inTimezone('Asia/Seoul').create();
+  }
+  console.log('주간 브리핑 트리거 등록 완료. 오늘 남은 메일 발송량: ' + MailApp.getRemainingDailyQuota());
+}
+
+/** 편집기에서 실행: 브리핑을 알림 주소(NOTIFY_EMAIL)로만 미리 보내 봅니다. */
+function digestPreview() { sendWeeklyDigest(true); }
+
+function sendWeeklyDigest(previewOnly) {
+  const data = JSON.parse(UrlFetchApp.fetch(DIGEST_SOURCE, { muteHttpExceptions: true }).getContentText());
+  const today = new Date(Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') + 'T00:00:00');
+  const days = d => Math.round((new Date(d + 'T00:00:00') - today) / 86400000);
+  const soon = data.events.filter(e => days(e.d) >= 0 && days(e.d) <= 45);
+  const fresh = data.notices.filter(n => days(n.date) >= -7);
+  if (!soon.length && !fresh.length) return;
+  const li = (t, sub, url) => '<li style="margin-bottom:10px"><a href="' + url + '" style="color:#141421;font-weight:700">' + esc_(t) + '</a><br><span style="color:#4a4b5c">' + esc_(sub) + '</span></li>';
+  const md = d => d.slice(5).replace('-', '.');
+  const body = '<p style="font-size:18px;font-weight:800">이번 주 수출 규제·지원사업 브리핑</p>' +
+    (soon.length ? '<p style="font-weight:700;margin-top:20px">다가오는 일정 (45일 이내)</p><ul style="padding-left:18px">' +
+      soon.map(e => li('D-' + days(e.d) + ' · ' + md(e.d) + ' ' + e.name, e.what + ' (' + e.region + ')', e.url)).join('') + '</ul>' : '') +
+    (fresh.length ? '<p style="font-weight:700;margin-top:20px">새로 나온 공고·지원사업</p><ul style="padding-left:18px">' +
+      fresh.map(n => li((n.type === 'program' ? '[지원사업] ' : '[공고] ') + n.title, n.summary, n.url)).join('') + '</ul>' : '') +
+    '<p style="margin-top:20px"><a href="https://stnt.co.kr/calendar/" style="background:#FFD710;color:#141421;padding:10px 18px;border-radius:8px;font-weight:700;text-decoration:none">전체 일정 보기</a> ' +
+    '<a href="https://stnt.co.kr/diagnosis/" style="margin-left:8px;color:#2F568E">우리 회사 해당 규제 진단</a></p>' +
+    '<p style="color:#7a7c8c;font-size:12px">공식 공고를 요약한 참고 정보입니다. 일정은 각 기관 원문이 우선합니다.</p>';
+  const subject = '(광고) [ST&T] 수출 규제·지원사업 브리핑 ' + Utilities.formatDate(today, 'Asia/Seoul', 'MM.dd');
+  if (previewOnly === true) {
+    MailApp.sendEmail({ to: notifyEmail_(), subject: '[미리보기] ' + subject, htmlBody: mailWrap_(body, 'preview@example.com', 'x') });
+    return;
+  }
+  const sh = subSheet_(), vals = sh.getDataRange().getValues();
+  const stamp = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  for (let k = 1; k < vals.length; k++) {
+    if (vals[k][3] !== '구독') continue;
+    if (MailApp.getRemainingDailyQuota() < 5) { console.error('일일 발송 한도 도달, 남은 구독자는 다음 실행 때 발송'); break; }
+    try {
+      sendAsCompany_({ to: vals[k][0], name: 'ST&T', subject: subject, htmlBody: mailWrap_(body, vals[k][0], vals[k][5]) });
+      sh.getRange(k + 1, 9).setValue(stamp);
+    } catch (err) { console.error('digest', vals[k][0], err); }
+  }
 }
