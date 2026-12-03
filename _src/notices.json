@@ -1,5 +1,5 @@
 {
-  "_help": "공고·지원사업(/notices/) 원고. type: notice(중요 공고·규제 변화) 또는 program(정부지원사업). region: us(미국)·cn(중국)·eu(EU)·kr(국내)·global(기타). cat: aeo·iso·esg·trace·cbam·global·trade(수출 일반). deadline: 신청 마감일(YYYY-MM-DD, 없으면 비움), deadline_text: 마감 표시 문구(예: 예산 소진 시까지). 지난 마감 지원사업은 화면에서 자동으로 '마감'으로 내려갑니다. 전문을 옮기지 말고 요약과 원문 링크만 둡니다. 관세·통관 자문으로 읽히는 표현은 쓰지 않습니다.",
+  "_help": "공고·지원사업(/notices/) 원고. type: notice(중요 공고·규제 변화) 또는 program(정부지원사업). region: us(미국)·cn(중국)·eu(EU)·kr(국내)·global(기타). cat: aeo·iso·esg·trace·cbam·global·trade(수출 일반). deadline: 신청 마감일(YYYY-MM-DD, 없으면 비움), deadline_text: 마감 표시 문구(예: 예산 소진 시까지). 지난 마감 지원사업은 화면에서 자동으로 '마감'으로 내려갑니다. 전문을 옮기지 말고 요약과 원문 링크만 둡니다. 관세·통관 자문으로 읽히는 표현은 쓰지 않습니다. featured: true인 공고는 홈 메인에 우선 노출(3건 이내 권장).",
   "updated": "2026-12-03",
   "cats": [
     {
@@ -52,7 +52,8 @@
       "summary": "USTR이 한국 등 14개 경제권의 구조적 과잉생산 관행에 대해 301조 조치를 결정하고 관세안을 냈습니다. 한국산은 MFN 세율과 기존 301조 관세를 뺀 순증 기준 최대 15%, 협의 결과가 미흡하면 최대 25%가 제시됐습니다. 232조 대상인 철강·알루미늄·구리와 파생상품, 승용차·부품, 반도체, 특허 의약품, 목재 등은 제외됩니다. 서면 의견은 2027년 1월 5일까지, 공청회는 1월 25일부터 열립니다.",
       "point": "제외 품목이 아니라면 미국 바이어와 가격·인코텀즈 조건을 미리 점검해 두세요. 의견 제출은 USTR 의견 포털(comments.ustr.gov)에서 합니다. 최종 세율은 공청회 이후 확정됩니다.",
       "src": "USTR 보도자료(2026.11.25)",
-      "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural"
+      "url": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural",
+      "featured": true
     },
     {
       "id": "us-uflpa-entity-2026-10",
@@ -97,7 +98,8 @@
       "summary": "중국이 2025년 10월 발표한 희토류 추가 통제(제55~58호, 제61·62호 공고) 유예를 2027년 1월 10일까지, 미국향 갈륨·게르마늄·안티모니 수출 원칙적 불허 조항 유예를 1월 27일까지 각각 61일 연장했습니다. 사마륨·디스프로슘·터븀 등 7개 희토류의 수출허가제는 유예 없이 계속 시행 중입니다.",
       "point": "유예가 두 달 단위로 짧아져 1월 이후 재개 여부가 불확실합니다. 희토류 자석·배터리 음극재 등 중국산 소재를 쓰는 기업은 재고와 대체 공급처를 점검해 두세요.",
       "src": "중국 상무부 공고 2026년 제58·59호(국내 보도 인용)",
-      "url": "http://www.the-news.co.kr/news/articleView.html?idxno=32102"
+      "url": "http://www.the-news.co.kr/news/articleView.html?idxno=32102",
+      "featured": true
     },
     {
       "id": "eudr-2026-12-30",
@@ -112,7 +114,8 @@
       "point": "EU 바이어가 실사 진술서를 내려면 원료 생산 필지의 위치정보와 합법 생산 증빙이 필요합니다. 고무·목재·가죽·종이 등이 들어간 제품을 공급한다면 협력사 자료를 미리 모아 두는 것이 좋습니다.",
       "src": "EU 집행위원회 EUDR 안내",
       "url": "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en",
-      "region": "eu"
+      "region": "eu",
+      "featured": true
     },
     {
       "id": "cbam-first-declaration-2027",

@@ -455,8 +455,8 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
 .n-soon-t{font-weight:700;color:var(--y);font-size:14px;margin-bottom:12px}
 .n-soon ol{list-style:none;display:flex;flex-direction:column}
 .n-soon li+li{border-top:1px solid rgba(255,255,255,.1)}
-.n-soon a{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:14px;padding:12px 0;color:#fff}
-.n-soon a:hover b{color:var(--y)}
+.n-soon li a{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:14px;padding:12px 0;color:#fff}
+.n-soon li a:hover b{color:var(--y)}
 .n-soon .dday{grid-row:1/3;align-self:center;text-align:center;background:var(--y);color:var(--navy-t);border-radius:8px;font-weight:800;font-size:14px;padding:6px 0}
 .n-soon b{font-size:15px;line-height:1.45;font-weight:600}
 .n-soon em{font-style:normal;font-size:13px;color:rgba(255,255,255,.6)}
@@ -499,3 +499,19 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
 .nreg{font-size:12.5px;font-weight:700;color:var(--navy-t);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
 #nRegs{flex:0 0 auto}
 #nRegs button.on{background:var(--blue);border-color:var(--blue)}
+
+/* 홈 메인 공고·지원사업 */
+.n-home-in{display:grid;grid-template-columns:minmax(300px,1fr) 3fr;gap:20px;align-items:stretch}
+.n-home .n-soon{background:var(--navy);display:flex;flex-direction:column}
+.n-home .n-soon ol{flex:1}
+.n-soon-cta{margin-top:16px;align-self:flex-start}
+.n-mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media (max-width:1280px){.n-mini-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.n-mini-grid{grid-template-columns:1fr}}
+.nmini{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:var(--r);padding:22px;color:inherit;transition:.15s}
+.nmini.is-prog{border-top-color:var(--y)}
+.nmini:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.nmini h3{font-size:17px;line-height:1.45;margin-bottom:6px}
+.nmini .nsum{font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nmini .ncard-top{margin-bottom:12px;flex-wrap:wrap}
+@media (max-width:1024px){.n-home-in{grid-template-columns:1fr}}
