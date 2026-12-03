@@ -72,7 +72,7 @@ function doPost(e) {
   let result;
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    result = data.action === 'subscribe' ? subscribe_(data) : submitInquiry(data);
+    result = data.action === 'subscribe' ? subscribe_(data) : data.action === 'resource' ? requestResource_(data) : submitInquiry(data);
   } catch (err) {
     result = { ok: false, message: '요청을 처리하지 못했습니다.' };
   }
@@ -466,4 +466,41 @@ function sendWeeklyDigest(previewOnly) {
       sh.getRange(k + 1, 9).setValue(stamp);
     } catch (err) { console.error('digest', vals[k][0], err); }
   }
+}
+
+
+/* ===================== 무료 자료 신청 (/resources/) ===================== */
+const RES_SHEET = '자료신청';
+const RESOURCES = {
+  'checklist-2027': { name: '2027 수출 규제 대응 체크리스트', url: 'https://stnt.co.kr/assets/docs/stt-2027-export-regulation-checklist.pdf' }
+};
+
+function requestResource_(f) {
+  if (f.website) return { ok: true };
+  const doc = RESOURCES[f.doc];
+  const email = String(f.email || '').trim().toLowerCase();
+  if (!doc) return { ok: false, message: '자료를 찾을 수 없습니다.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { ok: false, message: '이메일 주소를 확인해 주세요.' };
+  if (!f.agree) return { ok: false, message: '개인정보 수집·이용 동의가 필요합니다.' };
+  const ss = getSheet_().getParent();
+  let sh = ss.getSheetByName(RES_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(RES_SHEET);
+    sh.appendRow(['신청일시', '자료', '이메일', '회사명', '수집 동의', '광고 수신 동의', '유입 페이지']);
+    sh.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#141421').setFontColor('#FFD710');
+    sh.setFrozenRows(1);
+  }
+  const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  sh.appendRow([now, doc.name, email, f.company, '동의', f.marketing ? '동의' : '미동의', f.source].map(safeCell_));
+  try {
+    sendAsCompany_({ to: email, name: 'ST&T', subject: '[ST&T] 요청하신 자료: ' + doc.name,
+      htmlBody: '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#141421;max-width:640px"><p>안녕하세요. ST&amp;T입니다.</p>' +
+        '<p>요청하신 <b>' + esc_(doc.name) + '</b>를 보내 드립니다.</p>' +
+        '<p><a href="' + doc.url + '" style="background:#FFD710;color:#141421;padding:10px 18px;border-radius:8px;font-weight:700;text-decoration:none">PDF 내려받기</a></p>' +
+        '<p>우리 회사에 해당하는 규제는 <a href="https://stnt.co.kr/diagnosis/">규제 영향 자가진단</a>에서 1분 만에 확인할 수 있고, 궁금한 점은 이 메일에 회신하시거나 <a href="https://stnt.co.kr/contact/">상담신청</a>을 남겨 주세요.</p>' +
+        '<p style="font-size:12px;color:#7a7c8c">' + CONFIG.COMPANY.name + ' | ' + CONFIG.COMPANY.email + ' | https://stnt.co.kr</p></div>',
+      replyTo: prop_('REPLY_TO') || prop_('SEND_FROM') || undefined });
+  } catch (err) { console.error('resource mail', err); }
+  if (f.marketing) { try { subscribe_({ email: email, company: f.company, agree: true, source: f.source + ' (자료실)' }); } catch (err) { console.error('res sub', err); } }
+  return { ok: true, url: doc.url };
 }

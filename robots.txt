@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /_src/
 Disallow: /_apps-script/
+Disallow: /assets/docs/
 
 # AI 검색·답변 엔진 허용 (GEO)
 User-agent: GPTBot
