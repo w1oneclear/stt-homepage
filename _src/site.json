@@ -197,9 +197,9 @@
     "diagnosis": {
       "path": "diagnosis/",
       "nav": "자가진단",
-      "title": "AEO·공급망 대응 준비도 자가진단 | 수출입 기업 | ST&T",
-      "description": "수출입 기업을 위한 16개 문항 자가진단. AEO 공인 준비도와 공급망·CBAM 대응 준비도를 3분 만에 확인하고, 결과를 첨부해 무료 상담을 신청하세요.",
-      "priority": "0.8"
+      "title": "수출 규제 영향 자가진단 | 우리 회사 CBAM·EUDR·UFLPA 대상 확인 | ST&T",
+      "description": "수출 지역과 품목만 고르면 EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 희토류 수출통제 등 해당할 수 있는 규제와 대응 일정을 1분 만에 확인하는 무료 자가진단. AEO·공급망 대응 준비도 체크도 함께 제공합니다.",
+      "priority": "0.9"
     },
     "cases": {
       "path": "cases/",

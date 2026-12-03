@@ -1,6 +1,53 @@
-  <div class="sub-hero"><div class="wrap"><p class="eyebrow">Self Diagnosis</p><h1>3분 수출입 인증·규제 대응 자가진단</h1><p class="lead">해당하는 항목을 체크하세요. 결과는 상담신청서에 자동으로 첨부됩니다.</p></div></div>
-  <div class="sec">
-    <div class="wrap narrow">
+  <div class="sub-hero rc-hero"><div class="wrap rc-hero-in">
+    <div><p class="eyebrow">Regulation Check</p><h1>수출 규제 영향 자가진단</h1>
+    <p class="lead">수출 지역과 품목만 고르면 EU CBAM·EUDR·배터리 규정, 미국 UFLPA, 중국 수출통제 등 우리 회사에 해당할 수 있는 규제와 대응 일정을 1분 안에 보여 드립니다.</p>
+    <p class="rc-basis">{{rc_count}}개 규제 기준 · {{rc_updated}} 기준 공식 자료 반영 · 회원가입 없이 무료</p></div>
+    <nav class="rc-jump" aria-label="진단 종류"><a href="#rc-tool" class="on"><b>1</b>규제 영향 진단<small>어떤 규제가 해당되나?</small></a><a href="#readiness"><b>2</b>대응 준비도 체크<small>AEO·공급망 준비는 어느 수준?</small></a></nav>
+  </div></div>
+
+  <div class="sec rc-sec" id="rc-tool">
+    <div class="wrap rc-layout">
+      <form class="rc-form" id="rcForm" onsubmit="return false">
+        <fieldset><legend><b>1</b> 수출(예정) 지역 <small>복수 선택</small></legend><div class="rc-opts">{{rc_markets}}</div></fieldset>
+        <fieldset><legend><b>2</b> 주요 수출 품목 <small>복수 선택</small></legend><div class="rc-opts rc-opts-p">{{rc_products}}</div></fieldset>
+        <fieldset><legend><b>3</b> 해당하는 항목 <small>선택</small></legend><div class="rc-opts rc-opts-f">{{rc_flags}}</div></fieldset>
+        <p class="rc-note">입력한 내용은 저장되거나 전송되지 않습니다. 상담을 신청할 때만 결과 요약이 함께 전달됩니다.</p>
+      </form>
+
+      <section class="rc-res" id="rcRes" aria-live="polite" aria-label="진단 결과">
+        <div class="rc-empty" id="rcEmpty"><p class="rc-empty-t">왼쪽에서 수출 지역과 품목을 고르세요.</p><p>예) EU + 기계·장비·금속 부품 → CBAM 하류 확대안, EU 강제노동 규정, CE 마킹 등</p></div>
+        <div id="rcOut" hidden>
+          <div class="rc-sum">
+            <div class="rc-kpi"><b id="rcN">0</b><span>확인이 필요한 규제</span></div>
+            <div class="rc-kpi"><b id="rcHi">0</b><span>직접 대상 가능성 높음</span></div>
+            <div class="rc-kpi rc-kpi-next"><b id="rcNext">-</b><span id="rcNextT">가장 가까운 일정</span></div>
+          </div>
+          <h2 class="rc-h">대응 일정</h2>
+          <ol class="rc-time" id="rcTime"></ol>
+          <h2 class="rc-h">해당할 수 있는 규제</h2>
+          <div class="rc-cards" id="rcCards"></div>
+          <div class="rc-cta">
+            <div><p class="rc-cta-t">이 결과로 상세 진단 받기</p><p>HS 코드와 거래 구조를 확인해 실제 적용 여부, 바이어에게 줄 자료, 준비 순서를 정리해 드립니다. 영업일 1일 이내 연락드립니다.</p></div>
+            <div class="rc-cta-btns"><a class="btn btn-y" id="rcCta" href="{{root}}contact/">무료 상세 진단 신청</a><a class="btn btn-line" href="{{kakao}}" target="_blank" rel="noopener">카카오톡으로 묻기</a><button type="button" class="rc-copy" id="rcCopy">결과 링크 복사</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sec sec-gray rc-ref">
+    <div class="wrap">
+      <p class="kicker">Reference</p><h2>규제별 대상 기준 한눈에 보기</h2>
+      <p class="body">자가진단에 쓰인 기준입니다. 각 규제의 원문 링크와 관련 지식센터 글을 함께 확인하세요. ({{rc_updated}} 기준)</p>
+      <div class="rc-table-wrap"><table class="rc-table"><thead><tr><th scope="col">규제</th><th scope="col">지역</th><th scope="col">대상</th><th scope="col">주요 일정</th><th scope="col">근거</th></tr></thead><tbody>{{rc_table}}</tbody></table></div>
+      <p class="note">관세(232조·301조 등) 항목은 동향 참고용입니다. 세율과 적용 여부는 관세 전문가에게 확인하세요. 최신 공고는 <a href="{{root}}notices/">공고·지원사업</a>에서 매주 갱신합니다.</p>
+    </div>
+  </div>
+
+  <div class="sec" id="readiness">
+    <div class="wrap">
+      <p class="kicker">Readiness</p><h2>대응 준비도 체크</h2>
+      <p class="body">해당 규제를 확인했다면, 지금 우리 회사의 준비 수준을 점검해 보세요. 결과는 상담신청서에 자동으로 첨부됩니다.</p>
       <div class="seg" role="tablist">
         <button class="on" data-diag="aeo" data-name="AEO" data-interest="AEO 공인" role="tab">AEO 준비도</button>
         <button data-diag="trace" data-name="공급망·CBAM 대응" data-interest="공급망 Trace" role="tab">공급망·CBAM 대응 준비도</button>
@@ -33,3 +80,11 @@
       </div>
     </div>
   </div>
+
+  <div class="sec sec-gray">
+    <div class="wrap">
+      <p class="kicker">FAQ</p><h2>규제 영향 진단 자주 묻는 질문</h2>
+      <div class="faq">{{rc_faq}}</div>
+    </div>
+  </div>
+<script type="application/json" id="rcData">{{rc_data}}</script>
