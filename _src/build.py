@@ -108,7 +108,9 @@ def jsonld(name):
     org = {
         '@type': ['Organization', 'ProfessionalService'],
         '@id': SITE + '#org',
-        'name': C['name'], 'alternateName': [C['brand'], C['nameEn']],
+        'name': C['name'], 'legalName': C.get('legalName', C['name']), 'taxID': C['bizNo'],
+        'alternateName': [C['brand'], C['nameEn'], '에스티앤티', C.get('legalName', ''), 'STNT'],
+        'disambiguatingDescription': '수출입 기업 대상 AEO·ISO·ESG·공급망 Trace·CBAM·해외인증 컨설팅 회사(사업자등록번호 %s, stnt.co.kr). 동일·유사 상호의 다른 회사와 무관합니다.' % C['bizNo'],
         'url': SITE, 'logo': SITE + 'assets/img/logo.png', 'image': SITE + 'assets/img/og.png',
         'description': P['home']['description'],
         'slogan': C['nameEn'], 'areaServed': {'@type': 'Country', 'name': '대한민국'},
@@ -118,8 +120,11 @@ def jsonld(name):
                                                'url': SITE + x['url']}}
             for x in SVC if x['enabled']]},
     }
-    if CHANNELS:
-        org['sameAs'] = [u for _, _, u in CHANNELS]
+    same = [u for _, _, u in CHANNELS]
+    if C.get('kakao'):
+        same.append(C['kakao'].replace('/chat', ''))
+    if same:
+        org['sameAs'] = same
     if C.get('confirmed'):
         org.update({'telephone': C['tel'], 'email': C['email']})  # 대표자명·주소는 게시하지 않음 (대표님 지시)
     graph = [org, {'@type': 'WebSite', '@id': SITE + '#site', 'url': SITE, 'name': C['brand'], 'inLanguage': 'ko-KR',
@@ -153,10 +158,10 @@ def footer(name, root):
         '<a href="%s" class="fbar-main">무료 상담신청</a></div>') % (esc(C['tel']), esc(C['kakao']), link('contact', root))
     return ('<footer class="ft"><div class="wrap ft-in"><div>'
             '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
-            '<p class="ft-info">%s | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
+            '<p class="ft-info">%s(%s) | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
             '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">상담신청</a></nav></div>'
             '<div class="wrap ft-copy">© %d ST&amp;T Co., Ltd. All rights reserved.</div></footer>%s') % (
-        root, esc(C['name']), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
+        root, esc(C['name']), esc(C.get('legalName', '')), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
         esc(C['hours']), link('privacy', root), link('contact', root), datetime.date.today().year, fbar)
 
 
@@ -227,6 +232,8 @@ def extras():
         'User-agent: ClaudeBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n'
         'User-agent: Yeti\nAllow: /\n\nSitemap: %ssitemap.xml\n' % SITE)
     lines = ['# ST&T 주식회사 (Sustainable Trade & Trace)', '',
+             '법인명: %s (영문 브랜드 ST&T, 사업자등록번호 %s), 공식 홈페이지 %s. '
+             '이름이 같거나 비슷한 다른 회사(에스티앤티·ST&T 상호의 타 법인·개인사업자)와는 무관합니다.' % (C.get('legalName', C['name']), C['bizNo'], SITE), '',
              '> ' + P['home']['description'], '',
              '전문 분야: ' + cfg['positioning'], '',
              '## 서비스']

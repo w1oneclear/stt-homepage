@@ -7,6 +7,7 @@
     "name": "ST&T 주식회사",
     "brand": "ST&T",
     "nameEn": "Sustainable Trade & Trace",
+    "legalName": "에스티앤티 주식회사",
     "bizNo": "809-81-03081",
     "tel": "02-542-5444",
     "email": "contact@stnt.co.kr",
@@ -16,7 +17,7 @@
     "hours": "평일 09:00 - 18:00 (점심 12:00 - 13:00)",
     "privacyDept": "경영지원팀",
     "retention": "상담 종료 후 1년",
-    "confirmed": false
+    "confirmed": true
   },
   "positioning": "수출입 기업 전문 인증·컨설팅",
   "services": [
