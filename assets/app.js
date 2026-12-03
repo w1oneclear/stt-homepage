@@ -23,6 +23,39 @@
     });
   });
 
+  /* Q&A 지식센터: 분야 필터 + 검색 (?cat=aeo, ?q=검색어) */
+  var qList = $('#qList');
+  if (qList) {
+    var qCat = 'all', qIn = $('#qSearch');
+    var qApply = function () {
+      var words = (qIn.value || '').toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      $$('.qcard', qList).forEach(function (c) {
+        var t = c.dataset.text.toLowerCase();
+        var ok = (qCat === 'all' || c.dataset.cat === qCat) && words.every(function (w) { return t.indexOf(w) > -1; });
+        c.hidden = !ok; if (ok) n++;
+      });
+      $('#qEmpty').hidden = n > 0;
+      $('#qCount').textContent = (words.length || qCat !== 'all' ? '검색 결과 ' : '총 ') + n + '개 Q&A';
+      $$('#qEmpty a, .q-search-row a').forEach(function (a) {
+        var u = new URLSearchParams({ mode: 'q' });
+        if (qIn.value.trim()) u.set('q', qIn.value.trim().slice(0, 200));
+        if (qCat !== 'all') u.set('cat', qCat);
+        a.setAttribute('href', a.getAttribute('href').split('?')[0] + '?' + u.toString());
+      });
+    };
+    $$('#qFilter button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        qCat = b.dataset.f;
+        $$('#qFilter button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        qApply();
+      });
+    });
+    qIn.addEventListener('input', qApply);
+    var c0 = qs.get('cat'), b0 = c0 && $('#qFilter button[data-f="' + c0 + '"]');
+    if (b0) b0.click();
+    if (qs.get('q')) { qIn.value = qs.get('q'); qApply(); }
+  }
+
   /* 자가진단 */
   var diagType = 'aeo', diagSummary = '', diagBtn = $('[data-diag].on');
   $$('[data-diag]').forEach(function (b) {
@@ -66,6 +99,27 @@
   (INTEREST[qs.get('interest')] || [qs.get('interest')]).forEach(function (x) {
     var i = x && $$('#svcPills input').filter(function (el) { return el.value === x; })[0]; if (i) i.checked = true;
   });
+  /* 지식센터 질문 모드 (?mode=q): 질문 입력란을 1단계로 올리고 게시 동의(선택)를 받음 */
+  var QMODE = qs.get('mode') === 'q';
+  var QCAT = { aeo: 'AEO 공인', iso: 'ISO', esg: 'ESG', trace: '공급망 Trace', cbam: 'CBAM', global: '해외인증' };
+  if (QMODE) {
+    var h1 = $('.sub-hero h1'), lead = $('.sub-hero .lead');
+    if (h1) h1.textContent = '지식센터 질문하기';
+    if (lead) lead.textContent = '궁금한 점을 남겨 주시면 담당 컨설턴트가 영업일 1일 이내에 직접 답변드립니다. 회사명은 공개되지 않습니다.';
+    document.title = '지식센터 질문하기 | ST&T';
+    var msgFld = $('#f-msg').closest('.fld'), pillsFld = $('#svcPills').closest('.fld');
+    pillsFld.parentNode.insertBefore(msgFld, pillsFld);
+    $('label[for="f-msg"]').innerHTML = '질문 내용 <i>*</i>';
+    $('#f-msg').rows = 6;
+    $('#f-msg').placeholder = '상황과 궁금한 점을 구체적으로 적어 주세요. 예) AEO 공인 유효기간이 내년 8월에 끝나는데, 갱신심사 준비를 언제부터 어떻게 해야 하나요?';
+    if (qs.get('q')) $('#f-msg').value = qs.get('q').slice(0, 500) + ' ';
+    var pub = document.createElement('label');
+    pub.className = 'q-publish';
+    pub.innerHTML = '<input type="checkbox" id="f-publish"> <span>답변을 회사명과 개인정보를 뺀 형태로 지식센터에 게시해도 좋습니다. (선택)</span>';
+    msgFld.parentNode.insertBefore(pub, msgFld.nextSibling);
+    var qc = QCAT[qs.get('cat')];
+    if (qc && !qs.get('interest')) { var qi = $$('#svcPills input').filter(function (el) { return el.value === qc; })[0]; if (qi) qi.checked = true; }
+  }
   var diagIn = (qs.get('diag') || '').slice(0, 1000);
   if (diagIn) { var box = $('#diagAttach'); box.hidden = false; box.textContent = '첨부된 자가진단 결과: ' + diagIn.split(' | ')[0]; }
   if (!CFG.endpoint) {
@@ -95,6 +149,7 @@
     if (!n.value.trim()) return err('담당자명을 입력해 주세요.', n);
     if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(p.value.replace(/\s/g, ''))) return err('연락처를 정확히 입력해 주세요. 예) 010-1234-5678', p);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim())) return err('이메일 형식을 확인해 주세요.', m);
+    if (QMODE && $('#f-msg').value.trim().length < 5) return err('질문 내용을 입력해 주세요.', $('#f-msg'));
     if (!vals('services').length) return err('관심서비스를 하나 이상 선택해 주세요.');
     return err('');
   }
@@ -128,8 +183,9 @@
     ['company', 'name', 'position', 'phone', 'email', 'bizNo', 'industry', 'employees', 'revenue', 'trade', 'timeline', 'contactTime', 'message', 'website']
       .forEach(function (k) { var el = form.elements[k]; fd[k] = el ? String(el.value || '').trim() : ''; });
     fd.services = vals('services'); fd.certs = vals('certs');
+    if (QMODE) fd.message = '[지식센터 질문]' + ($('#f-publish').checked ? '[게시 동의]' : '[게시 미동의]') + ' ' + fd.message;
     fd.agree = true; fd.diagnosis = diagIn;
-    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '');
+    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '');
 
     var btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수 중...';

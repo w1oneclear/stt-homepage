@@ -378,6 +378,67 @@ a.c-item:hover span{color:var(--blue-t)}
 /* 휴대폰 브라우저 강제 다크모드(삼성 인터넷·크롬 자동 어둡게) 방지: 항상 라이트 테마 유지 */
 @media (prefers-color-scheme:dark){:root{color-scheme:only light}html,body{background:var(--bg);color:#141421}}
 
+/* ---- Q&A 지식센터 ---- */
+a.u{text-decoration:underline;text-underline-offset:3px}
+.q-hub-in{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:end}
+.q-search label{display:block;font-weight:700;color:var(--y);font-size:14px;margin-bottom:10px}
+.q-search-row{display:flex;gap:10px}
+.q-search-row input{flex:1;min-width:0;height:56px;border-radius:12px;border:0;padding:0 20px;font:inherit;font-size:17px;background:#fff;color:#141421}
+.q-search-row .btn{height:56px}
+.q-search-n{margin-top:10px;font-size:14px;color:rgba(255,255,255,.7)}
+.q-list-sec{padding-top:48px}
+.q-filter i{font-style:normal;font-size:13px;color:var(--ink-3);margin-left:4px}
+.q-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:20px}
+.qcard{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 22px;color:inherit;transition:.15s}
+.qcard:hover{border-color:var(--blue);box-shadow:var(--shadow);transform:translateY(-2px)}
+.qcard-cat{align-self:flex-start;font-size:12.5px;font-weight:700;color:var(--blue-t);background:var(--gray);border-radius:6px;padding:3px 10px;margin-bottom:14px}
+.sec-gray .qcard-cat{background:var(--bg)}
+.qcard h3{font-size:19px;line-height:1.45;margin-bottom:10px}
+.qcard h3::before{content:'Q. ';color:var(--blue-t)}
+.qcard p{font-size:15px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.qcard-more{margin-top:auto;padding-top:16px;font-weight:600;font-size:14px;color:var(--blue-t)}.qcard-more::after{content:' →'}
+.q-empty{text-align:center;padding:56px 20px;background:var(--gray);border-radius:var(--r)}
+.q-empty h3{font-size:22px;margin-bottom:8px}.q-empty p{color:var(--ink-2);margin-bottom:20px}
+.q-how{display:grid;grid-template-columns:minmax(240px,.8fr) 2fr;gap:48px;align-items:center}
+.q-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.q-steps li{background:var(--bg);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:8px}
+.q-steps b{font-size:17px}.q-steps span{color:var(--ink-2);font-size:15px}
+/* 글 페이지 */
+.crumbs{display:flex;gap:8px;font-size:14px;color:rgba(255,255,255,.7);margin-bottom:16px}
+.crumbs a:hover{color:var(--y)}
+.q-hero h1{font-size:clamp(28px,3vw,42px)}
+.q-meta{margin-top:14px;font-size:14px;color:rgba(255,255,255,.65)}
+.q-sec{padding-top:56px}
+.q-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,400px);gap:clamp(32px,4vw,72px);align-items:start}
+.q-label{font-weight:800;font-size:13px;letter-spacing:.04em;color:var(--blue-t);margin-bottom:8px}
+.q-answer{background:var(--tint);border-left:5px solid var(--y);border-radius:0 var(--r) var(--r) 0;padding:26px 30px;font-size:18px;line-height:1.75;font-weight:500}
+.q-body{margin-top:36px;font-size:17px;line-height:1.85;color:var(--ink-2)}
+.q-body h2{font-size:23px;color:var(--ink);margin:40px 0 14px;padding-top:4px}
+.q-body h2:first-child{margin-top:0}
+.q-body p{margin-bottom:14px}
+.q-body ul{margin:0 0 14px;padding-left:0;list-style:none;display:grid;gap:10px}
+.q-body li{position:relative;padding-left:22px}
+.q-body li::before{content:'';position:absolute;left:4px;top:.75em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.q-body b{color:var(--ink)}
+.q-tip{margin-top:36px;background:var(--gray);border-radius:var(--r);padding:24px 28px;color:var(--ink-2)}
+.q-refs{margin-top:28px;font-size:15px}
+.q-refs ul{padding-left:18px;display:grid;gap:6px}
+.q-refs a{color:var(--blue-t);text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.q-note{margin-top:28px;font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:18px}
+.q-side{display:grid;gap:20px}
+.q-ask{background:var(--navy);color:#fff;border-radius:var(--r);padding:26px}
+.q-ask .q-label{color:var(--y)}.q-ask p{font-size:15px;color:rgba(255,255,255,.8);margin-bottom:18px}
+.q-ask-sub{display:block;text-align:center;margin-top:12px;font-size:14px;color:rgba(255,255,255,.75);text-decoration:underline;text-underline-offset:3px}
+.q-rel{border:1px solid var(--line);border-radius:var(--r);padding:22px 24px}
+.q-rel ul{list-style:none;display:grid;gap:12px}
+.q-rel a{font-weight:600;font-size:15px;line-height:1.5}.q-rel a:hover{color:var(--blue-t)}
+.q-rel a::before{content:'Q. ';color:var(--blue-t)}
+@media (min-width:1025px){.q-side{position:sticky;top:calc(var(--hd) + 24px)}}
+@media (max-width:1024px){.q-hub-in,.q-how,.q-layout{grid-template-columns:1fr}.q-steps{grid-template-columns:1fr}}
+@media (max-width:640px){.q-search-row{flex-direction:column}.q-answer{padding:20px;font-size:17px}.q-body{font-size:16px}}
+/* 상담폼 질문 모드 */
+.q-publish{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;color:var(--ink-2);margin:-4px 0 18px}
+.q-publish input{margin-top:5px}
 /* 삼성 인터넷 다크 모드 전용: 강제 색 반전 대신 의도된 어두운 화면 (head 스크립트가 html.sb-dark 부여) */
 html.sb-dark{color-scheme:dark;--bg:#15151F;--white:#15151F;--gray:#1C1C29;--line:#2E2F42;--ink:#F1F2F6;--ink-2:#C9CBD7;--ink-3:#9C9EB0;--navy-t:#FFFFFF;--blue-t:#9DBBE8;--tint:#2A2614;--hd-bg:rgba(21,21,31,.96);--shadow:0 8px 28px rgba(0,0,0,.4)}
 html.sb-dark,html.sb-dark body{background:#15151F;color:#F1F2F6}
