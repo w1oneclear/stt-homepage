@@ -110,12 +110,12 @@
       var n = dday(li.dataset.deadline);
       if (n < 0) li.remove(); else $('.dday', li).textContent = ddayTxt(n);
     });
-    var nT = qs.get('type') || 'all', nC = qs.get('cat') || 'all', nIn = $('#nSearch');
+    var nT = qs.get('type') || 'all', nC = qs.get('cat') || 'all', nR = qs.get('region') || 'all', nIn = $('#nSearch');
     var nApply = function () {
       var words = (nIn.value || '').toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
       $$('#nList .ncard').forEach(function (c) {
         var t = c.dataset.text.toLowerCase();
-        var ok = (nT === 'all' || c.dataset.type === nT) && (nC === 'all' || c.dataset.cat === nC) &&
+        var ok = (nT === 'all' || c.dataset.type === nT) && (nC === 'all' || c.dataset.cat === nC) && (nR === 'all' || c.dataset.region === nR) &&
           words.every(function (w) { return t.indexOf(w) > -1; });
         c.hidden = !ok; if (ok) shown++;
       });
@@ -123,7 +123,7 @@
     };
     var nBind = function (sel, key, set) {
       $$(sel + ' button').forEach(function (b) {
-        b.classList.toggle('on', b.dataset[key] === (key === 't' ? nT : nC));
+        b.classList.toggle('on', b.dataset[key] === (key === 't' ? nT : key === 'r' ? nR : nC));
         b.addEventListener('click', function () {
           set(b.dataset[key]);
           $$(sel + ' button').forEach(function (x) { x.classList.toggle('on', x === b); });
@@ -133,6 +133,7 @@
     };
     nBind('#nType', 't', function (v) { nT = v; });
     nBind('#nCats', 'c', function (v) { nC = v; });
+    nBind('#nRegs', 'r', function (v) { nR = v; });
     nIn.addEventListener('input', nApply);
     nApply();
   }
