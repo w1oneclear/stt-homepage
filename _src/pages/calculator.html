@@ -1,0 +1,66 @@
+  <div class="sub-hero rc-hero"><div class="wrap rc-hero-in">
+    <div><p class="eyebrow">Certification Calculator</p><h1>인증 비용·기간 계산기</h1>
+    <p class="lead">받으려는 인증과 직원 수를 넣으면 준비 기간, 인증심사 일수, 받을 수 있는 정부 지원사업을 한 번에 계산합니다. ISO 8종, AEO 신규·갱신, CE·UL·FCC 해외인증을 지원합니다.</p>
+    <p class="rc-basis">국제인정포럼 심사일수 기준(IAF MD 5:2023)·관세청 AEO 고시 반영 · {{calc_updated}} 기준 · 참고용 예상 범위</p></div>
+    <nav class="rc-jump" aria-label="진단 도구"><a href="{{root}}diagnosis/#rc-tool"><b>1</b>규제 영향 진단<small>어떤 규제가 해당되나?</small></a><a href="{{root}}diagnosis/#readiness"><b>2</b>대응 준비도 체크<small>AEO·공급망 준비는 어느 수준?</small></a><a href="#calc-tool" class="on"><b>3</b>인증 비용·기간 계산<small>얼마나 걸리고, 지원은?</small></a></nav>
+  </div></div>
+
+  <div class="sec rc-sec" id="calc-tool">
+    <div class="wrap rc-layout">
+      <form class="rc-form" id="calcForm" onsubmit="return false">
+        <fieldset><legend><b>1</b> 받으려는 인증 <small>복수 선택</small></legend>{{calc_certs}}</fieldset>
+        <fieldset><legend><b>2</b> 회사 정보</legend>
+          <div class="calc-row"><label for="calcEmp">직원 수(상시 근무 인원)</label><div class="calc-num"><input id="calcEmp" type="number" min="1" max="20000" value="50" inputmode="numeric"><span>명</span></div></div>
+          <div class="calc-row"><label for="calcReady">경영시스템 문서·기록 수준</label><select id="calcReady"><option value="0">거의 없음(처음 시작)</option><option value="1" selected>일부 있음(규정·양식 일부)</option><option value="2">갖춤(다른 인증 보유 등)</option></select></div>
+          <div class="calc-row"><label for="calcRegion">본사·공장 소재지</label><select id="calcRegion">{{calc_regions}}</select></div>
+        </fieldset>
+        <p class="rc-note">입력한 내용은 저장되거나 전송되지 않습니다. 상담을 신청할 때만 결과 요약이 함께 전달됩니다.</p>
+      </form>
+
+      <section class="rc-res" aria-live="polite" aria-label="계산 결과">
+        <div class="rc-empty" id="calcEmpty"><p class="rc-empty-t">왼쪽에서 받으려는 인증을 고르세요.</p><p>예) ISO 9001 + 14001, 직원 50명 → 통합 준비 기간과 심사일수, 지원사업</p></div>
+        <div id="calcOut" hidden>
+          <div class="rc-sum">
+            <div class="rc-kpi"><b id="calcMonths">-</b><span>예상 전체 기간</span></div>
+            <div class="rc-kpi"><b id="calcDays">-</b><span>인증기관 최초 심사일수(ISO)</span></div>
+            <div class="rc-kpi rc-kpi-next"><b id="calcCost">견적 요청</b><span id="calcCostT">예상 비용</span></div>
+          </div>
+          <h2 class="rc-h">진행 일정</h2>
+          <div class="calc-gantt" id="calcGantt"></div>
+          <h2 class="rc-h">인증별 상세</h2>
+          <div class="rc-cards" id="calcCards"></div>
+          <h2 class="rc-h">받을 수 있는 지원사업</h2>
+          <div class="calc-sup" id="calcSup"></div>
+          <div class="rc-cta">
+            <div><p class="rc-cta-t">정확한 일정·비용 견적 받기</p><p>사업장 수, 제품·모델 수, 현재 문서 수준을 확인해 확정 일정과 견적, 지원사업 신청 방법까지 안내해 드립니다. 영업일 1일 이내 연락드립니다.</p></div>
+            <div class="rc-cta-btns"><a class="btn btn-y" id="calcCta" href="{{root}}contact/">무료 견적 상담 신청</a><a class="btn btn-line" href="{{kakao}}" target="_blank" rel="noopener">카카오톡으로 묻기</a><button type="button" class="rc-copy" id="calcCopy">결과 링크 복사</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sec sec-gray rc-ref">
+    <div class="wrap">
+      <p class="kicker">Reference</p><h2>직원 수별 ISO 인증심사 일수 기준표</h2>
+      <p class="body">인증기관은 국제인정포럼(IAF) 의무문서 MD 5:2023에 따라 심사일수를 정합니다. 아래는 최초 인증심사(1단계+2단계 합계)의 기준 일수이며, 사후심사는 약 3분의 1, 갱신심사는 약 3분의 2입니다. 업무 위험도, 사업장 수, 교대 근무, 통합심사 여부에 따라 늘거나 줄 수 있습니다.</p>
+      <div class="rc-table-wrap"><table class="rc-table calc-table"><thead><tr><th scope="col">상시 인원</th><th scope="col">ISO 9001 품질</th><th scope="col">ISO 14001 환경 (중간 위험)</th><th scope="col">ISO 45001 안전보건 (중간 위험)</th><th scope="col">사후심사(연 1회, 9001 기준)</th></tr></thead><tbody>{{calc_table}}</tbody></table></div>
+      <p class="note">ISO 27001·27701·42001 등은 각 규격의 인증기관 요구사항(ISO/IEC 27006 등)으로 심사일수를 따로 산정합니다.</p>
+    </div>
+  </div>
+
+  <div class="sec rc-ref">
+    <div class="wrap">
+      <p class="kicker">Timeline</p><h2>인증별 일반적인 소요 기간</h2>
+      <div class="rc-table-wrap"><table class="rc-table"><thead><tr><th scope="col">인증</th><th scope="col">준비 기간(문서 없음 / 일부 / 갖춤)</th><th scope="col">심사·시험</th><th scope="col">유효기간·사후관리</th></tr></thead><tbody>{{calc_periods}}</tbody></table></div>
+      <p class="note">AEO 심사 기간은 「수출입 안전관리 우수업체 공인 및 운영에 관한 고시」의 서류심사 60일·현장심사 60일 이내(보완 기간 제외) 기준입니다. 해외인증은 제품 모델 수와 적용 규격, 재시험 여부에 따라 달라집니다.</p>
+    </div>
+  </div>
+
+  <div class="sec sec-gray">
+    <div class="wrap">
+      <p class="kicker">FAQ</p><h2>인증 비용·기간 자주 묻는 질문</h2>
+      <div class="faq">{{calc_faq}}</div>
+    </div>
+  </div>
+<script type="application/json" id="calcData">{{calc_data}}</script>
