@@ -15,6 +15,18 @@
    "url": "https://stnt.co.kr/diagnosis/#rc-cbam"
   },
   {
+   "d": "2026-05-01",
+   "title": "EU 화장품 규정(CPNP 등록): CMR 성분 추가 금지·제한(Omnibus VIII) 적용",
+   "name": "EU 화장품 규정(CPNP 등록)",
+   "what": "CMR 성분 추가 금지·제한(Omnibus VIII) 적용",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "EU 시장에 출시하는 모든 화장품. EU 안에 있는 책임자(Responsible Person)가 의무를 집니다.",
+   "path": "diagnosis/#rc-eu-cpnp",
+   "src": "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-product-notification-portal_en",
+   "url": "https://stnt.co.kr/diagnosis/#rc-eu-cpnp"
+  },
+  {
    "d": "2026-12-04",
    "title": "미국 태양광 232조 최저수입가격 12월 4일 시행",
    "name": "미국 태양광 232조 최저수입가격 12월 4일 시행",
@@ -61,6 +73,18 @@
    "path": "notices/#keco-cbam-consulting-2026-2",
    "src": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000121611",
    "url": "https://stnt.co.kr/notices/#keco-cbam-consulting-2026-2"
+  },
+  {
+   "d": "2026-12-31",
+   "title": "미국 FDA 식품시설 등록: 식품시설 등록 갱신 마감(미갱신 시 만료)",
+   "name": "미국 FDA 식품시설 등록",
+   "what": "식품시설 등록 갱신 마감(미갱신 시 만료)",
+   "region": "미국",
+   "kind": "reg",
+   "desc": "미국에서 소비될 식품(건강기능식품 포함)을 제조·가공·포장·보관하는 국내외 시설과 미국으로 식품을 보내는 수출기업.",
+   "path": "diagnosis/#rc-us-fda-food",
+   "src": "https://www.fda.gov/food/online-registration-food-facilities/food-facility-registration-user-guide-biennial-registration-renewal",
+   "url": "https://stnt.co.kr/diagnosis/#rc-us-fda-food"
   },
   {
    "d": "2027-01-01",
@@ -205,6 +229,18 @@
    "path": "diagnosis/#rc-us-232",
    "src": "https://www.cbp.gov/trade/programs-administration/entry-summary/232-tariffs-aluminum-and-steel",
    "url": "https://stnt.co.kr/diagnosis/#rc-us-232"
+  },
+  {
+   "d": "2028-07-20",
+   "title": "미국 FDA 식품시설 등록: FSMA 204 식품 추적 기록 적용",
+   "name": "미국 FDA 식품시설 등록",
+   "what": "FSMA 204 식품 추적 기록 적용",
+   "region": "미국",
+   "kind": "reg",
+   "desc": "미국에서 소비될 식품(건강기능식품 포함)을 제조·가공·포장·보관하는 국내외 시설과 미국으로 식품을 보내는 수출기업.",
+   "path": "diagnosis/#rc-us-fda-food",
+   "src": "https://www.fda.gov/food/online-registration-food-facilities/food-facility-registration-user-guide-biennial-registration-renewal",
+   "url": "https://stnt.co.kr/diagnosis/#rc-us-fda-food"
   },
   {
    "d": "2028-07-26",

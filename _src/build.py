@@ -299,7 +299,10 @@ def calc_periods_html():
         elif c['group'] == 'AEO':
             rv, life = '관세청 심사 약 %d~%d개월' % tuple(c['review']), '5년, 매년 정기 자체평가, 만료 6개월 전까지 갱신 신청'
         else:
-            prep, rv, life = '설계·부품 사전 검토 권장', '시험·인증 약 %d~%d개월' % tuple(c['test']), '규격 개정·설계 변경 시 재평가'
+            if c.get('seg'):
+                prep, rv, life = c['rows'][0][1], '%s 약 %d~%d개월' % ((c['seg'],) + tuple(c['test'])), c['rows'][1][1]
+            else:
+                prep, rv, life = '설계·부품 사전 검토 권장', '시험·인증 약 %d~%d개월' % tuple(c['test']), '규격 개정·설계 변경 시 재평가'
         out.append('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % (esc(c['name']), prep, rv, life))
     return ''.join(out)
 
@@ -516,7 +519,7 @@ def ind_page(x):
             esc(r['src'] or SITE)) for r, lv in rules)
     certs = ''.join('<div class="ind-cert"><b>%s</b><p>%s</p><a href="%sservices/#%s">서비스 보기</a></div>' % (
         esc(c['name']),
-        ('준비 %d~%d개월(문서 일부 보유 기준)' % tuple(c['prep'][1])) if c.get('prep') else ('시험·인증 약 %d~%d개월' % tuple(c['test'])),
+        ('준비 %d~%d개월(문서 일부 보유 기준)' % tuple(c['prep'][1])) if c.get('prep') else ('%s 약 %d~%d개월' % ((c.get('seg') or '시험·인증',) + tuple(c['test']))),
         root, c['anchor']) for c in (CALC_BY[i] for i in x['certs'] if i in CALC_BY))
     groups = set(CALC_BY[i]['group'] for i in x['certs'] if i in CALC_BY)
     sup = ''.join('<li><b>%s</b> %s</li>' % (esc(s_['name']), esc(s_['desc'])) for s_ in CALC['support'] if not s_.get('region') and set(s_['for']) & groups)

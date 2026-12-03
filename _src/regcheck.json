@@ -77,6 +77,14 @@
    "name": "화학·플라스틱"
   },
   {
+   "id": "cosme",
+   "name": "화장품·뷰티"
+  },
+  {
+   "id": "food",
+   "name": "가공식품·건강기능식품·농수산식품"
+  },
+  {
    "id": "other",
    "name": "그 밖의 제품"
   }
@@ -191,7 +199,8 @@
     "p": [
      "wood",
      "rubber",
-     "agri"
+     "agri",
+     "food"
     ]
    },
    "hi": {
@@ -504,6 +513,119 @@
     "전자파 발생 기기의 FCC 인증 방식(인증·공급자 적합성 선언) 확인",
     "유통사·발주처가 요구하는 안전인증(UL 등) 확인",
     "설계 단계에서 인증 부품 사용 여부 점검"
+   ]
+  },
+  {
+   "id": "us-fda-food",
+   "kind": "reg",
+   "name": "미국 FDA 식품시설 등록",
+   "region": "미국",
+   "when": {
+    "m": [
+     "us"
+    ],
+    "p": [
+     "food"
+    ]
+   },
+   "hi": {
+    "p": [
+     "food"
+    ]
+   },
+   "target": "미국에서 소비될 식품(건강기능식품 포함)을 제조·가공·포장·보관하는 국내외 시설과 미국으로 식품을 보내는 수출기업.",
+   "duty": "시설을 FDA에 등록하고(해외 시설은 미국 대리인 지정, DUNS 번호 필요) 짝수 해 10월 1일~12월 31일에 갱신해야 합니다. 수출할 때마다 도착 전 사전통보(Prior Notice)를 해야 하고, 영문 표시사항과 FSMA 식품안전 요건도 맞춰야 합니다. 추적 대상 식품은 2028년 7월 20일부터 추가 추적 기록이 필요합니다.",
+   "dates": [
+    {
+     "d": "2026-12-31",
+     "t": "식품시설 등록 갱신 마감(미갱신 시 만료)"
+    },
+    {
+     "d": "2028-07-20",
+     "t": "FSMA 204 식품 추적 기록 적용"
+    }
+   ],
+   "svc": "해외인증",
+   "anchor": "svc-global",
+   "qna": [],
+   "src": "https://www.fda.gov/food/online-registration-food-facilities/food-facility-registration-user-guide-biennial-registration-renewal",
+   "checks": [
+    "FDA 식품시설 등록 여부와 갱신 상태 확인(2026년 갱신 마감 12월 31일)",
+    "미국 대리인(US Agent)과 DUNS 번호 확보",
+    "수출 건별 사전통보(Prior Notice) 담당과 절차 정리",
+    "영문 표시사항(영양성분·알레르기 등) 검토",
+    "FDA 추적 대상 식품(FTL) 해당 여부 확인"
+   ]
+  },
+  {
+   "id": "us-mocra",
+   "kind": "reg",
+   "name": "미국 화장품 규제 현대화법(MoCRA)",
+   "region": "미국",
+   "when": {
+    "m": [
+     "us"
+    ],
+    "p": [
+     "cosme"
+    ]
+   },
+   "hi": {
+    "p": [
+     "cosme"
+    ]
+   },
+   "target": "미국에서 판매되는 화장품을 제조·가공하는 국내외 시설과, 라벨에 이름이 표시되는 제조·포장·유통사(책임자).",
+   "duty": "제조시설을 FDA에 등록하고(해외 시설은 미국 대리인 지정, 2년마다 갱신) 판매 제품을 등재해야 합니다. 중대한 이상사례는 15영업일 안에 FDA에 보고하고, 제품 안전성 입증 자료를 갖춰야 합니다. 화장품 GMP와 향료 알레르기 성분 표시 규칙은 FDA가 아직 확정하지 않았습니다.",
+   "dates": [],
+   "svc": "해외인증",
+   "anchor": "svc-global",
+   "qna": [],
+   "src": "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra",
+   "checks": [
+    "화장품 제조시설 FDA 등록 여부 확인(해외 시설은 미국 대리인 지정)",
+    "미국 판매 제품 등재(Product Listing)와 성분 목록 정리",
+    "이상사례 접수·15영업일 보고 체계 마련",
+    "제품별 안전성 입증 자료 확보",
+    "미국 라벨의 책임자 연락처 표시 점검"
+   ]
+  },
+  {
+   "id": "eu-cpnp",
+   "kind": "reg",
+   "name": "EU 화장품 규정(CPNP 등록)",
+   "region": "EU",
+   "when": {
+    "m": [
+     "eu"
+    ],
+    "p": [
+     "cosme"
+    ]
+   },
+   "hi": {
+    "p": [
+     "cosme"
+    ]
+   },
+   "target": "EU 시장에 출시하는 모든 화장품. EU 안에 있는 책임자(Responsible Person)가 의무를 집니다.",
+   "duty": "EU 책임자를 지정하고 제품정보파일(PIF)과 안전성 평가 보고서(CPSR)를 갖춘 뒤, 출시 전 CPNP 포털에 제품을 통보해야 합니다. 제조는 화장품 GMP(ISO 22716)에 맞춰야 하고, 금지·제한 성분 목록이 수시로 바뀝니다. 2026년 5월 1일부터 발암·생식독성(CMR) 물질 18종이 추가로 금지·제한되었습니다.",
+   "dates": [
+    {
+     "d": "2026-05-01",
+     "t": "CMR 성분 추가 금지·제한(Omnibus VIII) 적용"
+    }
+   ],
+   "svc": "해외인증",
+   "anchor": "svc-global",
+   "qna": [],
+   "src": "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-product-notification-portal_en",
+   "checks": [
+    "EU 책임자(RP) 지정 여부 확인",
+    "제품정보파일(PIF)과 안전성 평가 보고서(CPSR) 준비",
+    "출시 전 CPNP 통보 완료 여부 확인",
+    "전 성분을 EU 금지·제한 성분 목록(최근 개정 포함)과 대조",
+    "ISO 22716 화장품 GMP 적용 여부 점검"
    ]
   },
   {

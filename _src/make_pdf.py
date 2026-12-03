@@ -91,7 +91,7 @@ sup = ''.join('<div class="sup"><b>%s</b>%s</div>' % (esc(s['name']), esc(s['des
 doc = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>2027 수출 규제 대응 체크리스트 | ST&amp;T</title><style>%s</style></head><body>
 <div class="cover"><img src="file://%s/assets/img/logo-white.png" alt="ST&amp;T">
 <p class="k">EXPORT REGULATION CHECKLIST</p><h1>2027 수출 규제<br>대응 체크리스트</h1>
-<p>EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제까지. 수출입 기업이 올해 챙겨야 할 규제 일정과 점검 항목, 업종별 우선순위, 활용할 수 있는 지원사업을 한 권에 정리했습니다.</p>
+<p>EU CBAM·EUDR·배터리 규정·강제노동 규정·화장품 규정(CPNP), 미국 UFLPA·FDA 식품·화장품 등록, 중국 수출통제까지. 수출입 기업이 올해 챙겨야 할 규제 일정과 점검 항목, 업종별 우선순위, 활용할 수 있는 지원사업을 한 권에 정리했습니다.</p>
 <div class="meta">%s 기준 · ST&amp;T 에스티앤티 주식회사 · stnt.co.kr<br>공식 자료를 요약한 참고 자료입니다. 일정과 요건은 각 기관 원문이 우선하며, 관세 항목의 세율·적용 여부는 관세 전문가에게 확인하세요.</div></div>
 
 <section style="page-break-before:auto"><h2><small>01 TIMELINE</small>한눈에 보는 일정</h2><p class="lead">기준일 이후 다가오는 규제 시행일과 지원사업 마감일입니다. 최신 일정은 stnt.co.kr/calendar/ 에서 캘린더로 구독할 수 있습니다.</p>
@@ -103,7 +103,7 @@ doc = """<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>2027 
 <p class="legend"><span><span class="dot hi"></span> 직접 대상 가능성 높음</span><span><span class="dot mid"></span> 확인 필요</span><span><span class="dot info"></span> 관세 동향 참고</span></p>%s
 <h2 style="margin-top:9mm"><small>04 SUPPORT</small>활용할 수 있는 지원사업</h2><p class="lead">인증·컨설팅 비용을 줄일 수 있는 대표 지원사업입니다. 모집 시기와 요건은 매년 바뀌므로 stnt.co.kr/notices/ 에서 최신 공고를 확인하세요.</p>%s
 <div class="next"><h3>다음 단계</h3><ol><li>위 체크리스트에서 해당 규제와 비어 있는 칸을 표시합니다.</li><li>바이어·원청에 줄 자료(배출량, 원산지, 실사 기록)부터 우선순위를 정합니다.</li><li>필요한 인증과 지원사업 일정을 맞춰 준비 계획을 세웁니다.</li></ol>
-<div class="c">ST&amp;T는 수출입 기업 전문 인증·컨설팅 회사입니다. AEO · ISO · ESG · 공급망 Trace · CBAM · 해외인증(UL·CE·FCC)<br>무료 상담: stnt.co.kr/contact/ · 이메일 %s · 카카오톡 채널 'ST&amp;T'</div></div>
+<div class="c">ST&amp;T는 수출입 기업 전문 인증·컨설팅 회사입니다. AEO · ISO · ESG · 공급망 Trace · CBAM · 해외인증(UL·CE·FCC·FDA·CPNP)<br>무료 상담: stnt.co.kr/contact/ · 이메일 %s · 카카오톡 채널 'ST&amp;T'</div></div>
 <p class="note">© ST&amp;T Co., Ltd. 이 자료는 %s 기준 공개 자료를 바탕으로 작성한 일반 정보이며 법률 자문이 아닙니다.</p></section>
 </body></html>""" % (css, ROOT, dot(RC['updated']), timeline, rule_html, mx, sup, esc(B.C['email']), dot(RC['updated']))
 
