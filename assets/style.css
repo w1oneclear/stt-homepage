@@ -496,3 +496,6 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
 .n-how .body{margin:12px 0 0}
 @media (max-width:1024px){.n-hub-in,.n-how{grid-template-columns:1fr}.n-find input{width:100%}.n-find{width:100%}}
 @media (max-width:640px){.n-stats{gap:24px}.n-stats b{font-size:22px}.ncard{padding:20px}.nfoot .btn{width:100%}}
+.nreg{font-size:12.5px;font-weight:700;color:var(--navy-t);border:1px solid var(--line);border-radius:6px;padding:2px 9px}
+#nRegs{flex:0 0 auto}
+#nRegs button.on{background:var(--blue);border-color:var(--blue)}

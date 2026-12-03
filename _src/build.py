@@ -124,6 +124,7 @@ for x in QITEMS:
 # ---- 공고·지원사업 (_src/notices.json) ----
 NT = json.load(open(os.path.join(SRC, 'notices.json'), encoding='utf-8'))
 NCAT = dict((c['id'], c) for c in NT['cats'])
+NREG = dict((r['id'], r['name']) for r in NT.get('regions', []))
 TODAY = datetime.date.today().isoformat()
 
 
@@ -154,13 +155,14 @@ def nt_card(x, root):
         when = dl_txt
     cta_q = 'interest=%s&ref=%s' % (c['svc'].replace(' ', '%20'), x['id']) if c['svc'] else 'ref=%s' % x['id']
     cta = '신청 준비 상담' if prog else '대응 상담'
-    return ('<article class="ncard%s" data-type="%s" data-cat="%s" data-deadline="%s" data-text="%s" id="%s">'
-            '<div class="ncard-top"><span class="ntag %s">%s</span><span class="ncat">%s</span><span class="dday" aria-live="off"></span></div>'
+    reg = NREG.get(x.get('region', ''), '')
+    return ('<article class="ncard%s" data-type="%s" data-cat="%s" data-region="%s" data-deadline="%s" data-text="%s" id="%s">'
+            '<div class="ncard-top"><span class="ntag %s">%s</span>' + ('<span class="nreg">%s</span>' % esc(reg) if reg else '') + '<span class="ncat">%s</span><span class="dday" aria-live="off"></span></div>'
             '<h3>%s</h3><p class="nmeta">%s · %s 게시%s</p>'
             '<p class="nsum">%s</p><div class="npoint"><b>실무 포인트</b><p>%s</p></div>'
             '<div class="nfoot"><a class="nsrc" href="%s" target="_blank" rel="noopener nofollow">원문 보기 ↗<small>%s</small></a>'
             '<a class="btn btn-navy btn-sm" href="%scontact/?%s">%s</a></div></article>') % (
-        ' is-prog' if prog else '', x['type'], x['cat'], esc(dl), esc(' '.join([x['title'], x['org'], x['summary'], x['point'], c['name']])), esc(x['id']),
+        ' is-prog' if prog else '', x['type'], x['cat'], esc(x.get('region', '')), esc(dl), esc(' '.join([x['title'], x['org'], x['summary'], x['point'], c['name'], reg])), esc(x['id']),
         'prog' if prog else 'noti', '지원사업' if prog else '중요 공고', esc(c['name']),
         esc(x['title']), esc(x['org']), nt_dot(x['date']), (' · <b class="nwhen">%s</b>' % esc(when)) if when else '',
         esc(x['summary']), esc(x['point']), esc(x['url']), esc(x['src']), root, cta_q, cta)
@@ -170,6 +172,12 @@ def nt_cats_html():
     used = [c for c in NT['cats'] if any(x['cat'] == c['id'] for x in NITEMS)]
     return '<button type="button" class="on" data-c="all">전체 분야</button>' + ''.join(
         '<button type="button" data-c="%s">%s</button>' % (c['id'], esc(c['name'])) for c in used)
+
+
+def nt_regs_html():
+    used = [r for r in NT.get('regions', []) if any(x.get('region') == r['id'] for x in NITEMS)]
+    return '<button type="button" class="on" data-r="all">전체 국가</button>' + ''.join(
+        '<button type="button" data-r="%s">%s</button>' % (r['id'], esc(r['name'])) for r in used)
 
 
 def nt_soon_html(root):
@@ -401,7 +409,7 @@ def render(name, body=None):
                 insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
                 qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
-                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_soon=nt_soon_html(root),
+                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root),
                 nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
