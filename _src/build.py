@@ -758,7 +758,7 @@ def header(name, root):
 
 
 def studio_link(root):
-    # 컨설턴트 전용 업무 도구 진입(검색 비노출: studio/ 는 noindex, sitemap·llms.txt 제외)
+    # 인증 관리 프로그램 진입(검색 비노출: studio/ 는 noindex, sitemap·llms.txt 제외)
     return '<a class="gnb-login" href="%sstudio/" rel="nofollow">로그인</a>' % root if cfg.get('studio_url') else ''
 
 
@@ -914,15 +914,15 @@ def extras():
     if not PREVIEW:
         open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(notfound)
     if cfg.get('studio_url'):
-        st = h[:m.start()] + ('<main id="main"><div class="sub-hero"><div class="wrap"><p class="eyebrow">STAFF ONLY</p>'
-                              '<h1>컨설턴트 전용</h1><p class="lead">ST&amp;T 컨설턴트가 쓰는 업무 도구입니다. 허가된 구글 계정으로만 열립니다.</p></div></div>'
+        st = h[:m.start()] + ('<main id="main"><div class="sub-hero"><div class="wrap"><p class="eyebrow">ST&amp;T CERTIFICATION PLATFORM</p>'
+                              '<h1>ST&amp;T 인증 관리 프로그램</h1><p class="lead">AEO·ISO 인증 준비부터 심사 대응, 사후관리까지 ST&amp;T가 직접 만들어 운영하는 인증 관리 프로그램입니다. 허가된 계정으로 로그인해 이용하실 수 있습니다.</p></div></div>'
                               '<section class="sec"><div class="wrap studio-grid">'
                               '<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>인증 스튜디오</b>'
-                              '<span>AEO·ISO 절차서·양식 생성, 인터뷰 체크리스트, 현황설명서, TF 조직도, 고객사별 진행 현황</span><em>열기 →</em></a>'
-                              '<div class="studio-card off"><b>고객 포털</b><span>고객사가 진행 상황을 보고 자료를 올리는 화면입니다. 준비 중입니다.</span><em>준비 중</em></div>'
+                              '<em>열기 →</em></a>'
+                              '<div class="studio-card off"><b>고객 포털</b><em>준비 중</em></div>'
                               '</div></section></main>') % esc(cfg['studio_url']) + h[m.end():]
-        st = re.sub(r'<title>.*?</title>', '<title>컨설턴트 전용 | ST&amp;T</title>', st, count=1, flags=re.S)
-        st = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="ST&amp;T 컨설턴트 전용 업무 도구 진입 페이지">', st, count=1)
+        st = re.sub(r'<title>.*?</title>', '<title>ST&amp;T 인증 관리 프로그램</title>', st, count=1, flags=re.S)
+        st = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="ST&amp;T 인증 관리 프로그램 로그인">', st, count=1)
         st = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex,nofollow">', st, count=1)
         st = re.sub(r'<link rel="canonical"[^>]*>\n?', '', st, count=1)
         st = re.sub(r'<meta property="og:[^>]*>\n?', '', st)
