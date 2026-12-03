@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -425,6 +425,127 @@ def cal_jsonld():
                  for i, e in enumerate(x for x in CAL if x['d'] >= TODAY)]}}]
 
 
+# ---- 업종별 랜딩 (_src/industries.json) ----
+IND = json.load(open(os.path.join(SRC, 'industries.json'), encoding='utf-8'))
+CALC_BY = dict((c['id'], c) for c in CALC['certs'])
+
+
+def _any(a, b):
+    return any(x in b for x in (a or []))
+
+
+def rc_match(w, m, p, f):
+    if w.get('m') and not _any(w['m'], m):
+        return False
+    if 'p' in w and 'f' in w:
+        return _any(w['p'], p) or _any(w['f'], f)
+    if 'p' in w:
+        return _any(w['p'], p)
+    if 'f' in w:
+        return _any(w['f'], f)
+    return True
+
+
+def rc_short(r):
+    m = re.search(r'\(([A-Za-z]{2,})\)', r['name'])
+    return m.group(1) if m else re.sub(r'\(.*?\)', '', r['name']).replace('EU ', '').replace('미국 ', '').replace('중국 ', '').strip()
+
+
+def ind_rules(x):
+    m = ['eu', 'us', 'cn']
+    out = []
+    for r in RC['rules']:
+        if r['kind'] == 'opp' or not rc_match(r['when'], m, x['products'], x['flags']):
+            continue
+        hi = r['kind'] == 'reg' and 'hi' in r and rc_match(r['hi'], m, x['products'], x['flags'])
+        out.append((r, 'hi' if hi else ('info' if r['kind'] == 'info' else 'mid')))
+    order = {'hi': 0, 'mid': 1, 'info': 2}
+    return sorted(out, key=lambda t: order[t[1]])
+
+
+for x in IND['items']:
+    P['ind_' + x['id']] = {
+        'path': 'industry/%s/' % x['id'], 'nav': '', 'navOn': 'diagnosis', 'parent': 'industry', 'crumb': x['name'],
+        'title': '%s 수출 기업 규제·인증 가이드 | %s 대응 | ST&T' % (x['name'], x['kw']),
+        'description': '%s 수출 기업이 챙길 규제와 인증: %s. 바이어 요구사항, 대응 일정, 필요한 인증과 지원사업을 정리했습니다.' % (
+            x['name'], ', '.join(r['name'] for r, _ in ind_rules(x)[:5])),
+        'priority': '0.7', 'og_type': 'article'}
+
+
+def ind_card(x, root):
+    regs = [r['name'].split('(')[0] for r, lv in ind_rules(x) if lv != 'info'][:4]
+    return '<a class="ind-card" href="%sindustry/%s/"><h2>%s</h2><p>%s</p><ul>%s</ul><span class="qcard-more">가이드 보기</span></a>' % (
+        root, x['id'], esc(x['name']), esc(x['lead']), ''.join('<li>%s</li>' % esc(n) for n in regs))
+
+
+def ind_page(x):
+    root = '../../'
+    rules = ind_rules(x)
+    lv_txt = {'hi': '직접 대상 가능성 높음', 'mid': '확인 필요', 'info': '관세 동향 참고'}
+    diag_q = 'm=eu,us,cn&p=%s%s' % (','.join(x['products']), ('&f=' + ','.join(x['flags'])) if x['flags'] else '')
+    calc_q = 'c=%s&e=50&r=1' % ','.join(x['certs'])
+    asks = ''.join('<div class="ind-ask"><b>%s</b><p>%s</p></div>' % (esc(a), esc(b)) for a, b in x['asks'])
+    regs = ''.join(
+        '<article class="rc-card lv-%s"><div class="rc-card-top"><span class="rc-lv">%s</span><span class="rc-reg">%s</span></div><h3>%s</h3>'
+        '<p class="rc-d">%s</p>%s<div class="rc-links">%s<a class="rc-src" href="%s" target="_blank" rel="noopener nofollow">원문 ↗</a></div></article>' % (
+            lv, lv_txt[lv], esc(r['region']), esc(r['name']), esc(r['duty']),
+            ('<ul class="rc-dates">%s</ul>' % ''.join('<li><time datetime="%s">%s</time> %s</li>' % (d['d'], nt_dot(d['d']), esc(d['t'])) for d in r['dates'])) if r['dates'] else '<p class="rc-always">시행 중(상시 적용)</p>',
+            ''.join('<a href="%sqna/%s/">%s</a>' % (root, q, esc(QBYID[q]['q'])) for q in r['qna'][:1] if q in QBYID),
+            esc(r['src'] or SITE)) for r, lv in rules)
+    certs = ''.join('<div class="ind-cert"><b>%s</b><p>%s</p><a href="%sservices/#%s">서비스 보기</a></div>' % (
+        esc(c['name']),
+        ('준비 %d~%d개월(문서 일부 보유 기준)' % tuple(c['prep'][1])) if c.get('prep') else ('시험·인증 약 %d~%d개월' % tuple(c['test'])),
+        root, c['anchor']) for c in (CALC_BY[i] for i in x['certs'] if i in CALC_BY))
+    groups = set(CALC_BY[i]['group'] for i in x['certs'] if i in CALC_BY)
+    sup = ''.join('<li><b>%s</b> %s</li>' % (esc(s_['name']), esc(s_['desc'])) for s_ in CALC['support'] if not s_.get('region') and set(s_['for']) & groups)
+    steps = ''.join('<li><b>%02d</b><p>%s</p></li>' % (i + 1, esc(t)) for i, t in enumerate(x['steps']))
+    others = ''.join('<a href="%sindustry/%s/">%s</a>' % (root, y['id'], esc(y['name'])) for y in IND['items'] if y['id'] != x['id'])
+    return (
+        '<div class="sub-hero rc-hero"><div class="wrap rc-hero-in"><div>'
+        '<nav class="crumbs" aria-label="현재 위치"><a href="%sindustry/">업종별 가이드</a><span>›</span><span>%s</span></nav>'
+        '<h1>%s 수출 기업 규제·인증 가이드</h1><p class="lead">%s</p><p class="rc-basis">%s 기준 · 공식 자료 반영</p></div>'
+        '<div class="rc-jump"><a class="on" href="%sdiagnosis/?%s#rc-tool"><b>1</b>우리 회사 규제 진단<small>%s 기준으로 미리 선택해 둠</small></a>'
+        '<a href="%scalculator/?%s#calc-tool"><b>2</b>인증 기간·지원금 계산<small>%s 기업이 많이 받는 인증</small></a>'
+        '<a href="%scontact/?interest=%s&diag=%s"><b>3</b>무료 상담 신청<small>업종 상황을 남기면 1일 이내 연락</small></a></div>'
+        '</div></div>'
+        '<div class="sec"><div class="wrap"><p class="kicker">Buyer Requirements</p><h2>바이어·원청이 요구하는 것</h2><div class="ind-asks">%s</div></div></div>'
+        '<div class="sec sec-gray"><div class="wrap"><p class="kicker">Regulations</p><h2>%s 수출 기업이 챙길 규제와 일정</h2>'
+        '<p class="body">EU·미국·중국 수출 기준입니다. 관세 항목은 동향 참고용이며 세율·적용 여부는 관세 전문가에게 확인하세요. 일정은 <a href="%scalendar/">규제 캘린더</a>로 구독할 수 있습니다.</p>'
+        '<div class="rc-cards">%s</div></div></div>'
+        '<div class="sec"><div class="wrap ind-two"><div><p class="kicker">Certifications</p><h2>많이 준비하는 인증</h2><div class="ind-certs">%s</div>'
+        '<a class="link-more" href="%scalculator/?%s">우리 회사 기준으로 기간·지원금 계산하기</a></div>'
+        '<div><p class="kicker">Roadmap</p><h2>대응 순서</h2><ol class="ind-steps">%s</ol>%s</div></div></div>'
+        '<div class="sec sec-gray"><div class="wrap"><p class="kicker">FAQ</p><h2>%s 수출 기업 자주 묻는 질문</h2><div class="faq">%s</div>'
+        '<p class="ind-others">다른 업종 가이드: %s</p></div></div>'
+    ) % (root, esc(x['name']), esc(x['name']), esc(x['lead']), nt_dot(IND['updated']),
+         root, diag_q, esc(x['short']), root, calc_q, esc(x['short']),
+         root, quote_(next((r['svc'] for r, lv in rules if r['svc']), '공급망 Trace')), quote_('업종 가이드: ' + x['name']),
+         asks, esc(x['name']), root, regs, certs, root, calc_q, steps,
+         ('<div class="ind-sup"><p class="q-label">활용할 수 있는 지원사업</p><ul>%s</ul><a href="%snotices/">최신 공고 보기</a></div>' % (sup, root)) if sup else '',
+         esc(x['name']), faq_html(x['faq']), others)
+
+
+def quote_(t):
+    from urllib.parse import quote
+    return quote(t)
+
+
+def ind_jsonld(name):
+    if name == 'industry':
+        return [{'@type': 'CollectionPage', '@id': SITE + 'industry/#page', 'url': SITE + 'industry/', 'name': '업종별 수출 규제·인증 가이드',
+                 'inLanguage': 'ko-KR', 'mainEntity': {'@type': 'ItemList', 'itemListElement': [
+                     {'@type': 'ListItem', 'position': i + 1, 'name': x['name'], 'url': SITE + 'industry/%s/' % x['id']} for i, x in enumerate(IND['items'])]}}]
+    if name.startswith('ind_'):
+        x = next(y for y in IND['items'] if y['id'] == name[4:])
+        url = SITE + 'industry/%s/' % x['id']
+        return [{'@type': 'Article', '@id': url + '#article', 'mainEntityOfPage': url, 'headline': '%s 수출 기업 규제·인증 가이드' % x['name'],
+                 'description': x['lead'], 'inLanguage': 'ko-KR', 'datePublished': IND['updated'], 'dateModified': IND['updated'],
+                 'author': {'@id': SITE + '#org'}, 'publisher': {'@id': SITE + '#org'}, 'image': SITE + 'assets/img/og.png',
+                 'about': [r['name'] for r, _ in ind_rules(x)]},
+                {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in x['faq']]}]
+    return []
+
+
 def md(text):
     """qna.json 본문 간이 문법: '## 소제목', '- 목록', 빈 줄 문단, **굵게**"""
     out, ul = [], []
@@ -572,6 +693,7 @@ def jsonld(name):
         graph += calc_jsonld()
     if name == 'calendar':
         graph += cal_jsonld()
+    graph += ind_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -656,7 +778,8 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
-                kakao_friend=esc(C['kakao'].replace('/chat', '/friend')))
+                kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -680,6 +803,8 @@ def extras():
         if n == 'privacy':
             continue
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
+    for x in IND['items']:
+        sm.append('  <url><loc>%sindustry/%s/</loc><lastmod>%s</lastmod><priority>0.7</priority></url>' % (SITE, x['id'], IND['updated']))
     for x in QITEMS:
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>' % (SITE, P['qna_' + x['id']]['path'], x.get('updated', today)))
     sm.append('</urlset>')
@@ -717,6 +842,8 @@ def extras():
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
     lines += ['', '## 수출 규제·지원사업 캘린더 (%scalendar/, 구독 %scalendar.ics)' % (SITE, SITE)]
     lines += ['- %s [%s] %s' % (e['d'], e['region'], e['title']) for e in CAL if e['d'] >= TODAY]
+    lines += ['', '## 업종별 수출 규제·인증 가이드 (%sindustry/)' % SITE]
+    lines += ['- [%s 수출 기업 가이드](%sindustry/%s/): %s 해당 규제: %s' % (x['name'], SITE, x['id'], x['lead'], ', '.join(r['name'] for r, _ in ind_rules(x))) for x in IND['items']]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
@@ -744,5 +871,7 @@ if __name__ == '__main__':
             print('주의: %s 서비스가 꺼져 있습니다. 이전에 만든 %s 폴더를 저장소에서 지워 주세요.' % (n, P[n]['path']))
     for x in QITEMS:
         print('built', render('qna_' + x['id'], qna_article(x)))
+    for x in IND['items']:
+        print('built', render('ind_' + x['id'], ind_page(x)))
     extras()
     print('built sitemap.xml robots.txt llms.txt 404.html')
