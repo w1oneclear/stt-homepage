@@ -752,9 +752,14 @@ def header(name, root):
                   for n in NAV if page_on(n))
     return ('<header class="hd" id="hd"><div class="wrap hd-in">'
             '<a class="logo" href="%s" aria-label="ST&amp;T 홈"><img src="%sassets/img/logo.png" width="440" height="124" alt="ST&amp;T Sustainable Trade &amp; Trace"></a>'
-            '<nav class="gnb" id="gnb" aria-label="주 메뉴">%s' + social_html() + '<a href="%s" class="btn btn-y btn-sm gnb-cta">무료 상담신청</a></nav>'
+            '<nav class="gnb" id="gnb" aria-label="주 메뉴">%s' + social_html() + '<a href="%s" class="btn btn-y btn-sm gnb-cta">무료 상담신청</a>' + studio_link(root) + '</nav>'
             '<button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="gnb"><span></span><span></span><span></span></button>'
             '</div></header>') % (link('home', root), root, nav, link('contact', root))
+
+
+def studio_link(root):
+    # 컨설턴트 전용 업무 도구 진입(검색 비노출: studio/ 는 noindex, sitemap·llms.txt 제외)
+    return '<a class="gnb-login" href="%sstudio/" rel="nofollow">로그인</a>' % root if cfg.get('studio_url') else ''
 
 
 def footer(name, root):
@@ -908,6 +913,25 @@ def extras():
     notfound = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, notfound).replace('href="./"', 'href="%s"' % SITE)
     if not PREVIEW:
         open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(notfound)
+    if cfg.get('studio_url'):
+        st = h[:m.start()] + ('<main id="main"><div class="sub-hero"><div class="wrap"><p class="eyebrow">STAFF ONLY</p>'
+                              '<h1>컨설턴트 전용</h1><p class="lead">ST&amp;T 컨설턴트가 쓰는 업무 도구입니다. 허가된 구글 계정으로만 열립니다.</p></div></div>'
+                              '<section class="sec"><div class="wrap studio-grid">'
+                              '<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>인증 스튜디오</b>'
+                              '<span>AEO·ISO 절차서·양식 생성, 인터뷰 체크리스트, 현황설명서, TF 조직도, 고객사별 진행 현황</span><em>열기 →</em></a>'
+                              '<div class="studio-card off"><b>고객 포털</b><span>고객사가 진행 상황을 보고 자료를 올리는 화면입니다. 준비 중입니다.</span><em>준비 중</em></div>'
+                              '</div></section></main>') % esc(cfg['studio_url']) + h[m.end():]
+        st = re.sub(r'<title>.*?</title>', '<title>컨설턴트 전용 | ST&amp;T</title>', st, count=1, flags=re.S)
+        st = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="ST&amp;T 컨설턴트 전용 업무 도구 진입 페이지">', st, count=1)
+        st = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex,nofollow">', st, count=1)
+        st = re.sub(r'<link rel="canonical"[^>]*>\n?', '', st, count=1)
+        st = re.sub(r'<meta property="og:[^>]*>\n?', '', st)
+        st = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', '', st, flags=re.S)
+        st = re.sub(r'<div class="fbar" id="fbar">.*?</div>', '', st, count=1, flags=re.S)
+        st = st.replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
+        st = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, st).replace('href="./"', 'href="%s"' % SITE)
+        os.makedirs(os.path.join(OUT, 'studio'), exist_ok=True)
+        open(os.path.join(OUT, 'studio', 'index.html'), 'w', encoding='utf-8').write(st)
 
 
 if __name__ == '__main__':
