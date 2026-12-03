@@ -98,6 +98,14 @@
     return Math.round((new Date(d + 'T00:00:00') - t) / 86400000);
   }
   function ddayTxt(n) { return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : '마감'; }
+  $$('.n-soon li').forEach(function (li) {
+    var n = dday(li.dataset.deadline);
+    if (n < 0) li.parentNode.removeChild(li); else $('.dday', li).textContent = ddayTxt(n);
+  });
+  $$('.nmini').forEach(function (c) {
+    var n = dday(c.dataset.deadline);
+    if (n !== null && n >= 0 && (c.dataset.type === 'program' || n <= 90)) { var el = $('.dday', c); el.textContent = ddayTxt(n); if (n <= 14) el.classList.add('hot'); }
+  });
   var nList = $('#nList');
   if (nList) {
     $$('#nList .ncard').forEach(function (c) {
@@ -105,10 +113,6 @@
       if (n === null) return;
       if (n < 0 && c.dataset.type === 'program') { c.classList.add('is-closed'); el.textContent = '마감'; nList.appendChild(c); return; }
       if (n >= 0 && (c.dataset.type === 'program' || n <= 90)) { el.textContent = ddayTxt(n); if (n <= 14) el.classList.add('hot'); }
-    });
-    $$('#nSoon li').forEach(function (li) {
-      var n = dday(li.dataset.deadline);
-      if (n < 0) li.remove(); else $('.dday', li).textContent = ddayTxt(n);
     });
     var nT = qs.get('type') || 'all', nC = qs.get('cat') || 'all', nR = qs.get('region') || 'all', nIn = $('#nSearch');
     var nApply = function () {

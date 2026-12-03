@@ -187,6 +187,23 @@ def nt_soon_html(root):
         esc(x['deadline']), esc(x['id']), esc(x['title']), nt_dot(x['deadline']) + ' ' + esc(x.get('deadline_text') or '마감')) for x in ys)
 
 
+def nt_home_html(root):
+    """홈 메인: 중요 공고 3건 + 지원사업 3건"""
+    # 공고: featured(true) 먼저, 그다음 최신순 3건 / 지원사업: 마감 임박 순 3건
+    notes = sorted([x for x in NITEMS if x['type'] == 'notice'], key=lambda x: (bool(x.get('featured')), x['date']), reverse=True)[:3]
+    progs = [x for x in NITEMS if x['type'] == 'program' and (not x.get('deadline') or x['deadline'] >= TODAY)][:3]
+    out = []
+    for x in notes + progs:
+        prog = x['type'] == 'program'
+        reg = NREG.get(x.get('region', ''), '')
+        out.append('<a class="nmini%s" href="%snotices/#%s" data-deadline="%s" data-type="%s"><span class="ncard-top"><span class="ntag %s">%s</span>%s<span class="ncat">%s</span><span class="dday"></span></span>'
+                   '<h3>%s</h3><p class="nmeta">%s · %s</p><p class="nsum">%s</p></a>' % (
+            ' is-prog' if prog else '', root, esc(x['id']), esc(x.get('deadline') or ''), x['type'], 'prog' if prog else 'noti', '지원사업' if prog else '중요 공고',
+            ('<span class="nreg">%s</span>' % esc(reg)) if reg else '', esc(NCAT[x['cat']]['name']),
+            esc(x['title']), esc(x['org']), nt_dot(x['date']), esc(x['summary'])))
+    return ''.join(out)
+
+
 def nt_jsonld():
     return [{'@type': 'CollectionPage', '@id': SITE + 'notices/#page', 'url': SITE + 'notices/',
              'name': '수출입 기업 공고·지원사업', 'inLanguage': 'ko-KR', 'dateModified': NT['updated'],
@@ -409,7 +426,7 @@ def render(name, body=None):
                 insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
                 qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
-                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root),
+                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root), nt_home=nt_home_html(root),
                 nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
