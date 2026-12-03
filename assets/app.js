@@ -253,7 +253,7 @@
     });
   }
 
-  /* 인증 비용·기간 계산기 (/calculator/): ?c=iso9001,aeo&e=50&r=1&g=busan 로 결과 공유 */
+  /* 인증 기간·지원금 계산기 (/calculator/): ?c=iso9001,aeo&e=50&r=1&g=busan 로 결과 공유 */
   var cForm = $('#calcForm'), cDataEl = $('#calcData');
   if (cForm && cDataEl) {
     var CD = JSON.parse(cDataEl.textContent), CBY = {};
@@ -320,12 +320,11 @@
       }).join('');
       var groups = {}; sel.forEach(function (c) { groups[c.group] = 1; });
       var sup = CD.support.filter(function (s) { return s.for.some(function (g) { return groups[g]; }) && (!s.region || s.region === reg); });
+      $('#calcSupN').textContent = sup.length + '건';
       $('#calcSup').innerHTML = sup.length ? sup.map(function (s) {
         var nt = s.notice && CD.noticeIds.indexOf(s.notice) > -1 ? '<a href="' + CD.root + 'notices/#' + s.notice + '">공고 요약 보기</a>' : '';
         return '<div class="calc-sup-i"><b>' + cesc(s.name) + '</b><p>' + cesc(s.desc) + '</p><div class="rc-links">' + nt + '<a class="rc-src" href="' + cesc(s.url) + '" target="_blank" rel="noopener nofollow">원문 ↗</a></div></div>';
       }).join('') : '<p class="rc-note">선택한 조건에 맞는 지원사업이 지금은 없습니다. 새 공고는 <a href="' + CD.root + 'notices/">공고·지원사업</a>에서 매주 갱신합니다.</p>';
-      var cost = CD.cost;
-      if (cost) { /* 대표님 단가 확정 후 채움 */ }
       var summary = '인증 계산기: ' + sel.map(function (c) { return c.name; }).join(', ') + ' | 직원 ' + emp + '명 | 문서 수준 ' + ['없음', '일부', '갖춤'][rd] + ' | 지역 ' + $('#calcRegion').selectedOptions[0].text + ' | 예상 ' + rng(ta, tb, '개월') + (daySum ? ', ISO 최초심사 ' + daySum + '일' : '');
       var p = new URLSearchParams();
       p.set('interest', grpSvc[sel[0].group]); p.set('diag', summary.slice(0, 1000));

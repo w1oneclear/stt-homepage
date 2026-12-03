@@ -266,7 +266,7 @@ def rc_jsonld():
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in RC['faq']]}]
 
 
-# ---- 인증 비용·기간 계산기 (_src/calc.json) ----
+# ---- 인증 기간·지원금 계산기 (_src/calc.json) ----
 CALC = json.load(open(os.path.join(SRC, 'calc.json'), encoding='utf-8'))
 
 
@@ -315,7 +315,7 @@ def calc_data_json(root):
 
 def calc_jsonld():
     url = SITE + 'calculator/'
-    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '인증 비용·기간 계산기', 'url': url,
+    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '인증 기간·지원금 계산기', 'url': url,
              'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'inLanguage': 'ko-KR',
              'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
              'dateModified': CALC['updated'], 'publisher': {'@id': SITE + '#org'},
@@ -604,7 +604,7 @@ def extras():
     lines += ['- %s [%s]: 대상 %s 일정: %s 근거: %s' % (r['name'], r['region'], r['target'],
               ', '.join('%s %s' % (d['d'], d['t']) for d in r['dates']) or '상시', r['src'] or '-') for r in RC['rules']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in RC['faq']]
-    lines += ['', '## 인증 비용·기간 계산기 (%scalculator/, %s 기준)' % (SITE, CALC['updated']),
+    lines += ['', '## 인증 기간·지원금 계산기 (%scalculator/, %s 기준)' % (SITE, CALC['updated']),
               'ISO·AEO·해외인증의 준비 기간, IAF MD 5:2023 심사일수, 정부 지원사업을 계산하는 무료 도구.',
               '- ISO 9001 최초 인증심사 일수(상시 인원 상한:일수): ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['qms'][:12]),
               '- ISO 14001·45001(중간 위험) 최초 인증심사 일수: ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['ems'][:12])]

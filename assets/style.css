@@ -624,7 +624,7 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
 .q-rc{display:block;background:var(--y);color:var(--navy-t);border-radius:14px;padding:18px 20px;margin-bottom:16px}
 .q-rc b{display:block;font-size:16px;margin-bottom:4px}.q-rc span{font-size:14px}.q-rc b::after{content:' →'}
 
-/* ---- 인증 비용·기간 계산기 (/calculator/) ---- */
+/* ---- 인증 기간·지원금 계산기 (/calculator/) ---- */
 .calc-g{font-size:13px;font-weight:800;color:var(--ink-3);margin:12px 0 8px;letter-spacing:.04em}.calc-g:first-of-type{margin-top:0}
 .calc-row{display:grid;gap:6px;margin-bottom:14px}
 .calc-row label{font-weight:600;font-size:15px}
