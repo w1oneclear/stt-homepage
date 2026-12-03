@@ -433,7 +433,9 @@ function setupDigest() {
 function digestPreview() { sendWeeklyDigest(true); }
 
 function sendWeeklyDigest(previewOnly) {
-  const data = JSON.parse(UrlFetchApp.fetch(DIGEST_SOURCE, { muteHttpExceptions: true }).getContentText());
+  const res = UrlFetchApp.fetch(DIGEST_SOURCE, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('일정 데이터(' + DIGEST_SOURCE + ')를 읽지 못했습니다. 응답 코드 ' + res.getResponseCode() + '. 홈페이지 반영 후 다시 실행해 주세요.');
+  const data = JSON.parse(res.getContentText());
   const today = new Date(Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd') + 'T00:00:00');
   const days = d => Math.round((new Date(d + 'T00:00:00') - today) / 86400000);
   const soon = data.events.filter(e => days(e.d) >= 0 && days(e.d) <= 45);
