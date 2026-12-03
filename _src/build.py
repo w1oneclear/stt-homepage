@@ -184,6 +184,8 @@ def head(name, root):
             '<meta property="og:image" content="{s}assets/img/og.png">\n<meta property="og:image:width" content="1200">\n'
             '<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n'
             '<meta name="theme-color" content="#141421">\n'
+            '<meta name="color-scheme" content="only light">\n'
+            '<meta name="supported-color-schemes" content="light">\n'
             '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
             '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'

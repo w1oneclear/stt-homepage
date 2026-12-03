@@ -1,4 +1,4 @@
-:root{
+:root{color-scheme:only light;
   --y:#FFD710; --y-d:#E6C000; --navy:#141421; --navy-2:#1E1E30; --blue:#2F568E;
   --ink:#141421; --ink-2:#4A4B5C; --ink-3:#7A7C8C; --line:#E4E6EC; --gray:#F5F6F9; --white:#fff;
   --r:14px; --shadow:0 8px 28px rgba(20,20,33,.08);
@@ -374,3 +374,6 @@ a.c-item:hover span{color:var(--blue)}
 @media (max-width:1400px){.iso-mini{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:1100px){.iso-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.iso-grid,.iso-mini{grid-template-columns:1fr 1fr}.iso-grid{grid-template-columns:1fr}.iso-mini b{font-size:15px}}
+
+/* 휴대폰 브라우저 강제 다크모드(삼성 인터넷·크롬 자동 어둡게) 방지: 항상 라이트 테마 유지 */
+@media (prefers-color-scheme:dark){:root{color-scheme:only light}html,body{background:#fff;color:#141421}}
