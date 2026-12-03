@@ -22,8 +22,8 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'faq', 'insights', 'contact', 'privacy']
-NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'faq', 'insights']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'faq', 'insights', 'contact', 'privacy']
+NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
 # ---- 서비스 노출 스위치 (site.json services[].enabled) ----
@@ -82,7 +82,7 @@ def pills_html():
 
 
 def rel_root(name):
-    return '' if name == 'home' else '../'
+    return '../' * P[name]['path'].count('/')
 
 
 def link(name, root):
@@ -102,6 +102,126 @@ def case_html(c, root):
 
 def faq_html(items):
     return ''.join('<details><summary>%s</summary><p class="a">%s</p></details>' % (esc(q), esc(a)) for q, a in items)
+
+
+# ---- Q&A 지식센터 (_src/qna.json) ----
+QNA = json.load(open(os.path.join(SRC, 'qna.json'), encoding='utf-8'))
+QCATS = QNA['cats']
+QCAT = dict((c['id'], c) for c in QCATS)
+QITEMS = [x for c in QCATS for x in QNA['items'] if x['cat'] == c['id']]  # 분야 순서대로
+QBYID = dict((x['id'], x) for x in QITEMS)
+QNA_HOME = [next(x for x in QITEMS if x['cat'] == c['id']) for c in QCATS]  # 분야별 대표 글 1개씩
+QNA_REVIEWED = QNA.get('reviewed', '')
+for x in QITEMS:
+    x.setdefault('updated', QNA_REVIEWED)
+    c = QCAT[x['cat']]
+    P['qna_' + x['id']] = {
+        'path': 'qna/%s/' % x['id'], 'nav': '', 'navOn': 'qna', 'parent': 'qna', 'crumb': x['q'],
+        'title': '%s | %s 실무 Q&A | ST&T 지식센터' % (x['q'], c['name']),
+        'description': x['a'], 'priority': '0.6', 'og_type': 'article'}
+
+
+def md(text):
+    """qna.json 본문 간이 문법: '## 소제목', '- 목록', 빈 줄 문단, **굵게**"""
+    out, ul = [], []
+
+    def inline(t):
+        return re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', esc(t))
+
+    def flush():
+        if ul:
+            out.append('<ul>%s</ul>' % ''.join('<li>%s</li>' % inline(i) for i in ul))
+            del ul[:]
+    for line in text.split('\n'):
+        line = line.strip()
+        if line.startswith('- '):
+            ul.append(line[2:])
+            continue
+        flush()
+        if line.startswith('## '):
+            out.append('<h2>%s</h2>' % inline(line[3:]))
+        elif line:
+            out.append('<p>%s</p>' % inline(line))
+    flush()
+    return ''.join(out)
+
+
+def qna_ask_link(root, cat=None):
+    q = '?mode=q'
+    if cat:
+        q += '&interest=' + QCAT[cat]['svc'].replace(' ', '%20')
+    return '%scontact/%s' % (root, q)
+
+
+def qna_card(x, root):
+    c = QCAT[x['cat']]
+    return ('<a class="qcard" href="%sqna/%s/" data-cat="%s" data-text="%s"><span class="qcard-cat">%s</span>'
+            '<h3>%s</h3><p>%s</p><span class="qcard-more">답변 보기</span></a>') % (
+        root, x['id'], x['cat'], esc(x['q'] + ' ' + x['a']), esc(c['name']), esc(x['q']), esc(x['a']))
+
+
+def qna_cats_html(root):
+    n = lambda cid: sum(1 for x in QITEMS if x['cat'] == cid)
+    btns = '<button type="button" class="on" data-f="all">전체 <i>%d</i></button>' % len(QITEMS)
+    btns += ''.join('<button type="button" data-f="%s" title="%s">%s <i>%d</i></button>' % (
+        c['id'], esc(c['desc']), esc(c['name']), n(c['id'])) for c in QCATS)
+    return btns
+
+
+def qna_article(x):
+    root = '../../'
+    c = QCAT[x['cat']]
+    refs = ''.join('<li><a href="%s" target="_blank" rel="noopener">%s</a></li>' % (esc(u), esc(t)) for t, u in x.get('refs', []))
+    rel = [QBYID[i] for i in x.get('related', []) if i in QBYID]
+    same = [y for y in QITEMS if y['cat'] == x['cat'] and y['id'] != x['id'] and y not in rel]
+    li = lambda ys: ''.join('<li><a href="%sqna/%s/">%s</a></li>' % (root, y['id'], esc(y['q'])) for y in ys)
+    return (
+        '<div class="sub-hero q-hero"><div class="wrap">'
+        '<nav class="crumbs" aria-label="현재 위치"><a href="%sqna/">지식센터</a><span>›</span><a href="%sqna/?cat=%s">%s</a></nav>'
+        '<h1>%s</h1><p class="q-meta">%s · 최종 검토 %s</p></div></div>'
+        '<div class="sec q-sec"><div class="wrap q-layout"><article class="q-article">'
+        '<div class="q-answer"><p class="q-label">핵심 답변</p><p>%s</p></div>'
+        '<div class="q-body">%s</div>'
+        '<div class="q-tip"><p class="q-label">실무 포인트</p><p>%s</p></div>'
+        '%s'
+        '<p class="q-note">이 글은 최종 검토일 기준 공개 자료를 바탕으로 한 일반 정보입니다. 제도와 기준은 바뀔 수 있으며, 우리 회사에 맞는 판단은 상담에서 자료를 바탕으로 안내해 드립니다.</p>'
+        '</article><aside class="q-side">'
+        '<div class="q-ask"><p class="q-label">%s 질문하기</p><p>비슷한 고민이 있으신가요? 상황을 남겨 주시면 담당 컨설턴트가 영업일 1일 이내에 답변드립니다.</p>'
+        '<a class="btn btn-y btn-block" href="%s">질문 남기기</a><a class="q-ask-sub" href="%s" target="_blank" rel="noopener">카카오톡으로 묻기</a></div>'
+        '%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
+    ) % (root, root, c['id'], esc(c['name']), esc(x['q']), esc(c['name']), esc(x['updated']),
+         esc(x['a']), md(x['body']), esc(x['tip']),
+         ('<div class="q-refs"><p class="q-label">참고 자료</p><ul>%s</ul></div>' % refs) if refs else '',
+         esc(c['name']), qna_ask_link(root, x['cat']), esc(C['kakao']),
+         ('<div class="q-rel"><p class="q-label">함께 보면 좋은 글</p><ul>%s</ul></div>' % li(rel)) if rel else '',
+         ('<div class="q-rel"><p class="q-label">%s 다른 질문</p><ul>%s</ul></div>' % (esc(c['name']), li(same))) if same else '',
+         root)
+
+
+def qna_jsonld(name):
+    org = {'@id': SITE + '#org'}
+    if name == 'qna':
+        return [
+            {'@type': 'CollectionPage', '@id': SITE + 'qna/#page', 'url': SITE + 'qna/', 'name': 'ST&T 실무 Q&A 지식센터',
+             'inLanguage': 'ko-KR', 'publisher': org, 'about': [c['name'] for c in QCATS],
+             'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(QITEMS), 'itemListElement': [
+                 {'@type': 'ListItem', 'position': i + 1, 'url': SITE + 'qna/%s/' % x['id'], 'name': x['q']}
+                 for i, x in enumerate(QITEMS)]}},
+            {'@type': 'FAQPage', 'mainEntity': [
+                {'@type': 'Question', 'name': x['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': x['a'], 'url': SITE + 'qna/%s/' % x['id']}}
+                for x in QITEMS]}]
+    if name.startswith('qna_'):
+        x = QBYID[name[4:]]
+        url = SITE + 'qna/%s/' % x['id']
+        return [
+            {'@type': 'Article', '@id': url + '#article', 'mainEntityOfPage': url, 'headline': x['q'],
+             'description': x['a'], 'inLanguage': 'ko-KR', 'articleSection': QCAT[x['cat']]['name'],
+             'datePublished': x.get('published', x['updated']), 'dateModified': x['updated'],
+             'author': org, 'publisher': org, 'image': SITE + 'assets/img/og.png',
+             'citation': [u for _, u in x.get('refs', [])]},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': x['q'],
+                                                 'acceptedAnswer': {'@type': 'Answer', 'text': x['a']}}]}]
+    return []
 
 
 def jsonld(name):
@@ -130,10 +250,14 @@ def jsonld(name):
     graph = [org, {'@type': 'WebSite', '@id': SITE + '#site', 'url': SITE, 'name': C['brand'], 'inLanguage': 'ko-KR',
                    'publisher': {'@id': SITE + '#org'}}]
     if name != 'home':
+        crumbs = [('홈', SITE)]
+        if P[name].get('parent'):
+            par = P[P[name]['parent']]
+            crumbs.append((par['nav'], SITE + par['path']))
+        crumbs.append((P[name].get('crumb') or P[name]['nav'] or P[name]['title'].split(' |')[0], SITE + P[name]['path']))
         graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': '홈', 'item': SITE},
-            {'@type': 'ListItem', 'position': 2, 'name': P[name]['nav'] or P[name]['title'].split(' |')[0],
-             'item': SITE + P[name]['path']}]})
+            {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': u} for i, (n, u) in enumerate(crumbs)]})
+    graph += qna_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -143,7 +267,8 @@ def jsonld(name):
 
 
 def header(name, root):
-    nav = ''.join('<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == name else '', P[n]['nav'])
+    cur = P[name].get('navOn', name)
+    nav = ''.join('<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == cur else '', P[n]['nav'])
                   for n in NAV if page_on(n))
     return ('<header class="hd" id="hd"><div class="wrap hd-in">'
             '<a class="logo" href="%s" aria-label="ST&amp;T 홈"><img src="%sassets/img/logo.png" width="440" height="124" alt="ST&amp;T Sustainable Trade &amp; Trace"></a>'
@@ -178,7 +303,7 @@ def head(name, root):
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>{t}</title>\n<meta name="description" content="{d}">\n<meta name="robots" content="{r}">\n'
             '<link rel="canonical" href="{u}">\n{v}'
-            '<meta property="og:type" content="website">\n<meta property="og:site_name" content="ST&amp;T">\n'
+            '<meta property="og:type" content="{ogt}">\n<meta property="og:site_name" content="ST&amp;T">\n'
             '<meta property="og:locale" content="ko_KR">\n<meta property="og:title" content="{t}">\n'
             '<meta property="og:description" content="{d}">\n<meta property="og:url" content="{u}">\n'
             '<meta property="og:image" content="{s}assets/img/og.png">\n<meta property="og:image:width" content="1200">\n'
@@ -192,21 +317,25 @@ def head(name, root):
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
             '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">\n'
             '<link rel="stylesheet" href="{root}assets/style.css?v={ver}">\n{ld}\n</head>\n').format(
-        t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name), ver=ASSET_VER)
+        ogt=p.get('og_type', 'website'), t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name), ver=ASSET_VER)
 
 
-def render(name):
+def render(name, body=None):
     root = rel_root(name)
-    body = open(os.path.join(SRC, 'pages', name + '.html'), encoding='utf-8').read()
+    if body is None:
+        body = open(os.path.join(SRC, 'pages', name + '.html'), encoding='utf-8').read()
     subs = dict((k, esc(v)) for k, v in C.items())
     n_main = sum(1 for x in SVC if x['enabled'] and x['group'] == 'main') + (1 if 'cert' in ON else 0)
     subs.update(cases_home=''.join(case_html(c, root) for c in CASES[:3]),
                 cases_all=''.join(case_html(c, root) for c in CASES),
                 faq_home=faq_html(FAQ[:4]), faq_all=faq_html(FAQ), root=root,
                 svc_pills=pills_html(), svc_grid='grid-svc',
-                insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]))
+                insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
+                qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
+                qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
+    body = body.replace('{{ROOT}}', root)
     if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
         body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
         body = body.replace('href="../"', 'href="../index.html"')
@@ -227,6 +356,8 @@ def extras():
         if n == 'privacy':
             continue
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
+    for x in QITEMS:
+        sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>' % (SITE, P['qna_' + x['id']]['path'], x.get('updated', today)))
     sm.append('</urlset>')
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
     open(os.path.join(OUT, 'robots.txt'), 'w').write(
@@ -243,6 +374,10 @@ def extras():
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
     lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 실무 Q&A 지식센터 (%sqna/)' % SITE]
+    for c in QCATS:
+        lines += ['', '### ' + c['name']]
+        lines += ['- [%s](%s%s): %s' % (x['q'], SITE, P['qna_' + x['id']]['path'], x['a']) for x in QITEMS if x['cat'] == c['id']]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
@@ -266,5 +401,7 @@ if __name__ == '__main__':
             print('built', render(n))
         elif P[n]['path'] and os.path.isdir(os.path.join(OUT, P[n]['path'])):
             print('주의: %s 서비스가 꺼져 있습니다. 이전에 만든 %s 폴더를 저장소에서 지워 주세요.' % (n, P[n]['path']))
+    for x in QITEMS:
+        print('built', render('qna_' + x['id'], qna_article(x)))
     extras()
     print('built sitemap.xml robots.txt llms.txt 404.html')
