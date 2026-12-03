@@ -227,6 +227,45 @@ def nt_jsonld():
                  for i, x in enumerate(NITEMS)]}}]
 
 
+# ---- 규제 영향 자가진단 (_src/regcheck.json) ----
+RC = json.load(open(os.path.join(SRC, 'regcheck.json'), encoding='utf-8'))
+RC_REGS = [r for r in RC['rules'] if r['kind'] != 'opp']
+
+
+def rc_opts(items, name, typ='checkbox'):
+    return ''.join('<label><input type="%s" name="%s" value="%s"><span>%s</span></label>' % (typ, name, esc(x['id']), esc(x['name'])) for x in items)
+
+
+def rc_table_html(root):
+    out = []
+    for r in RC['rules']:
+        dates = '<br>'.join('%s %s' % (nt_dot(d['d']), esc(d['t'])) for d in r['dates']) or '상시'
+        src = ('<a href="%s" target="_blank" rel="noopener nofollow">원문</a>' % esc(r['src'])) if r['src'] else '-'
+        qn = ''.join('<a href="%sqna/%s/">%s</a>' % (root, q, esc(QBYID[q]['q'])) for q in r['qna'][:1] if q in QBYID)
+        out.append('<tr id="rc-%s"><th scope="row">%s%s</th><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            esc(r['id']), esc(r['name']), ('<small>%s</small>' % qn) if qn else '', esc(r['region']), esc(r['target']), dates, src))
+    return ''.join(out)
+
+
+def rc_data_json(root):
+    svc_url = dict((x['pill'], x['url']) for x in SVC)
+    d = {'rules': RC['rules'], 'markets': RC['markets'], 'products': RC['products'], 'flags': RC['flags'],
+         'qna': dict((q, QBYID[q]['q']) for r in RC['rules'] for q in r['qna'] if q in QBYID),
+         'svcUrl': svc_url, 'root': root}
+    return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+
+def rc_jsonld():
+    url = SITE + 'diagnosis/'
+    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '수출 규제 영향 자가진단', 'url': url,
+             'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'inLanguage': 'ko-KR',
+             'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
+             'dateModified': RC['updated'], 'publisher': {'@id': SITE + '#org'},
+             'description': '수출 지역과 품목을 선택하면 EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제 등 해당 가능 규제와 대응 일정을 보여 주는 무료 자가진단 도구',
+             'about': [r['name'] for r in RC_REGS]},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in RC['faq']]}]
+
+
 def md(text):
     """qna.json 본문 간이 문법: '## 소제목', '- 목록', 빈 줄 문단, **굵게**"""
     out, ul = [], []
@@ -294,13 +333,14 @@ def qna_article(x):
         '</article><aside class="q-side">'
         '<div class="q-ask"><p class="q-label">%s 질문하기</p><p>비슷한 고민이 있으신가요? 상황을 남겨 주시면 담당 컨설턴트가 영업일 1일 이내에 답변드립니다.</p>'
         '<a class="btn btn-y btn-block" href="%s">질문 남기기</a><a class="q-ask-sub" href="%s" target="_blank" rel="noopener">카카오톡으로 묻기</a></div>'
-        '%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
+        '%s%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
     ) % (root, root, c['id'], esc(c['name']), esc(x['q']), esc(c['name']), esc(x['updated']),
          esc(x['a']), md(x['body']), esc(x['tip']),
          ('<div class="q-refs"><p class="q-label">참고 자료</p><ul>%s</ul></div>' % refs) if refs else '',
          esc(c['name']), qna_ask_link(root, x['cat']), esc(C['kakao']),
          ('<div class="q-rel"><p class="q-label">함께 보면 좋은 글</p><ul>%s</ul></div>' % li(rel)) if rel else '',
          ('<div class="q-rel"><p class="q-label">%s 다른 질문</p><ul>%s</ul></div>' % (esc(c['name']), li(same))) if same else '',
+         ('<a class="q-rc" href="%sdiagnosis/"><b>우리 회사도 대상일까?</b><span>수출 지역·품목만 고르면 해당 규제와 일정을 1분 만에 확인</span></a>' % root) if any(x['id'] in r['qna'] for r in RC['rules'] if r['kind'] == 'reg') else '',
          root)
 
 
@@ -366,6 +406,8 @@ def jsonld(name):
     graph += qna_jsonld(name)
     if name == 'notices':
         graph += nt_jsonld()
+    if name == 'diagnosis':
+        graph += rc_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -442,7 +484,10 @@ def render(name, body=None):
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
                 qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
                 nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root), nt_home=nt_home_html(root), hero_roll=hero_roll_html(root),
-                nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N))
+                nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N),
+                rc_markets=rc_opts(RC['markets'], 'm'), rc_products=rc_opts(RC['products'], 'p'), rc_flags=rc_opts(RC['flags'], 'f'),
+                rc_table=rc_table_html(root), rc_faq=faq_html(RC['faq']), rc_data=rc_data_json(root),
+                rc_updated=nt_dot(RC['updated']), rc_count=str(len(RC_REGS)))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -490,6 +535,11 @@ def extras():
         lines += ['- [%s](%s%s): %s' % (x['q'], SITE, P['qna_' + x['id']]['path'], x['a']) for x in QITEMS if x['cat'] == c['id']]
     lines += ['', '## 공고·지원사업 (%snotices/, %s 기준)' % (SITE, NT['updated'])]
     lines += ['- %s (%s, %s): %s 원문: %s' % (x['title'], x['org'], '지원사업' if x['type'] == 'program' else '공고', x['summary'], x['url']) for x in NITEMS]
+    lines += ['', '## 수출 규제 영향 자가진단 (%sdiagnosis/, %s 기준)' % (SITE, RC['updated']),
+              '수출 지역·품목을 고르면 해당 가능 규제와 일정을 보여 주는 무료 도구. 규제별 대상 기준:']
+    lines += ['- %s [%s]: 대상 %s 일정: %s 근거: %s' % (r['name'], r['region'], r['target'],
+              ', '.join('%s %s' % (d['d'], d['t']) for d in r['dates']) or '상시', r['src'] or '-') for r in RC['rules']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in RC['faq']]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')

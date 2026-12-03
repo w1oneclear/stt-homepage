@@ -169,6 +169,90 @@
     nApply();
   }
 
+  /* 규제 영향 자가진단 (/diagnosis/): 지역·품목·체크 → 해당 규제 카드·일정. ?m=eu,us&p=steel&f=china 로 결과 공유 */
+  var rcForm = $('#rcForm'), rcDataEl = $('#rcData');
+  if (rcForm && rcDataEl) {
+    var RC = JSON.parse(rcDataEl.textContent), rcNames = {};
+    RC.markets.concat(RC.products, RC.flags).forEach(function (x) { rcNames[x.id] = x.name; });
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var dot = function (d) { return d.replace(/-/g, '.'); };
+    var vals = function (n) { return $$('input[name="' + n + '"]:checked', rcForm).map(function (i) { return i.value; }); };
+    var any = function (a, b) { return (a || []).some(function (x) { return b.indexOf(x) > -1; }); };
+    var match = function (w, s) {
+      if (!w) return false;
+      if (w.m && !any(w.m, s.m)) return false;
+      var hasP = !!w.p, hasF = !!w.f;
+      if (hasP && hasF) return any(w.p, s.p) || any(w.f, s.f);
+      if (hasP) return any(w.p, s.p);
+      if (hasF) return any(w.f, s.f);
+      return true;
+    };
+    var rcSummary = '';
+    var rcRun = function () {
+      var s = { m: vals('m'), p: vals('p'), f: vals('f') };
+      var ready = s.m.length && (s.p.length || s.f.length);
+      $('#rcEmpty').hidden = !!ready; $('#rcOut').hidden = !ready;
+      var u = new URLSearchParams();
+      ['m', 'p', 'f'].forEach(function (k) { if (s[k].length) u.set(k, s[k].join(',')); });
+      history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u.toString() : '') + location.hash);
+      if (!ready) return;
+      var hit = RC.rules.filter(function (r) { return match(r.when, s); }).map(function (r) {
+        var lvl = r.kind === 'reg' ? (r.hi && match(r.hi, s) ? 'hi' : 'mid') : r.kind;
+        return { r: r, lvl: lvl };
+      });
+      var order = { hi: 0, mid: 1, info: 2, opp: 3 };
+      hit.sort(function (a, b) { return order[a.lvl] - order[b.lvl]; });
+      var regs = hit.filter(function (h) { return h.lvl === 'hi' || h.lvl === 'mid'; });
+      var hiN = hit.filter(function (h) { return h.lvl === 'hi'; }).length;
+      $('#rcN').textContent = regs.length; $('#rcHi').textContent = hiN;
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var evs = [];
+      hit.forEach(function (h) { h.r.dates.forEach(function (d) { evs.push({ d: d.d, t: d.t, n: h.r.name, lvl: h.lvl, past: new Date(d.d + 'T00:00:00') < today }); }); });
+      evs.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      var up = evs.filter(function (e) { return !e.past && (e.lvl === 'hi' || e.lvl === 'mid'); });
+      if (!up.length) up = evs.filter(function (e) { return !e.past; });
+      if (up[0]) {
+        var dd = Math.round((new Date(up[0].d + 'T00:00:00') - today) / 86400000);
+        $('#rcNext').textContent = dd === 0 ? 'D-DAY' : 'D-' + dd;
+        $('#rcNextT').textContent = dot(up[0].d) + ' ' + up[0].n.replace(/\(.*?\)/g, '') + ' ' + up[0].t;
+      } else { $('#rcNext').textContent = '-'; $('#rcNextT').textContent = '예정된 일정 없음(상시 적용)'; }
+      $('#rcTime').innerHTML = evs.length ? evs.map(function (e) {
+        var dd = Math.round((new Date(e.d + 'T00:00:00') - today) / 86400000);
+        return '<li class="' + (e.past ? 'past' : '') + ' lv-' + e.lvl + '"><time datetime="' + e.d + '">' + dot(e.d) + '</time><span class="rc-dd">' + (e.past ? '시행 중' : (dd === 0 ? 'D-DAY' : 'D-' + dd)) + '</span><b>' + esc(e.n) + '</b><em>' + esc(e.t) + '</em></li>';
+      }).join('') : '<li class="none">선택한 조건에 정해진 시행일이 있는 규제는 없습니다. 아래 상시 적용 규제를 확인하세요.</li>';
+      var lvTxt = { hi: '직접 대상 가능성 높음', mid: '확인 필요', info: '관세 동향 참고', opp: '활용 기회' };
+      $('#rcCards').innerHTML = hit.map(function (h) {
+        var r = h.r;
+        var qn = r.qna.filter(function (q) { return RC.qna[q]; }).map(function (q) { return '<a href="' + RC.root + 'qna/' + q + '/">' + esc(RC.qna[q]) + '</a>'; }).join('');
+        var svc = r.svc && RC.svcUrl[r.svc] ? '<a class="rc-svc" href="' + RC.root + RC.svcUrl[r.svc] + '">ST&amp;T ' + esc(r.svc) + ' 서비스 보기</a>' : '';
+        var dates = r.dates.map(function (d) { return '<li><time datetime="' + d.d + '">' + dot(d.d) + '</time> ' + esc(d.t) + '</li>'; }).join('');
+        return '<article class="rc-card lv-' + h.lvl + '"><div class="rc-card-top"><span class="rc-lv">' + lvTxt[h.lvl] + '</span><span class="rc-reg">' + esc(r.region) + '</span></div>' +
+          '<h3>' + esc(r.name) + '</h3><p class="rc-t"><b>대상</b> ' + esc(r.target) + '</p><p class="rc-d">' + esc(r.duty) + '</p>' +
+          (dates ? '<ul class="rc-dates">' + dates + '</ul>' : '<p class="rc-always">시행 중(상시 적용)</p>') +
+          '<div class="rc-links">' + svc + qn + (r.src ? '<a class="rc-src" href="' + esc(r.src) + '" target="_blank" rel="noopener nofollow">원문 ↗</a>' : '') + '</div></article>';
+      }).join('');
+      var names = function (a) { return a.map(function (x) { return (rcNames[x] || x).split('(')[0]; }).join(', '); };
+      rcSummary = '규제 영향 자가진단: ' + (regs[0] ? regs[0].r.name + (regs.length > 1 ? ' 외 ' + (regs.length - 1) + '건' : '') : '해당 규제 없음') +
+        ' | 지역: ' + names(s.m) + ' | 품목: ' + (names(s.p) || '-') + (s.f.length ? ' | 해당: ' + names(s.f) : '') +
+        ' | 결과: ' + hit.filter(function (h) { return h.lvl !== 'opp'; }).map(function (h) { return h.r.name + '(' + lvTxt[h.lvl] + ')'; }).join(', ');
+      var p = new URLSearchParams();
+      var top = regs.filter(function (h) { return h.r.svc; })[0];
+      p.set('interest', top ? top.r.svc : '공급망 Trace');
+      p.set('diag', rcSummary.slice(0, 1000));
+      $('#rcCta').setAttribute('href', $('#rcCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+    };
+    $$('input', rcForm).forEach(function (i) { i.addEventListener('change', rcRun); });
+    ['m', 'p', 'f'].forEach(function (k) {
+      (qs.get(k) || '').split(',').forEach(function (v) { var i = v && $('input[name="' + k + '"][value="' + v.replace(/[^\w-]/g, '') + '"]', rcForm); if (i) i.checked = true; });
+    });
+    rcRun();
+    var cp = $('#rcCopy');
+    if (cp) cp.addEventListener('click', function () {
+      var done = function () { cp.textContent = '링크를 복사했습니다'; setTimeout(function () { cp.textContent = '결과 링크 복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
+    });
+  }
+
   /* ---------------- 상담 폼 ---------------- */
   var form = $('#inqForm');
   if (!form) return;
