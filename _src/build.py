@@ -10,6 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, '_src')
 OUT = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else ROOT
 PREVIEW = '--preview' in sys.argv
+# 브라우저·GitHub Pages 캐시 무효화: CSS·JS 내용이 바뀌면 ?v= 값이 바뀜
+import hashlib
+def _hash(*fs):
+    h = hashlib.md5()
+    for f in fs:
+        h.update(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), f), 'rb').read())
+    return h.hexdigest()[:8]
+ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
@@ -175,8 +183,8 @@ def head(name, root):
             '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
             '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">\n'
-            '<link rel="stylesheet" href="{root}assets/style.css">\n{ld}\n</head>\n').format(
-        t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name))
+            '<link rel="stylesheet" href="{root}assets/style.css?v={ver}">\n{ld}\n</head>\n').format(
+        t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name), ver=ASSET_VER)
 
 
 def render(name):
@@ -197,7 +205,7 @@ def render(name):
     cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'page': name}, ensure_ascii=False)
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
-           '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js" defer></script>\n</body>\n</html>\n' % (cfgjs, root))
+           '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, root, ASSET_VER))
     out = os.path.join(OUT, P[name]['path'], 'index.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(doc)
