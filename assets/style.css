@@ -444,3 +444,55 @@ html.sb-dark{color-scheme:dark;--bg:#15151F;--white:#15151F;--gray:#1C1C29;--lin
 html.sb-dark,html.sb-dark body{background:#15151F;color:#F1F2F6}
 html.sb-dark .logo img{content:url(img/logo-white.png)}
 html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;color:#F1F2F6;border-color:#2E2F42}
+
+/* ---- 공고·지원사업 (/notices/) ---- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.n-hub-in{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:end}
+.n-stats{list-style:none;display:flex;gap:40px;margin-top:32px;flex-wrap:wrap}
+.n-stats b{display:block;font-size:26px;color:var(--y);font-weight:800;letter-spacing:-.01em}
+.n-stats span{font-size:14px;color:rgba(255,255,255,.7)}
+.n-soon{background:var(--navy-2);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);padding:24px 26px}
+.n-soon-t{font-weight:700;color:var(--y);font-size:14px;margin-bottom:12px}
+.n-soon ol{list-style:none;display:flex;flex-direction:column}
+.n-soon li+li{border-top:1px solid rgba(255,255,255,.1)}
+.n-soon a{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:14px;padding:12px 0;color:#fff}
+.n-soon a:hover b{color:var(--y)}
+.n-soon .dday{grid-row:1/3;align-self:center;text-align:center;background:var(--y);color:var(--navy-t);border-radius:8px;font-weight:800;font-size:14px;padding:6px 0}
+.n-soon b{font-size:15px;line-height:1.45;font-weight:600}
+.n-soon em{font-style:normal;font-size:13px;color:rgba(255,255,255,.6)}
+.n-soon-note{margin-top:12px;font-size:12.5px;color:rgba(255,255,255,.55)}
+.n-bar{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-bottom:28px}
+.n-bar .seg{margin-bottom:0}
+.n-cats{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.n-cats button{border:1px solid var(--line);border-radius:999px;padding:8px 15px;font-size:14px;font-weight:600;color:var(--ink-2);background:var(--bg)}
+.n-cats button:hover{border-color:var(--navy);color:var(--ink)}
+.n-cats button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.n-find input{height:44px;width:clamp(200px,18vw,300px);border:1px solid var(--line);border-radius:10px;padding:0 14px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink)}
+.n-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px}
+.ncard{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:var(--r);padding:24px 26px 22px;scroll-margin-top:calc(var(--hd) + 24px);transition:.15s}
+.ncard.is-prog{border-top-color:var(--y)}
+.ncard:hover{box-shadow:var(--shadow)}
+.ncard:target{box-shadow:0 0 0 3px var(--y)}
+.ncard.is-closed{opacity:.55}
+.ncard-top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.ntag{font-size:12px;font-weight:800;border-radius:6px;padding:3px 9px}
+.ntag.noti{background:var(--navy);color:var(--y)}
+.ntag.prog{background:var(--y);color:var(--navy-t)}
+.ncat{font-size:12.5px;font-weight:700;color:var(--blue-t);background:var(--gray);border-radius:6px;padding:3px 9px}
+.ncard-top .dday{margin-left:auto;font-size:13px;font-weight:800;color:var(--blue-t)}
+.ncard-top .dday.hot{color:#C2410C}
+.ncard h3{font-size:19px;line-height:1.45;margin-bottom:8px}
+.nmeta{font-size:13.5px;color:var(--ink-3);margin-bottom:12px}
+.nmeta b{color:var(--ink-2)}
+.nsum{font-size:15px;color:var(--ink-2);line-height:1.7}
+.npoint{margin-top:14px;background:var(--tint);border-radius:10px;padding:12px 14px}
+.npoint b{display:block;font-size:13px;color:var(--navy-t);margin-bottom:4px}
+.npoint p{font-size:14.5px;color:var(--ink-2);line-height:1.65}
+.nfoot{margin-top:auto;padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nsrc{font-weight:600;font-size:14px;color:var(--blue-t)}
+.nsrc small{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
+.n-disc{margin-top:28px;font-size:13px;color:var(--ink-3)}
+.n-how{display:grid;grid-template-columns:minmax(260px,.9fr) 2fr;gap:48px;align-items:center}
+.n-how .body{margin:12px 0 0}
+@media (max-width:1024px){.n-hub-in,.n-how{grid-template-columns:1fr}.n-find input{width:100%}.n-find{width:100%}}
+@media (max-width:640px){.n-stats{gap:24px}.n-stats b{font-size:22px}.ncard{padding:20px}.nfoot .btn{width:100%}}

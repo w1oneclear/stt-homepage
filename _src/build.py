@@ -22,8 +22,8 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'faq', 'insights', 'contact', 'privacy']
-NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'insights']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'faq', 'insights', 'contact', 'privacy']
+NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
 # ---- 서비스 노출 스위치 (site.json services[].enabled) ----
@@ -119,6 +119,72 @@ for x in QITEMS:
         'path': 'qna/%s/' % x['id'], 'nav': '', 'navOn': 'qna', 'parent': 'qna', 'crumb': x['q'],
         'title': '%s | %s 실무 Q&A | ST&T 지식센터' % (x['q'], c['name']),
         'description': x['a'], 'priority': '0.6', 'og_type': 'article'}
+
+
+# ---- 공고·지원사업 (_src/notices.json) ----
+NT = json.load(open(os.path.join(SRC, 'notices.json'), encoding='utf-8'))
+NCAT = dict((c['id'], c) for c in NT['cats'])
+TODAY = datetime.date.today().isoformat()
+
+
+def _nt_sort(x):
+    # 지원사업: 마감 임박 순(마감일 없는 상시·예산소진은 뒤), 공고: 최신 순
+    if x['type'] == 'program':
+        return (1, x.get('deadline') or '9999', '')
+    return (0, '', ''.join(chr(0x10FFFF - ord(ch)) for ch in x['date']))
+
+
+NITEMS = sorted(NT['items'], key=_nt_sort)
+NOTICE_N = sum(1 for x in NITEMS if x['type'] == 'notice')
+PROGRAM_N = len(NITEMS) - NOTICE_N
+
+
+def nt_dot(d):
+    return d.replace('-', '.') if d else ''
+
+
+def nt_card(x, root):
+    c = NCAT[x['cat']]
+    prog = x['type'] == 'program'
+    dl = x.get('deadline') or ''
+    dl_txt = x.get('deadline_text') or ''
+    if dl:
+        when = ('%s %s' % (nt_dot(dl), dl_txt or ('마감' if prog else ''))).strip()
+    else:
+        when = dl_txt
+    cta_q = 'interest=%s&ref=%s' % (c['svc'].replace(' ', '%20'), x['id']) if c['svc'] else 'ref=%s' % x['id']
+    cta = '신청 준비 상담' if prog else '대응 상담'
+    return ('<article class="ncard%s" data-type="%s" data-cat="%s" data-deadline="%s" data-text="%s" id="%s">'
+            '<div class="ncard-top"><span class="ntag %s">%s</span><span class="ncat">%s</span><span class="dday" aria-live="off"></span></div>'
+            '<h3>%s</h3><p class="nmeta">%s · %s 게시%s</p>'
+            '<p class="nsum">%s</p><div class="npoint"><b>실무 포인트</b><p>%s</p></div>'
+            '<div class="nfoot"><a class="nsrc" href="%s" target="_blank" rel="noopener nofollow">원문 보기 ↗<small>%s</small></a>'
+            '<a class="btn btn-navy btn-sm" href="%scontact/?%s">%s</a></div></article>') % (
+        ' is-prog' if prog else '', x['type'], x['cat'], esc(dl), esc(' '.join([x['title'], x['org'], x['summary'], x['point'], c['name']])), esc(x['id']),
+        'prog' if prog else 'noti', '지원사업' if prog else '중요 공고', esc(c['name']),
+        esc(x['title']), esc(x['org']), nt_dot(x['date']), (' · <b class="nwhen">%s</b>' % esc(when)) if when else '',
+        esc(x['summary']), esc(x['point']), esc(x['url']), esc(x['src']), root, cta_q, cta)
+
+
+def nt_cats_html():
+    used = [c for c in NT['cats'] if any(x['cat'] == c['id'] for x in NITEMS)]
+    return '<button type="button" class="on" data-c="all">전체 분야</button>' + ''.join(
+        '<button type="button" data-c="%s">%s</button>' % (c['id'], esc(c['name'])) for c in used)
+
+
+def nt_soon_html(root):
+    """히어로 오른쪽 '다가오는 일정': 마감일·시행일이 있는 항목을 날짜순으로"""
+    ys = sorted([x for x in NITEMS if x.get('deadline') and x['deadline'] >= TODAY], key=lambda x: x['deadline'])[:4]
+    return ''.join('<li data-deadline="%s"><a href="#%s"><span class="dday"></span><b>%s</b><em>%s</em></a></li>' % (
+        esc(x['deadline']), esc(x['id']), esc(x['title']), nt_dot(x['deadline']) + ' ' + esc(x.get('deadline_text') or '마감')) for x in ys)
+
+
+def nt_jsonld():
+    return [{'@type': 'CollectionPage', '@id': SITE + 'notices/#page', 'url': SITE + 'notices/',
+             'name': '수출입 기업 공고·지원사업', 'inLanguage': 'ko-KR', 'dateModified': NT['updated'],
+             'mainEntity': {'@type': 'ItemList', 'itemListElement': [
+                 {'@type': 'ListItem', 'position': i + 1, 'name': x['title'], 'url': SITE + 'notices/#' + x['id']}
+                 for i, x in enumerate(NITEMS)]}}]
 
 
 def md(text):
@@ -258,6 +324,8 @@ def jsonld(name):
         graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': u} for i, (n, u) in enumerate(crumbs)]})
     graph += qna_jsonld(name)
+    if name == 'notices':
+        graph += nt_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -332,7 +400,9 @@ def render(name, body=None):
                 svc_pills=pills_html(), svc_grid='grid-svc',
                 insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
-                qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)))
+                qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
+                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_soon=nt_soon_html(root),
+                nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -378,6 +448,8 @@ def extras():
     for c in QCATS:
         lines += ['', '### ' + c['name']]
         lines += ['- [%s](%s%s): %s' % (x['q'], SITE, P['qna_' + x['id']]['path'], x['a']) for x in QITEMS if x['cat'] == c['id']]
+    lines += ['', '## 공고·지원사업 (%snotices/, %s 기준)' % (SITE, NT['updated'])]
+    lines += ['- %s (%s, %s): %s 원문: %s' % (x['title'], x['org'], '지원사업' if x['type'] == 'program' else '공고', x['summary'], x['url']) for x in NITEMS]
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')

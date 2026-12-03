@@ -91,6 +91,52 @@
     }
   }
 
+  /* 공고·지원사업: D-day 표시, 지난 마감은 '마감' 처리 후 뒤로, 종류·분야·검색 필터 */
+  function dday(d) {
+    if (!d) return null;
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    return Math.round((new Date(d + 'T00:00:00') - t) / 86400000);
+  }
+  function ddayTxt(n) { return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : '마감'; }
+  var nList = $('#nList');
+  if (nList) {
+    $$('#nList .ncard').forEach(function (c) {
+      var n = dday(c.dataset.deadline), el = $('.dday', c);
+      if (n === null) return;
+      if (n < 0 && c.dataset.type === 'program') { c.classList.add('is-closed'); el.textContent = '마감'; nList.appendChild(c); return; }
+      if (n >= 0 && (c.dataset.type === 'program' || n <= 90)) { el.textContent = ddayTxt(n); if (n <= 14) el.classList.add('hot'); }
+    });
+    $$('#nSoon li').forEach(function (li) {
+      var n = dday(li.dataset.deadline);
+      if (n < 0) li.remove(); else $('.dday', li).textContent = ddayTxt(n);
+    });
+    var nT = qs.get('type') || 'all', nC = qs.get('cat') || 'all', nIn = $('#nSearch');
+    var nApply = function () {
+      var words = (nIn.value || '').toLowerCase().split(/\s+/).filter(Boolean), shown = 0;
+      $$('#nList .ncard').forEach(function (c) {
+        var t = c.dataset.text.toLowerCase();
+        var ok = (nT === 'all' || c.dataset.type === nT) && (nC === 'all' || c.dataset.cat === nC) &&
+          words.every(function (w) { return t.indexOf(w) > -1; });
+        c.hidden = !ok; if (ok) shown++;
+      });
+      $('#nEmpty').hidden = shown > 0;
+    };
+    var nBind = function (sel, key, set) {
+      $$(sel + ' button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset[key] === (key === 't' ? nT : nC));
+        b.addEventListener('click', function () {
+          set(b.dataset[key]);
+          $$(sel + ' button').forEach(function (x) { x.classList.toggle('on', x === b); });
+          nApply();
+        });
+      });
+    };
+    nBind('#nType', 't', function (v) { nT = v; });
+    nBind('#nCats', 'c', function (v) { nC = v; });
+    nIn.addEventListener('input', nApply);
+    nApply();
+  }
+
   /* ---------------- 상담 폼 ---------------- */
   var form = $('#inqForm');
   if (!form) return;
@@ -119,6 +165,10 @@
     msgFld.parentNode.insertBefore(pub, msgFld.nextSibling);
     var qc = QCAT[qs.get('cat')];
     if (qc && !qs.get('interest')) { var qi = $$('#svcPills input').filter(function (el) { return el.value === qc; })[0]; if (qi) qi.checked = true; }
+  }
+  var refId = qs.get('ref');
+  if (refId && !QMODE && !$('#f-msg').value) {
+    $('#f-msg').value = refId === 'notices' ? '[공고·지원사업] 우리 회사가 신청할 만한 지원사업을 알고 싶습니다. ' : '[공고·지원사업 문의: ' + refId.slice(0, 60) + '] ';
   }
   var diagIn = (qs.get('diag') || '').slice(0, 1000);
   if (diagIn) { var box = $('#diagAttach'); box.hidden = false; box.textContent = '첨부된 자가진단 결과: ' + diagIn.split(' | ')[0]; }
