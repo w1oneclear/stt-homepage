@@ -729,9 +729,26 @@ def jsonld(name):
     return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
 
 
+TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제와 일정 확인'),
+         ('calculator', '인증 기간·지원금 계산기', 'ISO·AEO·해외인증 준비 기간과 지원사업'),
+         ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
+         ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
+         ('resources', '무료 자료실(PDF)', '2027 수출 규제 대응 체크리스트')]
+
+
+def tools_menu(name, root, on):
+    sub = ''.join('<a href="%s"%s><b>%s</b><small>%s</small></a>' % (
+        link(n, root), ' class="on" aria-current="page"' if n == name or (n == 'industry' and P[name].get('parent') == 'industry') else '', esc(t), esc(d))
+        for n, t, d in TOOLS if n in P)
+    return ('<div class="gnb-dd"><a href="%s" class="gnb-top%s" aria-haspopup="true">무료 도구</a>'
+            '<div class="gnb-sub" aria-label="무료 도구">%s</div></div>') % (link('diagnosis', root), ' on' if on else '', sub)
+
+
 def header(name, root):
     cur = P[name].get('navOn', name)
-    nav = ''.join('<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == cur else '', P[n]['nav'])
+    tool_on = name in dict((n, 1) for n, _, _ in TOOLS) or P[name].get('parent') == 'industry'
+    nav = ''.join(tools_menu(name, root, tool_on) if n == 'diagnosis' else
+                  '<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == cur and not tool_on else '', P[n]['nav'])
                   for n in NAV if page_on(n))
     return ('<header class="hd" id="hd"><div class="wrap hd-in">'
             '<a class="logo" href="%s" aria-label="ST&amp;T 홈"><img src="%sassets/img/logo.png" width="440" height="124" alt="ST&amp;T Sustainable Trade &amp; Trace"></a>'
@@ -748,6 +765,7 @@ def footer(name, root):
             '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
             '<p class="ft-info">%s(%s) | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
             '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">상담신청</a></nav></div>'
+            '<nav class="wrap ft-tools" aria-label="무료 도구"><b>무료 도구</b>' + ''.join('<a href="%s">%s</a>' % (link(n, root), esc(t)) for n, t, _ in TOOLS if n in P) + '</nav>'
             '<div class="wrap ft-copy">© %d ST&amp;T Co., Ltd. All rights reserved.</div></footer>%s') % (
         root, esc(C['name']), esc(C.get('legalName', '')), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
         esc(C['hours']), link('privacy', root), link('contact', root), datetime.date.today().year, fbar)
@@ -807,7 +825,7 @@ def render(name, body=None):
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
-                ind_cards=''.join(ind_card(x, root) for x in IND['items']), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=''.join('<a class="tool-card" href="%s"><span class="tool-n">%02d</span><h3>%s</h3><p>%s</p><span class="more">바로 가기</span></a>' % (link(n, root), i + 1, esc(t), esc(d)) for i, (n, t, d) in enumerate(x for x in TOOLS if x[0] in P)), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
