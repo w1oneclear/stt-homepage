@@ -387,8 +387,8 @@ def header(name, root):
 
 def footer(name, root):
     fbar = '' if name == 'contact' else (
-        '<div class="fbar" id="fbar"><a href="tel:%s">전화</a><a href="%s" target="_blank" rel="noopener">카카오톡</a>'
-        '<a href="%s" class="fbar-main">무료 상담신청</a></div>') % (esc(C['tel']), esc(C['kakao']), link('contact', root))
+        '<div class="fbar" id="fbar"><a href="%s" target="_blank" rel="noopener">카카오톡 문의</a>'
+        '<a href="%s" class="fbar-main">무료 상담신청</a></div>') % (esc(C['kakao']), link('contact', root))
     return ('<footer class="ft"><div class="wrap ft-in"><div>'
             '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
             '<p class="ft-info">%s(%s) | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
