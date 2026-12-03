@@ -14,6 +14,8 @@
  *   KAKAO_REST_KEY       카카오 REST API 키 (카톡 알림을 쓸 때만)
  *   KAKAO_CLIENT_SECRET  카카오 클라이언트 시크릿 (콘솔에서 사용 중일 때만)
  *   REPLY_TO             신청자 확인 메일의 회신 주소 (회사 메일 개설 후)
+ *   SEND_FROM            신청자 확인 메일의 보내는 주소 (예: contact@stnt.co.kr).
+ *                        Gmail 설정 → 계정 → "다른 주소에서 메일 보내기"에 먼저 등록되어 있어야 합니다.
  * 카카오 연결: 편집기에서 kakaoLoginLink() 실행 → 로그에 나온 주소를 열어 카카오 로그인·동의
  *   → "카카오톡 알림 연결 완료" 화면과 테스트 메시지가 오면 끝
  */
@@ -196,6 +198,7 @@ function setup() {
   const sh = getSheet_();
   console.log('상담신청 시트: ' + sh.getParent().getUrl());
   MailApp.getRemainingDailyQuota(); // 메일 권한 요청용
+  console.log('Gmail 보내는 주소: ' + GmailApp.getAliases().join(', ')); // 회사 주소 발신 권한 요청용
   UrlFetchApp.getRequest('https://kapi.kakao.com'); // 외부 요청 권한 요청용
   // 카카오 연결이 끊기지 않도록 매주 한 번 토큰을 갱신하는 트리거
   if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'kakaoKeepAlive')) {
@@ -242,8 +245,24 @@ function replyApplicant_(ticket, f) {
       '<p style="color:#666">급한 문의는 ' + C.tel + ' (' + C.hours + ')로 연락 주세요.</p>' +
       '<p>ST&amp;T 주식회사 | Sustainable Trade &amp; Trace</p></div>'
   };
-  // 회신 주소: 스크립트 속성 REPLY_TO (예: contact@stnt.co.kr 개설 후). 비어 있으면 이 스크립트 계정 주소로 회신됩니다.
-  if (prop_('REPLY_TO')) opt.replyTo = prop_('REPLY_TO');
+  // 회신 주소: 스크립트 속성 REPLY_TO, 없으면 SEND_FROM. 둘 다 없으면 이 스크립트 계정 주소로 회신됩니다.
+  const replyTo = prop_('REPLY_TO') || prop_('SEND_FROM');
+  if (replyTo) opt.replyTo = replyTo;
+  sendAsCompany_(opt);
+}
+
+/** SEND_FROM 이 Gmail "다른 주소에서 메일 보내기"로 등록돼 있으면 그 주소로, 아니면 기본 계정으로 보냅니다. */
+function sendAsCompany_(opt) {
+  const from = prop_('SEND_FROM');
+  if (from) {
+    try {
+      if (GmailApp.getAliases().indexOf(from) >= 0) {
+        GmailApp.sendEmail(opt.to, opt.subject, '', { htmlBody: opt.htmlBody, name: opt.name, replyTo: opt.replyTo, from: from });
+        return;
+      }
+      console.error('SEND_FROM 이 Gmail 보내는 주소로 등록되지 않았습니다: ' + from);
+    } catch (err) { console.error('gmail send', err); }
+  }
   MailApp.sendEmail(opt);
 }
 
