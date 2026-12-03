@@ -273,7 +273,7 @@
     btn.disabled = true; btn.textContent = '접수 중...';
     function done(res) {
       btn.disabled = false; btn.textContent = '무료 상담 신청하기';
-      if (!res || !res.ok) return err((res && res.message) || ('접수 중 문제가 발생했습니다. 전화(' + (CFG.tel || '') + ')로 연락 주세요.'));
+      if (!res || !res.ok) return err((res && res.message) || ('접수 중 문제가 발생했습니다. 잠시 후 다시 시도하시거나 카카오톡 채널로 문의해 주세요.'));
       form.hidden = true; $('#doneBox').hidden = false; $('#ticketNo').textContent = res.ticket;
       window.scrollTo(0, 0);
       if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead');
