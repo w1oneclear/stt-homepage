@@ -295,8 +295,9 @@
           ['유효기간', c.id === 'aeo' ? '5년, 매년 정기 자체평가' : '만료 6개월 전까지 신청, 1년~1년 6개월 전 준비 시작 권장']] });
       });
       sel.filter(function (c) { return c.group === '해외인증'; }).forEach(function (c) {
-        tracks.push({ n: c.name, segs: [{ t: '시험·인증', a: c.test[0], b: c.test[1] }] });
-        cards.push({ c: c, rows: [['시험·인증 기간', '약 ' + rng(c.test[0], c.test[1], '개월')], ['좌우 요인', '모델 수, 적용 규격, 재시험 여부'], ['줄이는 방법', '설계 단계에서 인증 부품·적용 규격 사전 검토']] });
+        var seg = c.seg || '시험·인증';
+        tracks.push({ n: c.name, segs: [{ t: seg, a: c.test[0], b: c.test[1] }] });
+        cards.push({ c: c, rows: [[seg + ' 기간', '약 ' + rng(c.test[0], c.test[1], '개월')]].concat(c.rows || [['좌우 요인', '모델 수, 적용 규격, 재시험 여부'], ['줄이는 방법', '설계 단계에서 인증 부품·적용 규격 사전 검토']]) });
       });
       var tot = tracks.map(function (t) { return t.segs.reduce(function (s, g) { return [s[0] + g.a, s[1] + g.b]; }, [0, 0]); });
       var ta = Math.max.apply(null, tot.map(function (x) { return x[0]; })), tb = Math.max.apply(null, tot.map(function (x) { return x[1]; }));

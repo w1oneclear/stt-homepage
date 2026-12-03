@@ -30,6 +30,26 @@ TRIGGER:-P7D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:24f20ca9af12d127@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20260501
+DTEND;VALUE=DATE:20260502
+SUMMARY:EU 화장품 규정(CPNP 등록): CMR 성분 추가 금지·제한
+ (Omnibus VIII) 적용
+DESCRIPTION:EU 시장에 출시하는 모든 화장품. EU 안에 있는 
+ 책임자(Responsible Person)가 의무를 집니다.\n자세히: https://
+ stnt.co.kr/diagnosis/#rc-eu-cpnp\n원문: https://single-market-economy.ec
+ .europa.eu/sectors/cosmetics/cosmetic-product-notification-portal_en\n— 
+ ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-eu-cpnp
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:EU 화장품 규정(CPNP 등록)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2904a3086c0ba7ae@stnt.co.kr
 DTSTAMP:20261203T000000Z
 DTSTART;VALUE=DATE:20261204
@@ -112,6 +132,28 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:2026년 2차 EU CBAM 대응 기업지원 컨설팅
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:26c1d6077e07f1f6@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:미국 FDA 식품시설 등록: 식품시설 등록 갱신 마감(
+ 미갱신 시 만료)
+DESCRIPTION:미국에서 소비될 식품(건강기능식품 포함)을 
+ 제조·가공·포장·보관하는 국내외 시설과 미국으로 식
+ 품을 보내는 수출기업.\n자세히: https://stnt.co.kr/diagnosis/#r
+ c-us-fda-food\n원문: https://www.fda.gov/food/online-registration-food-f
+ acilities/food-facility-registration-user-guide-biennial-registration-rene
+ wal\n— ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contac
+ t/
+URL:https://stnt.co.kr/diagnosis/#rc-us-fda-food
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 FDA 식품시설 등록
 TRIGGER:-P7D
 END:VALARM
 END:VEVENT
@@ -352,6 +394,28 @@ TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:미국 232조 품목별 관세(참고)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:3074b64f3bdbcd0e@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20280720
+DTEND;VALUE=DATE:20280721
+SUMMARY:미국 FDA 식품시설 등록: FSMA 204 식품 추적 기록 적
+ 용
+DESCRIPTION:미국에서 소비될 식품(건강기능식품 포함)을 
+ 제조·가공·포장·보관하는 국내외 시설과 미국으로 식
+ 품을 보내는 수출기업.\n자세히: https://stnt.co.kr/diagnosis/#r
+ c-us-fda-food\n원문: https://www.fda.gov/food/online-registration-food-f
+ acilities/food-facility-registration-user-guide-biennial-registration-rene
+ wal\n— ST&T 수출입 기업 인증·컨설팅 https://stnt.co.kr/contac
+ t/
+URL:https://stnt.co.kr/diagnosis/#rc-us-fda-food
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:미국 FDA 식품시설 등록
 TRIGGER:-P7D
 END:VALARM
 END:VEVENT
