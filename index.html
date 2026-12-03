@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="assets/style.css?v=0a0969d8">
+<link rel="stylesheet" href="assets/style.css?v=59d3db3a">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -240,15 +240,18 @@
       </div>
       <div class="hero-visual">
         <img class="hero-art" src="assets/img/hero.svg" width="640" height="400" alt="수출입 화물을 싣는 컨테이너선과 항만 크레인, 공급망 추적 경로 일러스트">
-        <div class="hero-card">
-        <p class="hc-t">수출입 기업 관리체계 로드맵 예시</p>
+        <div class="hero-card hero-roll" id="heroRoll" aria-roledescription="carousel" aria-label="최신 소식">
+        <div class="roll-track"><div class="roll-slide is-on" data-i="0"><p class="hc-t">이번 주 공고·지원사업 <small>2026.12.03 업데이트</small></p><ol class="roll-list"><li data-deadline="2026-12-04"><a href="#home-notices" data-go="home-notices"><span class="dday"></span><span>미국 태양광 232조 최저수입가격 12월 4일 시행</span></a></li><li data-deadline="2026-12-24"><a href="#home-notices" data-go="home-notices"><span class="dday"></span><span>[부산] 2026년 중소기업 ISO 인증 지원사업</span></a></li><li data-deadline="2026-12-30"><a href="#home-notices" data-go="home-notices"><span class="dday"></span><span>EU 산림전용방지법(EUDR), 12월 30일부터 중·대규모 기업에 적용</span></a></li></ol><a class="roll-more" href="#home-notices" data-go="home-notices">공고·지원사업 자세히 보기 ↓</a></div><div class="roll-slide" data-i="1"><p class="hc-t">실무 Q&amp;A 지식센터 <small>18개 질문</small></p><ol class="roll-list roll-q"><li><a href="#home-qna" data-go="home-qna"><em>AEO</em><span>AEO 공인, 우리 회사도 신청할 수 있나요?</span></a></li><li><a href="#home-qna" data-go="home-qna"><em>ISO 인증</em><span>우리 회사에 필요한 ISO 인증은 무엇인가요?</span></a></li><li><a href="#home-qna" data-go="home-qna"><em>ESG</em><span>고객사에서 협력사 ESG 평가 요청이 왔습니다. 무엇부터 해야 하나요?</span></a></li></ol><a class="roll-more" href="#home-qna" data-go="home-qna">지식센터 자세히 보기 ↓</a></div>
+        <div class="roll-slide" data-i="2"><p class="hc-t">수출입 기업 관리체계 로드맵 예시</p>
         <ol class="hc-steps">
           <li><b>STEP 1</b><span>수출입 관리 현황 진단</span></li>
           <li><b>STEP 2</b><span>ISO · 내부통제 체계 정비</span></li>
           <li><b>STEP 3</b><span>AEO 공인 · 해외인증</span></li>
           <li><b>STEP 4</b><span>공급망 Trace · CBAM 대응</span></li>
         </ol>
-        <p class="hc-n">한 번 정비한 체계가 다음 과제로 이어집니다.</p>
+        <p class="hc-n">한 번 정비한 체계가 다음 과제로 이어집니다.</p></div>
+        </div>
+        <div class="roll-ctl"><button type="button" class="roll-dot is-on" data-to="0" aria-label="공고·지원사업"></button><button type="button" class="roll-dot" data-to="1" aria-label="지식센터"></button><button type="button" class="roll-dot" data-to="2" aria-label="관리체계 로드맵"></button></div>
         </div>
       </div>
     </div>
@@ -371,7 +374,7 @@
   
 
   <!-- 공고·지원사업 미리보기 (notices.json에서 자동 생성, 매주 갱신) -->
-  <div class="sec n-home">
+  <div class="sec n-home" id="home-notices">
     <div class="wrap">
       <div class="sec-head"><div><p class="kicker">Notices &amp; Support</p><h2>이번 주 공고·지원사업</h2><p class="sec-lead">미국·중국·EU 규제 공고와 인증·컨설팅 비용 지원사업을 매주 골라 정리합니다. 2026.12.03 업데이트</p></div><a href="notices/" class="link-more">전체 보기</a></div>
       <div class="n-home-in">
@@ -382,7 +385,7 @@
   </div>
 
   <!-- Q&A 지식센터 미리보기 (분야별 대표 글) -->
-  <div class="sec">
+  <div class="sec" id="home-qna">
     <div class="wrap">
       <div class="sec-head"><div><p class="kicker">Knowledge Center</p><h2>실무 Q&amp;A 지식센터</h2><p class="sec-lead">실무자가 자주 묻는 질문을 분야별로 정리했습니다. 찾는 답이 없으면 바로 질문하세요.</p></div><a href="qna/" class="link-more">전체 보기</a></div>
       <div class="q-grid"><a class="qcard" href="qna/aeo-eligibility/" data-cat="aeo" data-text="AEO 공인, 우리 회사도 신청할 수 있나요? AEO(수출입 안전관리 우수업체)는 관세청이 법규준수, 내부통제시스템, 재무건전성, 안전관리 4개 기준을 심사해 공인하는 제도입니다. 현행 고시는 법규준수도 80점 이상, 내부통제시스템 평가 80점 이상, 재무건전성 기준 충족, 안전관리 권고 기준 70점 이상을 모두 갖추도록 요구합니다."><span class="qcard-cat">AEO</span><h3>AEO 공인, 우리 회사도 신청할 수 있나요?</h3><p>AEO(수출입 안전관리 우수업체)는 관세청이 법규준수, 내부통제시스템, 재무건전성, 안전관리 4개 기준을 심사해 공인하는 제도입니다. 현행 고시는 법규준수도 80점 이상, 내부통제시스템 평가 80점 이상, 재무건전성 기준 충족, 안전관리 권고 기준 70점 이상을 모두 갖추도록 요구합니다.</p><span class="qcard-more">답변 보기</span></a><a class="qcard" href="qna/iso-which/" data-cat="iso" data-text="우리 회사에 필요한 ISO 인증은 무엇인가요? 고객사·입찰·규제 요구에서 출발해 고르는 것이 정답입니다. 품질은 ISO 9001, 환경은 14001, 안전보건은 45001, 정보보호는 27001, 개인정보는 27701, 부패방지는 37001, AI는 42001, 에너지는 50001이 기준입니다."><span class="qcard-cat">ISO 인증</span><h3>우리 회사에 필요한 ISO 인증은 무엇인가요?</h3><p>고객사·입찰·규제 요구에서 출발해 고르는 것이 정답입니다. 품질은 ISO 9001, 환경은 14001, 안전보건은 45001, 정보보호는 27001, 개인정보는 27701, 부패방지는 37001, AI는 42001, 에너지는 50001이 기준입니다.</p><span class="qcard-more">답변 보기</span></a><a class="qcard" href="qna/esg-supplier-survey/" data-cat="esg" data-text="고객사에서 협력사 ESG 평가 요청이 왔습니다. 무엇부터 해야 하나요? 질문지를 환경·사회·지배구조·공급망 영역으로 나누고, 증빙이 있는 항목과 없는 항목부터 구분하세요. 협력사 평가 점수는 대개 정책 문서, 실적 데이터, 인증서 세 가지로 결정됩니다."><span class="qcard-cat">ESG</span><h3>고객사에서 협력사 ESG 평가 요청이 왔습니다. 무엇부터 해야 하나요?</h3><p>질문지를 환경·사회·지배구조·공급망 영역으로 나누고, 증빙이 있는 항목과 없는 항목부터 구분하세요. 협력사 평가 점수는 대개 정책 문서, 실적 데이터, 인증서 세 가지로 결정됩니다.</p><span class="qcard-more">답변 보기</span></a><a class="qcard" href="qna/uflpa/" data-cat="trace" data-text="미국 UFLPA는 한국 수출기업과 무슨 관련이 있나요? UFLPA(위구르 강제노동 방지법)는 2022년 6월 21일부터 중국 신장 지역과 연관되었거나 UFLPA 기업 목록에 오른 기업이 관여한 상품을 강제노동 산물로 추정해 미국 수입을 막습니다. 한국에서 만든 제품도 원자재나 부품이 이 범위에 닿으면 미국 세관(CBP)에서 억류될 수 있습니다."><span class="qcard-cat">공급망 Trace</span><h3>미국 UFLPA는 한국 수출기업과 무슨 관련이 있나요?</h3><p>UFLPA(위구르 강제노동 방지법)는 2022년 6월 21일부터 중국 신장 지역과 연관되었거나 UFLPA 기업 목록에 오른 기업이 관여한 상품을 강제노동 산물로 추정해 미국 수입을 막습니다. 한국에서 만든 제품도 원자재나 부품이 이 범위에 닿으면 미국 세관(CBP)에서 억류될 수 있습니다.</p><span class="qcard-more">답변 보기</span></a><a class="qcard" href="qna/cbam-2026/" data-cat="cbam" data-text="EU CBAM, 2026년부터 무엇이 달라졌나요? 2026년 1월 1일부터 CBAM 확정기간이 시작됐습니다. 철강, 알루미늄, 시멘트, 비료를 연간 50톤 넘게 EU로 들여오는 수입자는 &#x27;승인 CBAM 신고인&#x27; 자격이 있어야 하며, 2026년 수입분은 2027년 9월 30일까지 연간 신고와 CBAM 인증서 제출을 마쳐야 합니다."><span class="qcard-cat">CBAM</span><h3>EU CBAM, 2026년부터 무엇이 달라졌나요?</h3><p>2026년 1월 1일부터 CBAM 확정기간이 시작됐습니다. 철강, 알루미늄, 시멘트, 비료를 연간 50톤 넘게 EU로 들여오는 수입자는 &#x27;승인 CBAM 신고인&#x27; 자격이 있어야 하며, 2026년 수입분은 2027년 9월 30일까지 연간 신고와 CBAM 인증서 제출을 마쳐야 합니다.</p><span class="qcard-more">답변 보기</span></a><a class="qcard" href="qna/ul-ce-fcc/" data-cat="global" data-text="미국·유럽 수출, UL·FCC·CE 중 무엇이 필요한가요? 유럽은 해당 제품군의 EU 법령이 적용되면 CE 마킹이 법적 의무입니다. 미국은 전자파를 내는 전자기기에 FCC 장비 인증(인증 또는 공급자 적합성 선언)이 법적 요건이고, UL은 연방법상 의무는 아니지만 대형 유통사·발주처·작업장 규정 때문에 사실상 필수인 경우가 많습니다."><span class="qcard-cat">해외인증</span><h3>미국·유럽 수출, UL·FCC·CE 중 무엇이 필요한가요?</h3><p>유럽은 해당 제품군의 EU 법령이 적용되면 CE 마킹이 법적 의무입니다. 미국은 전자파를 내는 전자기기에 FCC 장비 인증(인증 또는 공급자 적합성 선언)이 법적 요건이고, UL은 연방법상 의무는 아니지만 대형 유통사·발주처·작업장 규정 때문에 사실상 필수인 경우가 많습니다.</p><span class="qcard-more">답변 보기</span></a></div>
@@ -399,6 +402,6 @@
 </main>
 <footer class="ft"><div class="wrap ft-in"><div><img class="ft-logo" src="assets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy"><p class="ft-info">ST&amp;T 주식회사(에스티앤티 주식회사) | 사업자등록번호 809-81-03081<br>T. 02-542-5444 | E. contact@stnt.co.kr | 평일 09:00 - 18:00 (점심 12:00 - 13:00)</p></div><nav class="ft-links" aria-label="하단 메뉴"><a href="privacy/"><b>개인정보처리방침</b></a><a href="contact/">상담신청</a></nav></div><div class="wrap ft-copy">© 2026 ST&amp;T Co., Ltd. All rights reserved.</div></footer><div class="fbar" id="fbar"><a href="tel:02-542-5444">전화</a><a href="https://pf.kakao.com/_RkxceX/chat" target="_blank" rel="noopener">카카오톡</a><a href="contact/" class="fbar-main">무료 상담신청</a></div>
 <script>window.STT={"endpoint": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec", "tel": "02-542-5444", "page": "home"};</script>
-<script src="assets/app.js?v=0a0969d8" defer></script>
+<script src="assets/app.js?v=59d3db3a" defer></script>
 </body>
 </html>
