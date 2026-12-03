@@ -106,6 +106,33 @@
     var n = dday(c.dataset.deadline);
     if (n !== null && n >= 0 && (c.dataset.type === 'program' || n <= 90)) { var el = $('.dday', c); el.textContent = ddayTxt(n); if (n <= 14) el.classList.add('hot'); }
   });
+  /* 홈 히어로 롤링 카드: 6초마다 전환, 마우스·포커스 시 멈춤, 클릭하면 아래 섹션으로 부드럽게 이동 */
+  var roll = $('#heroRoll');
+  if (roll) {
+    var slides = $$('.roll-slide', roll), dots = $$('.roll-dot', roll), cur = 0, timer = null;
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var show = function (i) {
+      cur = (i + slides.length) % slides.length;
+      slides.forEach(function (sl, k) { sl.classList.toggle('is-on', k === cur); sl.setAttribute('aria-hidden', k === cur ? 'false' : 'true'); });
+      dots.forEach(function (d, k) { d.classList.toggle('is-on', k === cur); });
+    };
+    var play = function () { if (!reduce && !timer) timer = setInterval(function () { show(cur + 1); }, 6000); };
+    var stop = function () { clearInterval(timer); timer = null; };
+    dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.to); stop(); play(); }); });
+    roll.addEventListener('mouseenter', stop); roll.addEventListener('mouseleave', play);
+    roll.addEventListener('focusin', stop); roll.addEventListener('focusout', play);
+    $$('[data-go]', roll).forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var t = document.getElementById(a.dataset.go); if (!t) return;
+        e.preventDefault();
+        t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        history.replaceState(null, '', '#' + a.dataset.go);
+      });
+    });
+    $$('.roll-list li[data-deadline]', roll).forEach(function (li) { var n = dday(li.dataset.deadline); if (n < 0) li.parentNode.removeChild(li); else $('.dday', li).textContent = ddayTxt(n); });
+    show(0); play();
+  }
+
   var nList = $('#nList');
   if (nList) {
     $$('#nList .ncard').forEach(function (c) {

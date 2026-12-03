@@ -515,3 +515,21 @@ html.sb-dark input,html.sb-dark select,html.sb-dark textarea{background:#1C1C29;
 .nmini .nsum{font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .nmini .ncard-top{margin-bottom:12px;flex-wrap:wrap}
 @media (max-width:1024px){.n-home-in{grid-template-columns:1fr}}
+
+/* 홈 히어로 롤링 카드 */
+.hero-roll .roll-track{display:grid}
+.hero-roll .roll-slide{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .45s,transform .45s,visibility .45s}
+.hero-roll .roll-slide.is-on{opacity:1;visibility:visible;transform:none}
+.hero-roll .hc-t small{font-weight:500;color:rgba(255,255,255,.55);margin-left:6px;font-size:12px}
+.roll-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.roll-list a{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:9px 12px;color:#fff;font-size:13.5px;font-weight:600;line-height:1.4}
+.roll-list a:hover{background:rgba(255,255,255,.12)}
+.roll-list a>span:last-child{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.roll-list .dday{flex:0 0 52px;text-align:center;background:var(--y);color:var(--navy-t);border-radius:6px;font-size:12px;font-weight:800;padding:3px 0}
+.roll-q em{flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:700;color:var(--y);border:1px solid rgba(255,215,16,.5);border-radius:6px;padding:2px 7px}
+.roll-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--y)}
+.roll-ctl{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+.roll-dot{width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.3);padding:0;transition:width .2s}
+.roll-dot.is-on{width:22px;background:var(--y)}
+#home-notices,#home-qna{scroll-margin-top:var(--hd)}
+@media (prefers-reduced-motion:reduce){.hero-roll .roll-slide{transition:none}}

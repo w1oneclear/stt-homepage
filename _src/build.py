@@ -204,6 +204,21 @@ def nt_home_html(root):
     return ''.join(out)
 
 
+def hero_roll_html(root):
+    """홈 히어로 롤링 카드: 공고·지원사업 / 지식센터 요약 (클릭하면 아래 섹션으로 이동)"""
+    up = sorted([x for x in NITEMS if x.get('deadline') and x['deadline'] >= TODAY], key=lambda x: x['deadline'])[:3]
+    li_n = ''.join('<li data-deadline="%s"><a href="#home-notices" data-go="home-notices"><span class="dday"></span><span>%s</span></a></li>' % (
+        esc(x['deadline']), esc(x['title'])) for x in up)
+    li_q = ''.join('<li><a href="#home-qna" data-go="home-qna"><em>%s</em><span>%s</span></a></li>' % (
+        esc(QCAT[x['cat']]['name']), esc(x['q'])) for x in QNA_HOME[:3])
+    return (
+        '<div class="roll-slide is-on" data-i="0"><p class="hc-t">이번 주 공고·지원사업 <small>%s 업데이트</small></p><ol class="roll-list">%s</ol>'
+        '<a class="roll-more" href="#home-notices" data-go="home-notices">공고·지원사업 자세히 보기 ↓</a></div>'
+        '<div class="roll-slide" data-i="1"><p class="hc-t">실무 Q&amp;A 지식센터 <small>%d개 질문</small></p><ol class="roll-list roll-q">%s</ol>'
+        '<a class="roll-more" href="#home-qna" data-go="home-qna">지식센터 자세히 보기 ↓</a></div>') % (
+        nt_dot(NT['updated']), li_n, len(QITEMS), li_q)
+
+
 def nt_jsonld():
     return [{'@type': 'CollectionPage', '@id': SITE + 'notices/#page', 'url': SITE + 'notices/',
              'name': '수출입 기업 공고·지원사업', 'inLanguage': 'ko-KR', 'dateModified': NT['updated'],
@@ -426,7 +441,7 @@ def render(name, body=None):
                 insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
                 qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
-                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root), nt_home=nt_home_html(root),
+                nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root), nt_home=nt_home_html(root), hero_roll=hero_roll_html(root),
                 nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)

@@ -24,15 +24,18 @@
       </div>
       <div class="hero-visual">
         <img class="hero-art" src="{{root}}assets/img/hero.svg" width="640" height="400" alt="수출입 화물을 싣는 컨테이너선과 항만 크레인, 공급망 추적 경로 일러스트">
-        <div class="hero-card">
-        <p class="hc-t">수출입 기업 관리체계 로드맵 예시</p>
+        <div class="hero-card hero-roll" id="heroRoll" aria-roledescription="carousel" aria-label="최신 소식">
+        <div class="roll-track">{{hero_roll}}
+        <div class="roll-slide" data-i="2"><p class="hc-t">수출입 기업 관리체계 로드맵 예시</p>
         <ol class="hc-steps">
           <li><b>STEP 1</b><span>수출입 관리 현황 진단</span></li>
           <li><b>STEP 2</b><span>ISO · 내부통제 체계 정비</span></li>
           <li><b>STEP 3</b><span>AEO 공인 · 해외인증</span></li>
           <li><b>STEP 4</b><span>공급망 Trace · CBAM 대응</span></li>
         </ol>
-        <p class="hc-n">한 번 정비한 체계가 다음 과제로 이어집니다.</p>
+        <p class="hc-n">한 번 정비한 체계가 다음 과제로 이어집니다.</p></div>
+        </div>
+        <div class="roll-ctl"><button type="button" class="roll-dot is-on" data-to="0" aria-label="공고·지원사업"></button><button type="button" class="roll-dot" data-to="1" aria-label="지식센터"></button><button type="button" class="roll-dot" data-to="2" aria-label="관리체계 로드맵"></button></div>
         </div>
       </div>
     </div>
@@ -162,7 +165,7 @@
   <!--/if:insights-->
 
   <!-- 공고·지원사업 미리보기 (notices.json에서 자동 생성, 매주 갱신) -->
-  <div class="sec n-home">
+  <div class="sec n-home" id="home-notices">
     <div class="wrap">
       <div class="sec-head"><div><p class="kicker">Notices &amp; Support</p><h2>이번 주 공고·지원사업</h2><p class="sec-lead">미국·중국·EU 규제 공고와 인증·컨설팅 비용 지원사업을 매주 골라 정리합니다. {{nt_updated}} 업데이트</p></div><a href="{{root}}notices/" class="link-more">전체 보기</a></div>
       <div class="n-home-in">
@@ -173,7 +176,7 @@
   </div>
 
   <!-- Q&A 지식센터 미리보기 (분야별 대표 글) -->
-  <div class="sec">
+  <div class="sec" id="home-qna">
     <div class="wrap">
       <div class="sec-head"><div><p class="kicker">Knowledge Center</p><h2>실무 Q&amp;A 지식센터</h2><p class="sec-lead">실무자가 자주 묻는 질문을 분야별로 정리했습니다. 찾는 답이 없으면 바로 질문하세요.</p></div><a href="{{root}}qna/" class="link-more">전체 보기</a></div>
       <div class="q-grid">{{qna_home}}</div>
