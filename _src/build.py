@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -425,6 +425,28 @@ def cal_jsonld():
                  for i, e in enumerate(x for x in CAL if x['d'] >= TODAY)]}}]
 
 
+# ---- 무료 자료실 (/resources/) ----
+def _pdf_pages(f):
+    try:
+        return len(re.findall(rb'/Type\s*/Page[^s]', open(f, 'rb').read()))
+    except OSError:
+        return 0
+
+
+RES_PAGES = _pdf_pages(os.path.join(ROOT, 'assets', 'docs', 'stt-2027-export-regulation-checklist.pdf'))
+
+
+def res_jsonld():
+    url = SITE + 'resources/'
+    return [{'@type': 'CollectionPage', '@id': url + '#page', 'url': url, 'name': 'ST&T 무료 자료실', 'inLanguage': 'ko-KR',
+             'publisher': {'@id': SITE + '#org'}, 'mainEntity': {
+                 '@type': 'DigitalDocument', 'name': '2027 수출 규제 대응 체크리스트', 'encodingFormat': 'application/pdf',
+                 'inLanguage': 'ko-KR', 'numberOfPages': RES_PAGES, 'dateModified': RC['updated'], 'isAccessibleForFree': True,
+                 'image': SITE + 'assets/img/checklist-cover.png', 'author': {'@id': SITE + '#org'},
+                 'about': [r['name'] for r in RC['rules'] if r['kind'] == 'reg'],
+                 'description': 'EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제 등 수출 규제 일정과 규제별 점검 항목, 업종별 우선순위, 지원사업을 정리한 무료 PDF 체크리스트'}}]
+
+
 # ---- 업종별 랜딩 (_src/industries.json) ----
 IND = json.load(open(os.path.join(SRC, 'industries.json'), encoding='utf-8'))
 CALC_BY = dict((c['id'], c) for c in CALC['certs'])
@@ -693,6 +715,8 @@ def jsonld(name):
         graph += calc_jsonld()
     if name == 'calendar':
         graph += cal_jsonld()
+    if name == 'resources':
+        graph += res_jsonld()
     graph += ind_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
@@ -779,6 +803,7 @@ def render(name, body=None):
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
+                res_pages=str(RES_PAGES),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
@@ -810,7 +835,7 @@ def extras():
     sm.append('</urlset>')
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
     open(os.path.join(OUT, 'robots.txt'), 'w').write(
-        'User-agent: *\nAllow: /\nDisallow: /_src/\nDisallow: /_apps-script/\n\n'
+        'User-agent: *\nAllow: /\nDisallow: /_src/\nDisallow: /_apps-script/\nDisallow: /assets/docs/\n\n'
         '# AI 검색·답변 엔진 허용 (GEO)\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\n'
         'User-agent: ClaudeBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n'
         'User-agent: Yeti\nAllow: /\n\nSitemap: %ssitemap.xml\n' % SITE)
@@ -844,6 +869,7 @@ def extras():
     lines += ['- %s [%s] %s' % (e['d'], e['region'], e['title']) for e in CAL if e['d'] >= TODAY]
     lines += ['', '## 업종별 수출 규제·인증 가이드 (%sindustry/)' % SITE]
     lines += ['- [%s 수출 기업 가이드](%sindustry/%s/): %s 해당 규제: %s' % (x['name'], SITE, x['id'], x['lead'], ', '.join(r['name'] for r, _ in ind_rules(x))) for x in IND['items']]
+    lines += ['', '## 무료 자료실 (%sresources/)' % SITE, '- 2027 수출 규제 대응 체크리스트(PDF): 규제 일정, 규제별 점검 항목, 업종별 우선순위, 지원사업. 이메일을 남기면 무료로 받을 수 있습니다.']
     lines += ['', '## 자주 묻는 질문'] + ['- %s %s' % (q, a) for q, a in FAQ]
     lines += ['', '## 문의', '- 상담신청: %scontact/' % SITE]
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')

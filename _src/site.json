@@ -251,6 +251,15 @@
       "description": "자동차 부품, 배터리·소재, 전기·전자, 철강·금속, 기계·장비, 섬유·의류 수출 기업이 챙길 CBAM·EUDR·UFLPA·EU 배터리 규정·CE·FCC 등 규제와 일정, 바이어 요구사항, 필요한 인증과 지원사업을 업종별로 정리했습니다.",
       "priority": "0.8"
     },
+    "resources": {
+      "path": "resources/",
+      "nav": "",
+      "crumb": "무료 자료실",
+      "navOn": "diagnosis",
+      "title": "2027 수출 규제 대응 체크리스트 무료 PDF | CBAM·EUDR·UFLPA 점검 항목 | ST&T 자료실",
+      "description": "EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제의 일정과 규제별 점검 항목, 업종별 우선순위, 지원사업을 정리한 2027 수출 규제 대응 체크리스트를 무료로 받아 보세요.",
+      "priority": "0.7"
+    },
     "faq": {
       "path": "faq/",
       "nav": "FAQ",

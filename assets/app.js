@@ -386,6 +386,28 @@
     });
   }
 
+  /* 무료 자료실 (/resources/): 이메일 받고 내려받기 링크 표시 */
+  var rf = $('#resForm');
+  if (rf) rf.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var msg = $('#resMsg'), em = $('#resEmail').value.trim();
+    if (em.indexOf('@') < 1 || em.indexOf('.') < 0) { msg.textContent = '이메일 주소를 확인해 주세요.'; return; }
+    if (!$('#resAgree').checked) { msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
+    var btn = $('#resBtn'); btn.disabled = true; msg.textContent = '처리 중입니다…';
+    var body = { action: 'resource', doc: 'checklist-2027', email: em, company: $('#resCompany').value.trim(), agree: true,
+      marketing: $('#resMkt').checked, website: $('#resHp').value, source: location.pathname };
+    var fin = function (r) {
+      btn.disabled = false;
+      if (r && r.ok) {
+        msg.textContent = '아래 버튼으로 내려받으세요. 같은 링크를 메일로도 보내 드렸습니다.';
+        $('#resDown').hidden = false; btn.hidden = true;
+      } else msg.textContent = (r && r.message) || '잠시 후 다시 시도해 주세요.';
+    };
+    if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
+    fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(fin, function () { fin(null); });
+  });
+
   /* ---------------- 상담 폼 ---------------- */
   var form = $('#inqForm');
   if (!form) return;
