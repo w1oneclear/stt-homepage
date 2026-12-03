@@ -6,6 +6,16 @@
  *
  * 최초 1회: 편집기에서 setup() 실행 → 권한 승인 → 시트 자동 생성
  * 배포: 배포 → 새 배포 → 웹 앱 (실행: 나 / 액세스: 모든 사용자) → URL을 _src/site.json 의 apps_script_url 에 입력
+ *
+ * 알림 메일 주소·카카오 키는 공개 저장소에 올리지 않도록 "스크립트 속성"에 넣습니다.
+ *   프로젝트 설정(톱니바퀴) → 스크립트 속성
+ *   NOTIFY_EMAIL         알림 받을 메일 (쉼표로 여러 개)
+ *   WEBAPP_URL           배포한 웹 앱 URL (…/exec)
+ *   KAKAO_REST_KEY       카카오 REST API 키 (카톡 알림을 쓸 때만)
+ *   KAKAO_CLIENT_SECRET  카카오 클라이언트 시크릿 (콘솔에서 사용 중일 때만)
+ *   REPLY_TO             신청자 확인 메일의 회신 주소 (회사 메일 개설 후)
+ * 카카오 연결: 편집기에서 kakaoLoginLink() 실행 → 로그에 나온 주소를 열어 카카오 로그인·동의
+ *   → "카카오톡 알림 연결 완료" 화면과 테스트 메시지가 오면 끝
  */
 
 /* ===================== 설정 (여기만 바꾸면 사이트 전체에 반영) ===================== */
@@ -14,8 +24,8 @@ const CONFIG = {
   SPREADSHEET_ID: '',
   SHEET_NAME: '상담신청',
 
-  // 신규 상담 알림을 받을 주소 (쉼표로 여러 개 가능)
-  NOTIFY_EMAIL: 'contact@stnt.co.kr',
+  // 신규 상담 알림을 받을 주소. 스크립트 속성 NOTIFY_EMAIL 이 있으면 그 값을 씁니다.
+  NOTIFY_EMAIL: '',
   // 신청자에게 접수 확인 메일 발송 여부
   SEND_AUTO_REPLY: true,
 
@@ -42,7 +52,9 @@ const STATUS_OPTIONS = ['신규', '연락완료', '상담중', '계약', '보류
 
 /* ===================== 웹앱 진입점 ===================== */
 /** 상태 확인용. 홈페이지 화면은 GitHub Pages가 제공하고, 이 스크립트는 상담 접수만 담당합니다. */
-function doGet() {
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.code || p.error) return kakaoCallback_(p);
   return ContentService.createTextOutput(JSON.stringify({ ok: true, service: 'ST&T inquiry API' }))
     .setMimeType(ContentService.MimeType.JSON);
 }
@@ -107,6 +119,7 @@ function submitInquiry(form) {
 
   // 4) 메일 발송 (실패해도 접수는 유지)
   try { notifyAdmin_(ticket, row); } catch (err) { console.error('admin mail', err); }
+  try { kakaoNotify_(ticket, row); } catch (err) { console.error('kakao', err); }
   if (CONFIG.SEND_AUTO_REPLY) {
     try { replyApplicant_(ticket, form); } catch (err) { console.error('reply mail', err); }
   }
@@ -183,7 +196,16 @@ function setup() {
   const sh = getSheet_();
   console.log('상담신청 시트: ' + sh.getParent().getUrl());
   MailApp.getRemainingDailyQuota(); // 메일 권한 요청용
+  UrlFetchApp.getRequest('https://kapi.kakao.com'); // 외부 요청 권한 요청용
+  // 카카오 연결이 끊기지 않도록 매주 한 번 토큰을 갱신하는 트리거
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'kakaoKeepAlive')) {
+    ScriptApp.newTrigger('kakaoKeepAlive').timeBased().everyWeeks(1).create();
+  }
+  console.log('알림 메일: ' + (notifyEmail_() || '(스크립트 속성 NOTIFY_EMAIL 을 넣어 주세요)'));
 }
+
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function notifyEmail_() { return prop_('NOTIFY_EMAIL') || CONFIG.NOTIFY_EMAIL; }
 
 /* ===================== 메일 ===================== */
 function notifyAdmin_(ticket, row) {
@@ -191,8 +213,10 @@ function notifyAdmin_(ticket, row) {
     '<tr><th style="text-align:left;padding:6px 12px;background:#f4f5f8;border:1px solid #e3e5ec;white-space:nowrap">' + esc_(h) +
     '</th><td style="padding:6px 12px;border:1px solid #e3e5ec">' + esc_(row[i]).replace(/\n/g, '<br>') + '</td></tr>' : '').join('');
   const sheetUrl = getSheet_().getParent().getUrl();
+  const to = notifyEmail_();
+  if (!to) return;
   MailApp.sendEmail({
-    to: CONFIG.NOTIFY_EMAIL,
+    to: to,
     subject: '[ST&T 상담신청] ' + row[4] + ' / ' + row[9] + ' (' + ticket + ')',
     replyTo: row[8],
     htmlBody:
@@ -205,10 +229,9 @@ function notifyAdmin_(ticket, row) {
 
 function replyApplicant_(ticket, f) {
   const C = CONFIG.COMPANY;
-  MailApp.sendEmail({
+  const opt = {
     to: f.email,
     name: 'ST&T',
-    replyTo: C.email,
     subject: '[ST&T] 상담신청이 접수되었습니다 (' + ticket + ')',
     htmlBody:
       '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#141421">' +
@@ -218,10 +241,93 @@ function replyApplicant_(ticket, f) {
       '<p>관심서비스: ' + esc_(list_(f.services)) + '</p>' +
       '<p style="color:#666">급한 문의는 ' + C.tel + ' (' + C.hours + ')로 연락 주세요.</p>' +
       '<p>ST&amp;T 주식회사 | Sustainable Trade &amp; Trace</p></div>'
-  });
+  };
+  // 회신 주소: 스크립트 속성 REPLY_TO (예: contact@stnt.co.kr 개설 후). 비어 있으면 이 스크립트 계정 주소로 회신됩니다.
+  if (prop_('REPLY_TO')) opt.replyTo = prop_('REPLY_TO');
+  MailApp.sendEmail(opt);
 }
 
 function esc_(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ===================== 카카오톡 알림 (나에게 보내기, 무료) ===================== */
+const KAKAO_AUTH = 'https://kauth.kakao.com/oauth';
+
+/** 편집기에서 실행: 카카오 로그인 주소를 로그에 출력합니다. 이 주소를 열어 로그인·동의하면 연결됩니다. */
+function kakaoLoginLink() {
+  const key = prop_('KAKAO_REST_KEY'), url = prop_('WEBAPP_URL');
+  if (!key || !url) throw new Error('스크립트 속성에 KAKAO_REST_KEY 와 WEBAPP_URL 을 먼저 넣어 주세요.');
+  const state = Utilities.getUuid();
+  PropertiesService.getScriptProperties().setProperty('KAKAO_STATE', state);
+  const link = KAKAO_AUTH + '/authorize?response_type=code&scope=talk_message' +
+    '&client_id=' + encodeURIComponent(key) + '&redirect_uri=' + encodeURIComponent(url) + '&state=' + state;
+  console.log('아래 주소를 브라우저에서 여세요:\n' + link);
+  return link;
+}
+
+/** 카카오 로그인 후 돌아오는 요청 처리 (state 값이 맞을 때만 토큰 저장) */
+function kakaoCallback_(p) {
+  const props = PropertiesService.getScriptProperties();
+  const ok = (msg) => HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + esc_(msg) + '</p>');
+  const state = props.getProperty('KAKAO_STATE');
+  if (!state || p.state !== state) return ok('연결 요청이 유효하지 않습니다. 편집기에서 kakaoLoginLink()를 다시 실행해 주세요.');
+  props.deleteProperty('KAKAO_STATE');
+  if (p.error) return ok('카카오 동의가 취소되었습니다: ' + p.error);
+  const t = kakaoToken_({ grant_type: 'authorization_code', code: p.code, redirect_uri: prop_('WEBAPP_URL') });
+  if (!t.refresh_token) return ok('토큰을 받지 못했습니다: ' + JSON.stringify(t).slice(0, 300));
+  props.setProperty('KAKAO_REFRESH_TOKEN', t.refresh_token);
+  kakaoSend_(t.access_token, '[ST&T] 카카오톡 알림이 연결되었습니다. 이제 홈페이지 상담신청이 들어오면 이 채팅방으로 알려드립니다.');
+  return ok('카카오톡 알림 연결 완료. 카카오톡 "나와의 채팅"에 테스트 메시지가 도착했는지 확인해 주세요.');
+}
+
+function kakaoToken_(params) {
+  params.client_id = prop_('KAKAO_REST_KEY');
+  const secret = prop_('KAKAO_CLIENT_SECRET');
+  if (secret) params.client_secret = secret;
+  const res = UrlFetchApp.fetch(KAKAO_AUTH + '/token', { method: 'post', payload: params, muteHttpExceptions: true });
+  return JSON.parse(res.getContentText() || '{}');
+}
+
+/** 저장된 refresh token으로 access token을 받고, 새 refresh token이 오면 교체합니다. */
+function kakaoAccessToken_() {
+  const rt = prop_('KAKAO_REFRESH_TOKEN');
+  if (!rt || !prop_('KAKAO_REST_KEY')) return '';
+  const t = kakaoToken_({ grant_type: 'refresh_token', refresh_token: rt });
+  if (t.refresh_token) PropertiesService.getScriptProperties().setProperty('KAKAO_REFRESH_TOKEN', t.refresh_token);
+  if (!t.access_token) console.error('kakao token', JSON.stringify(t));
+  return t.access_token || '';
+}
+
+function kakaoSend_(token, text) {
+  const tpl = {
+    object_type: 'text',
+    text: String(text).slice(0, 200),
+    link: { web_url: 'https://stnt.co.kr', mobile_web_url: 'https://stnt.co.kr' },
+    button_title: '홈페이지'
+  };
+  const res = UrlFetchApp.fetch('https://kapi.kakao.com/v2/api/talk/memo/default/send', {
+    method: 'post', headers: { Authorization: 'Bearer ' + token },
+    payload: { template_object: JSON.stringify(tpl) }, muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) console.error('kakao send', res.getResponseCode(), res.getContentText());
+}
+
+/** 새 상담신청 알림. row 순서는 HEADERS 와 같습니다. */
+function kakaoNotify_(ticket, row) {
+  const token = kakaoAccessToken_();
+  if (!token) return;
+  kakaoSend_(token, '[ST&T 상담신청] ' + ticket + '\n회사: ' + row[4] + '\n담당: ' + row[5] + ' ' + row[6] +
+    '\n연락처: ' + row[7] + '\n관심: ' + row[9] + '\n자세한 내용은 알림 메일·시트에서 확인하세요.');
+}
+
+/** 매주 실행(트리거): 상담이 없어도 카카오 연결이 만료되지 않도록 토큰을 갱신합니다. */
+function kakaoKeepAlive() { kakaoAccessToken_(); }
+
+/** 편집기에서 실행: 연결 상태를 확인하는 테스트 메시지를 보냅니다. */
+function kakaoTest() {
+  const token = kakaoAccessToken_();
+  if (!token) throw new Error('카카오 연결이 안 되어 있습니다. kakaoLoginLink()부터 실행해 주세요.');
+  kakaoSend_(token, '[ST&T] 카카오톡 알림 테스트 메시지입니다.');
 }
