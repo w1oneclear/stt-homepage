@@ -907,3 +907,12 @@ td .rep-lv{margin-left:0}.rep-lv.hi{background:#FDECE4;color:#B23A0B}.rep-lv.opp
 .pub-card .dots li{font-size:15px}
 @media (max-width:1180px){.pub-grid{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){.iso-hot,.alert-in,.pub-grid{grid-template-columns:1fr}.alert-in{gap:24px}}
+.lp-hero .hero-trust{margin-top:24px}
+.lp-period{margin:18px 0 6px;font-size:15px;color:var(--ink-2)}.lp-period b{display:inline-block;background:var(--navy);color:var(--y);border-radius:6px;padding:1px 8px;margin-right:8px;font-size:13px}
+.lp-qna{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lp-rel{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.lp-rel a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:15px}.lp-rel a::after{content:' →'}.lp-rel a:hover{border-color:var(--navy)}
+.scope .btn-ghost{margin-top:8px}
+.pub-card .link-more{display:inline-block;margin-top:14px;font-size:15px}
+@media (max-width:820px){.lp-qna{grid-template-columns:1fr}}
+.lp-hero h1 em{font-style:normal;color:var(--y)}

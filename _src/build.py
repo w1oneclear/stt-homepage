@@ -121,6 +121,58 @@ for x in QITEMS:
         'description': x['a'], 'priority': '0.6', 'og_type': 'article'}
 
 
+# ---- 서비스 전용 랜딩 페이지 (_src/landings.json) → /{id}/ ----
+LPD = json.load(open(os.path.join(SRC, 'landings.json'), encoding='utf-8'))
+LPS = LPD['items']
+for x in LPS:
+    P['lp_' + x['id']] = {'path': x['id'] + '/', 'nav': '', 'navOn': 'services', 'parent': 'services', 'crumb': x['nav'],
+                          'title': x['title'], 'description': x['description'], 'priority': '0.9'}
+
+
+def lp_href(root, h):
+    return root + (h if ('/' in h or '#' in h) else h + '/')
+
+
+def lp_page(x):
+    root = '../'
+    q = lambda t: t.replace(' ', '%20')
+    cta = '%scontact/?interest=%s&amp;ref=lp-%s' % (root, q(x['interest']), x['id'])
+    pains = ''.join('<li>%s</li>' % esc(t) for t in x['pains'])
+    why = ''.join('<div class="why"><span class="why-n">%02d</span><h3>%s</h3><p>%s</p></div>' % (i + 1, esc(t), esc(d)) for i, (t, d) in enumerate(x['why']))
+    steps = ''.join('<li><b>%d</b><div><h3>%s</h3><p>%s</p></div></li>' % (i + 1, esc(t), esc(d)) for i, (t, d) in enumerate(x['steps']))
+    dels = ''.join('<li>%s</li>' % esc(t) for t in x['deliverables'])
+    qn = ''.join('<a class="q-rc" href="%sqna/%s/"><b>%s</b><span>%s</span></a>' % (root, i, esc(QBYID[i]['q']), esc(QBYID[i]['a'][:70] + '…')) for i in x['qna'] if i in QBYID)
+    rel = ''.join('<a href="%s">%s</a>' % (lp_href(root, h), esc(t)) for h, t in x['related'])
+    return (
+        '<div class="sub-hero lp-hero"><div class="wrap"><nav class="crumbs" aria-label="현재 위치"><a href="%sservices/">서비스</a><span>›</span><span>%s</span></nav>'
+        '<p class="eyebrow">%s</p><h1>%s</h1><p class="lead">%s</p>'
+        '<div class="cta-row"><a class="btn btn-y btn-lg" href="%s">무료 진단·견적 신청</a><a class="btn btn-line btn-lg" href="%s" target="_blank" rel="noopener">카카오톡 문의</a></div>'
+        '<ul class="hero-trust"><li>진단·견적 무료</li><li><a href="%sguarantee/">견적 비교·성과 보장</a></li><li>심사·규제 기한 사전알림</li><li>영업일 1일 이내 회신</li></ul></div></div>'
+        '<div class="sec sec-gray"><div class="wrap two"><div><p class="kicker">Check</p><h2>이런 상황이라면 지금 시작할 때입니다</h2><ul class="checks">%s</ul></div>'
+        '<div class="cta-card"><h3>우리 회사 상황을<br>먼저 진단해 드립니다</h3><p>현재 문서·데이터 수준과 거래처 요구를 확인해 필요한 범위, 기간, 예상 비용과 받을 수 있는 지원사업을 알려 드립니다.</p><a class="btn btn-y" href="%s">무료 진단 신청</a></div></div></div>'
+        '<div class="sec"><div class="wrap"><p class="kicker">Why Now</p><h2>왜 지금인가</h2><div class="grid3">%s</div><p class="note">%s 기준 공개 자료를 바탕으로 정리했습니다. 제도와 일정은 바뀔 수 있습니다.</p></div></div>'
+        '<div class="sec sec-gray"><div class="wrap two"><div><p class="kicker">Process</p><h2>ST&amp;T는 이렇게 진행합니다</h2><ol class="gt-steps">%s</ol></div>'
+        '<div class="gt-box"><h3>주요 산출물</h3><ul class="gt-list">%s</ul><p class="lp-period"><b>기간</b> %s</p>'
+        '<p class="note">문서 초안과 진행 현황은 ST&amp;T 인증 관리 프로그램으로 관리합니다.</p><a class="btn btn-navy btn-block" href="%s">견적 받기</a></div></div></div>'
+        '<div class="sec"><div class="wrap"><p class="kicker">Knowledge</p><h2>더 알아보기</h2><div class="lp-qna">%s</div><nav class="lp-rel" aria-label="관련 서비스">%s</nav></div></div>'
+        '<div class="sec sec-gray"><div class="wrap narrow"><p class="kicker">FAQ</p><h2>%s 자주 묻는 질문</h2><div class="faq">%s</div></div></div>'
+        '<div class="band"><div class="wrap band-in"><p>%s, 범위와 비용부터 무료로 확인하세요.</p><a href="%s" class="btn btn-y">상담 신청하기</a></div></div>'
+    ) % (root, esc(x['nav']), esc(x['eyebrow']), x['h1'], esc(x['lead']), cta, esc(C['kakao']), root, pains, cta,
+         why, esc(x['updated']), steps, dels, esc(x['period']), cta, qn, rel, esc(x['nav']), faq_html([tuple(f) for f in x['faq']]),
+         esc(x['nav']), cta)
+
+
+def lp_jsonld(name):
+    if not name.startswith('lp_'):
+        return []
+    x = next(y for y in LPS if 'lp_' + y['id'] == name)
+    url = SITE + x['id'] + '/'
+    return [{'@type': 'Service', '@id': url + '#service', 'name': x['service'], 'url': url, 'serviceType': x['service'],
+             'description': x['description'], 'keywords': ', '.join(x['keywords']), 'provider': {'@id': SITE + '#org'},
+             'areaServed': {'@type': 'Country', 'name': '대한민국'}},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in x['faq']]}]
+
+
 # ---- 공고·지원사업 (_src/notices.json) ----
 NT = json.load(open(os.path.join(SRC, 'notices.json'), encoding='utf-8'))
 NCAT = dict((c['id'], c) for c in NT['cats'])
@@ -782,6 +834,7 @@ def jsonld(name):
     if name == 'public':
         graph += pub_jsonld()
     graph += ind_jsonld(name)
+    graph += lp_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -951,6 +1004,8 @@ def extras():
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
     for x in IND['items']:
         sm.append('  <url><loc>%sindustry/%s/</loc><lastmod>%s</lastmod><priority>0.7</priority></url>' % (SITE, x['id'], IND['updated']))
+    for x in LPS:
+        sm.append('  <url><loc>%s%s/</loc><lastmod>%s</lastmod><priority>0.9</priority></url>' % (SITE, x['id'], x['updated']))
     for x in QITEMS:
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>' % (SITE, P['qna_' + x['id']]['path'], x.get('updated', today)))
     sm.append('</urlset>')
@@ -969,6 +1024,11 @@ def extras():
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
     lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 서비스 전용 페이지']
+    for x in LPS:
+        lines += ['', '### [%s](%s%s/)' % (x['nav'], SITE, x['id']), x['description'], '왜 지금: ' + ' '.join('%s: %s' % (t, d) for t, d in x['why']),
+                  '진행: ' + ' → '.join(t for t, _ in x['steps']) + '. 기간: ' + x['period']]
+        lines += ['- Q. %s A. %s' % (q, a) for q, a in x['faq']]
     lines += ['', '## 공공기관 ESG·부패방지 컨설팅 (%spublic/)' % SITE, P['public']['description']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in PFAQ]
     lines += ['', '## 견적 비교 보장·인증 성과 보장 (%sguarantee/)' % SITE,
@@ -1049,5 +1109,7 @@ if __name__ == '__main__':
         print('built', render('qna_' + x['id'], qna_article(x)))
     for x in IND['items']:
         print('built', render('ind_' + x['id'], ind_page(x)))
+    for x in LPS:
+        print('built', render('lp_' + x['id'], lp_page(x)))
     extras()
     print('built sitemap.xml robots.txt llms.txt 404.html')
