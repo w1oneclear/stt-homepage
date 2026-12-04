@@ -470,7 +470,9 @@
     ]
   ],
   "insights_help": "insights 에 글을 추가하면 인사이트 메뉴가 자동으로 나타납니다. 예: {\"type\": \"blog\", \"date\": \"2027-01-05\", \"title\": \"제목\", \"summary\": \"요약 1~2문장\", \"url\": \"https://blog.naver.com/...\"} (type은 blog 또는 youtube)",
-  "insights": [],
+  "insights": [
+    {"type": "blog", "date": "2026-12-04", "title": "EU CBAM, 2027년 2월부터 비용이 됩니다 — 수출기업이 지금 준비할 5가지", "summary": "CBAM 인증서 판매(2027.2.1)와 첫 연간 신고(2027.9.30)를 앞두고 대상 품목 확인부터 내재배출량 산정, 검증 대비까지 정리했습니다.", "url": "https://blog.naver.com/cyonjun1/224503811801"}
+  ],
   "guarantee_faq": [
     [
       "견적 비교 보장은 어떻게 신청하나요?",
