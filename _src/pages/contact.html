@@ -26,6 +26,16 @@
             <label>관심서비스 <i>*</i> <small>복수 선택</small></label>
             <div class="pills" id="svcPills">{{svc_pills}}</div>
           </div>
+          <div class="quote-box" id="quoteBox" hidden>
+            <h3>비교할 견적 정보</h3>
+            <p>같은 범위의 서면 견적(발행 30일 이내)이면 그 금액으로 맞춰 드립니다. 견적서 파일은 접수 확인 메일에 회신으로 첨부해 주세요. <a href="{{root}}guarantee/#quote-match" target="_blank" rel="noopener">적용 조건</a></p>
+            <div class="row2">
+              <div class="fld"><label for="f-qcert">대상 인증 <i>*</i></label><input id="f-qcert" maxlength="100" placeholder="예) AEO 신규 공인, ISO 9001·14001"></div>
+              <div class="fld"><label for="f-qamount">다른 업체 견적 금액 <i>*</i></label><input id="f-qamount" maxlength="60" placeholder="예) 1,200만원(부가세 별도)"></div>
+            </div>
+            <div class="fld"><label for="f-qdate">견적 발행일</label><input id="f-qdate" type="date"></div>
+            <div class="fld"><label for="f-qscope">견적 포함 범위</label><textarea id="f-qscope" rows="3" maxlength="1000" placeholder="예) 절차서·양식 작성, 현장 방문 4회, 서면·현장 심사 입회, 사후관리 1년"></textarea></div>
+          </div>
           <button type="button" class="btn btn-navy btn-block" id="toStep2">다음: 기업 정보 입력</button>
           <button type="submit" class="btn-text" id="quickSubmit">기업 정보 없이 바로 신청하기</button>
         </fieldset>

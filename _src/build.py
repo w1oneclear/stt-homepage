@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -777,6 +777,8 @@ def jsonld(name):
         graph += cal_jsonld()
     if name == 'resources':
         graph += res_jsonld()
+    if name == 'guarantee':
+        graph += guar_jsonld()
     graph += ind_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
@@ -791,6 +793,28 @@ TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으�
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
          ('resources', '무료 자료실(PDF)', '2027 수출 규제 대응 체크리스트')]
+
+
+# ---- 견적 비교·성과 보장 (/guarantee/) ----
+GFAQ = [tuple(x) for x in cfg.get('guarantee_faq', [])]
+
+
+def guar_support_html():
+    """전국 단위 지원사업(지역 한정 제외)을 calc.json 에서 가져와 카드로"""
+    out = []
+    for x in CALC['support']:
+        if x.get('region'):
+            continue
+        rate = ('지원 %d~%d%%' % tuple(x['rate']) if x['rate'][0] != x['rate'][1] else '지원 %d%%' % x['rate'][0]) if x.get('rate') else ', '.join(x['for'])
+        out.append('<div><em>%s</em><b>%s</b><p>%s</p></div>' % (esc(rate), esc(x['name']), esc(x['desc'])))
+    return ''.join(out)
+
+
+def guar_jsonld():
+    return [{'@type': 'WebPage', '@id': SITE + 'guarantee/#page', 'url': SITE + 'guarantee/', 'name': '견적 비교 보장·인증 성과 보장',
+             'inLanguage': 'ko-KR', 'about': {'@id': SITE + '#org'},
+             'description': P['guarantee']['description']},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in GFAQ]}]
 
 
 def tools_menu(name, root, on):
@@ -826,11 +850,11 @@ def footer(name, root):
     return ('<footer class="ft"><div class="wrap ft-in"><div>'
             '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
             '<p class="ft-info">%s(%s) | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
-            '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">상담신청</a></nav></div>'
+            '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">견적 비교·성과 보장</a><a href="%s">상담신청</a></nav></div>'
             '<nav class="wrap ft-tools" aria-label="무료 도구"><b>무료 도구</b>' + ''.join('<a href="%s">%s</a>' % (link(n, root), esc(t)) for n, t, _ in TOOLS if n in P) + '</nav>'
             '<div class="wrap ft-copy">© %d ST&amp;T Co., Ltd. All rights reserved.</div></footer>%s') % (
         root, esc(C['name']), esc(C.get('legalName', '')), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
-        esc(C['hours']), link('privacy', root), link('contact', root), datetime.date.today().year, fbar)
+        esc(C['hours']), link('privacy', root), link('guarantee', root), link('contact', root), datetime.date.today().year, fbar)
 
 
 def head(name, root):
@@ -885,6 +909,7 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
+                guar_faq=faq_html(GFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
@@ -895,7 +920,7 @@ def render(name, body=None):
     if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
         body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
         body = body.replace('href="../"', 'href="../index.html"')
-    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'page': name}, ensure_ascii=False)
+    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name}, ensure_ascii=False)
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
            '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, root, ASSET_VER))
@@ -932,6 +957,9 @@ def extras():
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
     lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 견적 비교 보장·인증 성과 보장 (%sguarantee/)' % SITE,
+              'ST&T는 AEO·ISO 인증 컨설팅 비용에 대해 다음을 약속합니다. 구체적인 범위와 기간은 계약서에 적습니다. "최저가"를 표방하지 않으며, 같은 범위끼리 비교합니다.']
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in GFAQ]
     lines += ['', '## 실무 Q&A 지식센터 (%sqna/)' % SITE]
     for c in QCATS:
         lines += ['', '### ' + c['name']]
