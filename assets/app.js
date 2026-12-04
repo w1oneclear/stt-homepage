@@ -169,6 +169,82 @@
     nApply();
   }
 
+  /* ---------------- 맞춤 리포트 부분 잠금 ----------------
+     도구 결과 화면은 누구나 공개. 더 자세한 리포트만 이메일·회사명(동의) 입력 후 열림.
+     한 번 입력하면 이 브라우저에서는 다른 도구 리포트도 바로 열림(회원가입·로그인 없음). */
+  var LEAD_KEY = 'stt_lead';
+  var leadGet = function () { try { return JSON.parse(localStorage.getItem(LEAD_KEY) || 'null'); } catch (e) { return null; } };
+  var leadSet = function (v) { try { localStorage.setItem(LEAD_KEY, JSON.stringify(v)); } catch (e) { /* 저장 불가 시 이번 화면에서만 열림 */ } };
+  var hesc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var today0 = function () { var t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+  var ymd = function (d) { return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2); };
+  var postJSON = function (body, fin) {
+    if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
+    fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); }).then(fin, function () { fin(null); });
+  };
+  var REPORT_CSS = '*{box-sizing:border-box}body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#141421;margin:0;padding:28px 32px;font-size:13px;line-height:1.6;word-break:keep-all}' +
+    'h2{font-size:22px;margin:4px 0 6px}h3{font-size:16px;margin:26px 0 10px;padding-bottom:6px;border-bottom:2px solid #141421;break-after:avoid}h4{font-size:14px;margin:0 0 4px}' +
+    'table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d9dbe3;padding:6px 8px;text-align:left;vertical-align:top}thead th{background:#141421;color:#fff}' +
+    'tr,li,.rep-reg,.rep-q{break-inside:avoid}.rep-k{font-size:12px;font-weight:800;color:#2F568E;margin:0}.rep-meta{color:#4A4B5C;font-size:12px;margin:0}' +
+    '.rep-acts,.rep-next a.btn{display:none}.rep-head{border-bottom:4px solid #FFD710;padding-bottom:12px}.rep-check{list-style:none;padding:0;margin:6px 0}.rep-check li::before{content:"\\2610  ";font-size:14px}' +
+    '.rep-reg,.rep-q{border:1px solid #d9dbe3;border-radius:8px;padding:10px 12px;margin-bottom:8px}.rep-lv{font-size:11px;font-weight:800;background:#E7EEF8;color:#2F568E;border-radius:4px;padding:1px 6px;margin-left:6px}.rep-lv.hi{background:#FDECE4;color:#B23A0B}' +
+    '.rep-q ul{margin:4px 0 0;padding-left:16px}.rep-q em{font-style:normal;font-weight:700;color:#2F568E}.rep-note,.rep-disc,.rep-src{font-size:11px;color:#7A7C8C}.rep-bar{display:none}.rep-next{background:#F5F6F9;border-radius:8px;padding:12px;margin-top:20px}a{color:#2F568E}' +
+    '@page{size:A4;margin:12mm}';
+  var printReport = function (el) {
+    var w = window.open('', '_blank');
+    if (!w) { window.print(); return; }
+    w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + hesc(document.title.split('|')[0]) + ' 리포트 | ST&amp;T</title><style>' + REPORT_CSS + '</style></head><body>' + el.innerHTML +
+      '<p class="rep-disc">ST&amp;T 주식회사 · stnt.co.kr · ' + hesc(CFG.tel || '') + '</p></body></html>');
+    w.document.close();
+    setTimeout(function () { w.focus(); w.print(); }, 400);
+  };
+  /* k: 'rc' | 'calc', kind: 'diagnosis' | 'calculator', ctx(): { summary, html(lead) } */
+  var makeGate = function (k, kind, ctx) {
+    var lock = $('#' + k + 'Lock'), rep = $('#' + k + 'Report');
+    if (!lock || !rep) return function () {};
+    var form = $('#' + k + 'LockForm'), done = $('#' + k + 'LDone'), msg = $('#' + k + 'LMsg');
+    var open = !!leadGet() || qs.get('rep') === '1';
+    var link = function () { var u = new URLSearchParams(location.search); u.set('rep', '1'); return location.origin + location.pathname + '?' + u.toString(); };
+    var send = function (lead, mkt, el, fin) {
+      postJSON({ action: 'report', kind: kind, email: lead.email, company: lead.company, agree: true, marketing: !!mkt,
+        website: el ? el.value : '', source: location.pathname, summary: ctx().summary.slice(0, 1000), link: link() }, fin);
+    };
+    var paint = function () {
+      form.hidden = open; done.hidden = !open; rep.hidden = !open;
+      var lead = leadGet();
+      $('#' + k + 'LMail').hidden = !lead;
+      if (open) {
+        rep.innerHTML = ctx().html(lead || {});
+        var pb = $('[data-print]', rep); if (pb) pb.addEventListener('click', function () { printReport(rep); });
+      }
+    };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var em = $('#' + k + 'LEmail').value.trim(), co = $('#' + k + 'LCompany').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = '이메일 주소를 확인해 주세요.'; return; }
+      if (!co) { msg.textContent = '회사명을 입력해 주세요.'; return; }
+      if (!$('#' + k + 'LAgree').checked) { msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
+      var btn = $('#' + k + 'LBtn'); btn.disabled = true; msg.textContent = '리포트를 준비하고 있습니다…';
+      var lead = { email: em, company: co };
+      send(lead, $('#' + k + 'LMkt').checked, $('#' + k + 'LHp'), function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) { msg.textContent = (r && r.message) || '잠시 후 다시 시도해 주세요.'; return; }
+        leadSet(lead); open = true; msg.textContent = '';
+        paint();
+        $('#' + k + 'LMsg2').textContent = '같은 리포트 링크를 ' + em + '로 보내 드렸습니다.';
+        rep.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { method: 'report_' + kind });
+      });
+    });
+    $('#' + k + 'LMail').addEventListener('click', function () {
+      var lead = leadGet(), m2 = $('#' + k + 'LMsg2'); if (!lead) return;
+      m2.textContent = '보내는 중입니다…';
+      send(lead, false, null, function (r) { m2.textContent = r && r.ok ? lead.email + '로 이 조건의 리포트 링크를 보내 드렸습니다.' : ((r && r.message) || '잠시 후 다시 시도해 주세요.'); });
+    });
+    return paint;
+  };
+
   /* 규제 영향 자가진단 (/diagnosis/): 지역·품목·체크 → 해당 규제 카드·일정. ?m=eu,us&p=steel&f=china 로 결과 공유 */
   var rcForm = $('#rcForm'), rcDataEl = $('#rcData');
   if (rcForm && rcDataEl) {
@@ -188,6 +264,54 @@
       return true;
     };
     var rcSummary = '';
+    /* 맞춤 규제 대응 리포트 (이메일·회사명 입력 후 공개) */
+    var rcLast = null;
+    var addMonths = function (d, n) { var x = new Date(d.getTime()); x.setMonth(x.getMonth() + n); return x; };
+    var qOf = function (d) { return d.getFullYear() + '년 ' + (Math.floor(d.getMonth() / 3) + 1) + '분기'; };
+    var rcReportHtml = function (lead) {
+      var L = rcLast, t0 = today0(), lvT = { hi: '직접 대상 가능성 높음', mid: '확인 필요', opp: '활용 기회' };
+      var items = L.hit.filter(function (h) { return h.lvl !== 'info'; });
+      var info = L.hit.filter(function (h) { return h.lvl === 'info'; });
+      var rows = items.map(function (h) {
+        var next = h.r.dates.map(function (d) { return { d: new Date(d.d + 'T00:00:00'), t: d.t }; }).filter(function (d) { return d.d >= t0; })[0];
+        var start = next ? addMonths(next.d, h.lvl === 'hi' ? -6 : -3) : t0;
+        if (start < t0) start = t0;
+        return { h: h, next: next, start: start, now: start.getTime() === t0.getTime() };
+      });
+      var q = {}, qk = [];
+      var put = function (d, html) { var k = qOf(d); if (!q[k]) { q[k] = []; qk.push({ k: k, d: d }); } q[k].push(html); };
+      rows.forEach(function (x) {
+        var c = (x.h.r.checks || []).slice(0, 2).join(', ');
+        put(x.start, '<li><em>착수</em> ' + hesc(x.h.r.name) + (c ? ': ' + hesc(c) : '') + '</li>');
+        x.h.r.dates.forEach(function (d) { var dd = new Date(d.d + 'T00:00:00'); if (dd >= t0) put(dd, '<li><em>일정 ' + d.d.replace(/-/g, '.') + '</em> ' + hesc(x.h.r.name) + ' ' + hesc(d.t) + '</li>'); });
+      });
+      qk.sort(function (a, b) { return a.d - b.d; });
+      var cond = function (key) { return L.s[key].map(function (x) { return (rcNames[x] || x).split('(')[0]; }).join(', ') || '-'; };
+      var nChecks = items.reduce(function (s, h) { return s + (h.r.checks || []).length; }, 0);
+      return '<div class="rep-head"><div><p class="rep-k">ST&amp;T 맞춤 규제 대응 리포트</p><h2>' + (lead.company ? hesc(lead.company) + ' ' : '') + '수출 규제 대응 리포트</h2>' +
+        '<p class="rep-meta">작성일 ' + ymd(t0) + ' · 데이터 기준 ' + hesc(RC.updated || '') + ' · 수출 지역: ' + hesc(cond('m')) + ' · 품목: ' + hesc(cond('p')) + (L.s.f.length ? ' · 해당 항목: ' + hesc(cond('f')) : '') + '</p></div>' +
+        '<div class="rep-acts"><button type="button" class="btn btn-y" data-print>PDF로 저장</button></div></div>' +
+        '<p class="rep-sum">확인이 필요한 규제 <b>' + L.regs.length + '건</b>(직접 대상 가능성 높음 ' + L.regs.filter(function (h) { return h.lvl === 'hi'; }).length + '건), 점검 항목 <b>' + nChecks + '개</b>입니다.</p>' +
+        '<h3>1. 우선순위 요약</h3><div class="rep-tw"><table><thead><tr><th>규제</th><th>지역</th><th>판단</th><th>다음 일정</th><th>착수 권장</th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          return '<tr><th scope="row">' + hesc(x.h.r.name) + '</th><td>' + hesc(x.h.r.region) + '</td><td><span class="rep-lv ' + x.h.lvl + '">' + lvT[x.h.lvl] + '</span></td><td>' +
+            (x.next ? ymd(x.next.d) + ' ' + hesc(x.next.t) : '시행 중(상시 적용)') + '</td><td>' + (x.now ? '<b>지금 바로</b>' : ymd(x.start)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p class="rep-note">착수 권장 시점은 다음 일정 기준으로 직접 대상 가능성이 높으면 6개월 전, 확인이 필요하면 3개월 전으로 잡은 참고값입니다.</p>' +
+        '<h3>2. 분기별 대응 로드맵</h3><div class="rep-road">' + (qk.length ? qk.map(function (x, i) { return '<div class="rep-q"><b>' + x.k + (i === 0 && qOf(t0) === x.k ? ' (이번 분기)' : '') + '</b><ul>' + q[x.k].join('') + '</ul></div>'; }).join('') : '<p>예정된 일정이 없습니다. 시행 중인 규제는 바로 점검을 시작하세요.</p>') + '</div>' +
+        '<h3>3. 규제별 점검 체크리스트</h3>' + items.map(function (h) {
+          var qn = (h.r.qna || []).filter(function (x) { return RC.qna[x]; }).map(function (x) { return '<a href="https://stnt.co.kr/qna/' + x + '/">' + hesc(RC.qna[x]) + '</a>'; }).join(' · ');
+          return '<div class="rep-reg"><h4>' + hesc(h.r.name) + '<span class="rep-lv ' + h.lvl + '">' + lvT[h.lvl] + '</span></h4><p><b>대상</b> ' + hesc(h.r.target) + '</p>' +
+            ((h.r.checks || []).length ? '<ul class="rep-check">' + h.r.checks.map(function (c) { return '<li>' + hesc(c) + '</li>'; }).join('') + '</ul>' : '') +
+            '<p class="rep-src">' + (h.r.src ? '근거 원문: <a href="' + hesc(h.r.src) + '" target="_blank" rel="noopener nofollow">' + hesc(h.r.src) + '</a>' : '') + (qn ? '<br>해설: ' + qn : '') + '</p></div>';
+        }).join('') +
+        '<h3>4. 바이어 대응 메모</h3><ul class="rep-memo">' + items.map(function (h) { return '<li><b>' + hesc(h.r.name.split('(')[0]) + '</b> ' + hesc(h.r.duty) + '</li>'; }).join('') + '</ul>' +
+        (info.length ? '<p class="rep-note">관세 동향 참고: ' + info.map(function (h) { return hesc(h.r.name); }).join(', ') + '. 세율과 적용 여부는 관세 전문가에게 확인하세요.</p>' : '') +
+        '<div class="rep-next"><b>다음 단계</b><p>HS 코드와 거래 구조를 확인하면 실제 적용 여부와 준비 순서를 확정할 수 있습니다. 상담을 신청하시면 이 결과가 함께 전달됩니다.</p>' +
+        '<a class="btn btn-navy btn-sm" href="' + $('#rcCta').getAttribute('href') + '">이 리포트로 무료 상담 신청</a></div>' +
+        '<p class="rep-disc">공개된 공식 자료를 바탕으로 한 참고용 리포트이며 법적 판단을 대신하지 않습니다. 일정과 기준은 각 기관 원문이 우선합니다.</p>';
+    };
+    var rcPaint = makeGate('rc', 'diagnosis', function () { return { summary: rcSummary, html: rcReportHtml }; });
     var rcRun = function () {
       var s = { m: vals('m'), p: vals('p'), f: vals('f') };
       var ready = s.m.length && (s.p.length || s.f.length);
@@ -240,6 +364,7 @@
       p.set('interest', top ? top.r.svc : '공급망 Trace');
       p.set('diag', rcSummary.slice(0, 1000));
       $('#rcCta').setAttribute('href', $('#rcCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+      rcLast = { s: s, hit: hit, regs: regs }; rcPaint();
     };
     $$('input', rcForm).forEach(function (i) { i.addEventListener('change', rcRun); });
     ['m', 'p', 'f'].forEach(function (k) {
@@ -262,6 +387,60 @@
     var md5 = function (tbl, n) { var t = CD.md5[tbl]; if (!t) return null; for (var i = 0; i < t.length; i++) if (n <= t[i][0]) return t[i][1]; return t[t.length - 1][1]; };
     var rng = function (a, b, u) { return a === b ? a + u : a + '~' + b + u; };
     var grpSvc = { 'ISO': 'ISO', 'AEO': 'AEO 공인', '해외인증': '해외인증' };
+    /* 맞춤 인증 로드맵 리포트 (이메일·회사명 입력 후 공개) */
+    var cLast = null, cSummary = '';
+    var KEEP = { ce: '지침·정합 규격 개정이나 설계 변경 시 기술문서·적합성 선언서 갱신, 기술문서는 마지막 제품 출시 후 10년 보관',
+      ul: '인증기관의 정기 공장 사후 심사 대응, 부품·설계 변경 시 사전 승인', fcc: '설계·부품 변경 시 재시험 또는 변경 신청 여부 검토' };
+    var cReportHtml = function (lead) {
+      var L = cLast, t0 = today0(), steps = [];
+      var add = function (track, t, a, b) { if (b >= a) steps.push({ tr: track, t: t, a: a, b: b }); };
+      L.tracks.forEach(function (tr) {
+        var g0 = tr.segs[0], b = g0.b;
+        if (tr.kind === 'ISO') {
+          var doc = Math.max(1, Math.round((b - 1) * 0.4));
+          add(tr.n, '갭 분석·추진 조직 구성', 1, 1); add(tr.n, '절차서·양식 작성, 교육', 2, 1 + doc); add(tr.n, '운영 기록 축적, 내부심사·경영검토', 2 + doc, b);
+          add(tr.n, '인증심사(1단계 문서심사 → 2단계 현장심사)', b + 1, b + 1);
+        } else if (tr.kind === 'AEO') {
+          var d2 = Math.max(1, Math.round((b - 1) * 0.5));
+          add(tr.n, '현황 진단·TF 구성', 1, 1); add(tr.n, '공인기준별 절차·증빙 정비', 2, 1 + d2); add(tr.n, '운영 기록·자체평가, 공인 신청', 2 + d2, b);
+          add(tr.n, '관세청 서류심사 → 현장심사 → 공인 결정', b + 1, b + tr.segs[1].b);
+        } else {
+          if (b >= 2) { add(tr.n, '적용 규격·요건 확인, 서류 준비', 1, 1); add(tr.n, g0.t, 2, b); } else add(tr.n, '적용 요건 확인 및 ' + g0.t, 1, 1);
+        }
+      });
+      var maxM = steps.reduce(function (s, x) { return Math.max(s, x.b); }, 1);
+      var docs = [];
+      if (L.isos.length) docs.push({ n: 'ISO 공통(모든 ISO 경영시스템)', d: CD.iso_common || [] });
+      L.sel.forEach(function (c) { if (c.docs) docs.push({ n: c.name, d: c.docs }); });
+      var keep = [];
+      L.cards.forEach(function (k) {
+        var c = k.c, r = (c.rows || []).filter(function (x) { return x[0] === '유지 관리'; })[0];
+        if (c.group === 'ISO') keep.push([c.name, k.rows[2][1] + '. 인증서 유효기간 3년']);
+        else if (c.id === 'aeo') keep.push([c.name, '공인 유효기간 5년, 매년 정기 자체평가, 만료 6개월 전까지 갱신 신청']);
+        else if (c.id === 'aeo-renew') keep.push([c.name, '갱신 후 5년, 매년 정기 자체평가, 변동사항 보고']);
+        else keep.push([c.name, r ? r[1] : (KEEP[c.id] || '규격 개정·설계 변경 시 재확인')]);
+      });
+      return '<div class="rep-head"><div><p class="rep-k">ST&amp;T 맞춤 인증 로드맵 리포트</p><h2>' + (lead.company ? hesc(lead.company) + ' ' : '') + '인증 추진 로드맵</h2>' +
+        '<p class="rep-meta">작성일 ' + ymd(t0) + ' · 데이터 기준 ' + hesc(CD.updated || '') + ' · ' + hesc(L.cond) + '</p></div>' +
+        '<div class="rep-acts"><button type="button" class="btn btn-y" data-print>PDF로 저장</button></div></div>' +
+        '<p class="rep-sum">' + hesc(L.sel.map(function (c) { return c.name; }).join(', ')) + ' 기준 예상 전체 기간 <b>' + hesc(L.months) + '</b>' + (L.days ? ', ISO 최초 인증심사 <b>' + hesc(L.days) + '</b>' : '') + '입니다. 아래 월은 착수 월을 1개월 차로 둔 최대 기간 기준입니다.</p>' +
+        '<h3>1. 월별 추진 로드맵</h3><div class="rep-tw"><table class="rep-gantt"><thead><tr><th>인증</th><th>단계</th><th>기간</th><th class="rep-bar-h">일정</th></tr></thead><tbody>' +
+        steps.map(function (x) {
+          return '<tr><th scope="row">' + hesc(x.tr) + '</th><td>' + hesc(x.t) + '</td><td>' + (x.a === x.b ? x.a + '개월 차' : x.a + '~' + x.b + '개월 차') + '</td>' +
+            '<td class="rep-bar"><i style="margin-left:' + ((x.a - 1) / maxM * 100) + '%;width:' + ((x.b - x.a + 1) / maxM * 100) + '%"></i></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<p class="rep-note">서로 다른 인증은 동시에 진행할 수 있습니다. 여러 ISO는 문서·내부심사·경영검토를 한 번에 운영하면 기간과 심사일수를 줄일 수 있습니다.</p>' +
+        '<h3>2. 인증별 준비 문서 체크리스트</h3>' + docs.map(function (x) {
+          return '<div class="rep-reg"><h4>' + hesc(x.n) + '</h4><ul class="rep-check">' + x.d.map(function (t) { return '<li>' + hesc(t) + '</li>'; }).join('') + '</ul></div>';
+        }).join('') +
+        '<h3>3. 지원사업 신청 체크</h3>' + (L.sup.length ? '<ul class="rep-memo">' + L.sup.map(function (s) { return '<li><b>' + hesc(s.name) + '</b> ' + hesc(s.desc) + ' <a href="' + hesc(s.url) + '" target="_blank" rel="noopener nofollow">원문</a></li>'; }).join('') + '</ul>' : '<p>선택한 조건에 맞는 지원사업이 지금은 없습니다. 새 공고는 공고·지원사업 메뉴에서 매주 갱신합니다.</p>') +
+        '<ul class="rep-check"><li>모집 시기: 대부분 연 1~2회 모집하고 예산이 소진되면 일찍 마감됩니다.</li><li>신청 순서: 선정 전에 계약·지출한 비용은 지원하지 않는 사업이 많으니 선정 후 착수하세요.</li><li>수행기관: 사업별로 지정된 컨설팅·인증·시험기관을 써야 하는지 확인하세요.</li><li>중복 지원: 같은 비용으로 다른 사업을 함께 받을 수 있는지 확인하세요.</li></ul>' +
+        '<h3>4. 취득 이후 유지 일정</h3><div class="rep-tw"><table><thead><tr><th>인증</th><th>유지 관리</th></tr></thead><tbody>' + keep.map(function (x) { return '<tr><th scope="row">' + hesc(x[0]) + '</th><td>' + hesc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<div class="rep-next"><b>다음 단계</b><p>사업장 수, 제품·모델 수, 현재 문서 수준을 확인하면 확정 일정과 견적, 지원사업 신청 방법까지 정리해 드립니다. 상담을 신청하시면 이 결과가 함께 전달됩니다.</p>' +
+        '<a class="btn btn-navy btn-sm" href="' + $('#calcCta').getAttribute('href') + '">이 로드맵으로 무료 상담 신청</a></div>' +
+        '<p class="rep-disc">국제 기준(IAF MD 5:2023)과 관세청 고시, 일반적인 소요 기간으로 계산한 참고용 리포트입니다. 실제 일정은 인증기관·심사 일정과 보완 여부에 따라 달라집니다.</p>';
+    };
+    var cPaint = makeGate('calc', 'calculator', function () { return { summary: cSummary, html: cReportHtml }; });
     var cRun = function () {
       var sel = $$('input[name="c"]:checked', cForm).map(function (i) { return CBY[i.value]; });
       var emp = Math.max(1, Math.min(20000, parseInt($('#calcEmp').value, 10) || 1));
@@ -279,7 +458,7 @@
         isos.forEach(function (c) { pa = Math.max(pa, c.prep[rd][0]); pb = Math.max(pb, c.prep[rd][1]); });
         var extra = Math.min(isos.length - 1, 3);
         pa += extra; pb += extra;
-        tracks.push({ n: isos.length > 1 ? 'ISO ' + isos.length + '종 통합' : isos[0].name, segs: [{ t: '체계 구축·운영 기록', a: pa, b: pb }, { t: '인증심사', a: 1, b: 1 }] });
+        tracks.push({ kind: 'ISO', n: isos.length > 1 ? 'ISO ' + isos.length + '종 통합' : isos[0].name, segs: [{ t: '체계 구축·운영 기록', a: pa, b: pb }, { t: '인증심사', a: 1, b: 1 }] });
         isos.forEach(function (c) {
           var d = c.md5 ? md5(c.md5, emp) : null;
           if (d) daySum += d; else dayUnknown++;
@@ -290,7 +469,7 @@
       }
       sel.filter(function (c) { return c.group === 'AEO'; }).forEach(function (c) {
         var p = c.prep[rd];
-        tracks.push({ n: c.name, segs: [{ t: '내부통제·안전관리 체계 정비', a: p[0], b: p[1] }, { t: '관세청 심사', a: c.review[0], b: c.review[1] }] });
+        tracks.push({ kind: 'AEO', n: c.name, segs: [{ t: '내부통제·안전관리 체계 정비', a: p[0], b: p[1] }, { t: '관세청 심사', a: c.review[0], b: c.review[1] }] });
         cards.push({ c: c, rows: [['준비 기간', rng(p[0], p[1], '개월')], ['관세청 심사', '약 ' + rng(c.review[0], c.review[1], '개월') + ' (서류심사 60일·현장심사 60일 이내, 보완 기간 제외)'],
           ['유효기간', c.id === 'aeo' ? '5년, 매년 정기 자체평가' : '만료 6개월 전까지 신청, 1년~1년 6개월 전 준비 시작 권장']] });
       });
@@ -330,6 +509,10 @@
       var p = new URLSearchParams();
       p.set('interest', grpSvc[sel[0].group]); p.set('diag', summary.slice(0, 1000));
       $('#calcCta').setAttribute('href', $('#calcCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+      cSummary = summary;
+      cLast = { sel: sel, isos: isos, tracks: tracks, cards: cards, sup: sup, months: rng(ta, tb, '개월'), days: daySum ? daySum + '일' + (dayUnknown ? '+' : '') : '',
+        cond: '인증: ' + sel.map(function (c) { return c.name; }).join(', ') + ' · 직원 ' + emp + '명 · 문서 수준 ' + ['거의 없음', '일부 있음', '갖춤'][rd] + ' · 소재지 ' + $('#calcRegion').selectedOptions[0].text };
+      cPaint();
     };
     $$('input,select', cForm).forEach(function (i) { i.addEventListener('change', cRun); i.addEventListener('input', cRun); });
     (qs.get('c') || '').split(',').forEach(function (v) { var i = v && $('input[name="c"][value="' + v.replace(/[^\w-]/g, '') + '"]', cForm); if (i) i.checked = true; });

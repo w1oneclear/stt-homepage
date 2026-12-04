@@ -18,6 +18,8 @@
  *                        Gmail 설정 → 계정 → "다른 주소에서 메일 보내기"에 먼저 등록되어 있어야 합니다.
  * 규제 브리핑 메일(홈페이지 /calendar/ 구독): 편집기에서 setupDigest() 1회 실행 → 매주 월요일 오전 9시 발송
  *   구독자는 같은 스프레드시트의 "구독자" 탭에 쌓이고, 해지하면 상태가 "해지"로 바뀝니다.
+ * 맞춤 리포트(자가진단·계산기 결과 리포트) 신청은 같은 스프레드시트의 "리포트신청" 탭에 쌓이고,
+ *   신청자에게 리포트 링크 메일, 대표에게 알림 메일·카카오톡이 갑니다.
  * 카카오 연결: 편집기에서 kakaoLoginLink() 실행 → 로그에 나온 주소를 열어 카카오 로그인·동의
  *   → "카카오톡 알림 연결 완료" 화면과 테스트 메시지가 오면 끝
  */
@@ -72,7 +74,8 @@ function doPost(e) {
   let result;
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    result = data.action === 'subscribe' ? subscribe_(data) : data.action === 'resource' ? requestResource_(data) : submitInquiry(data);
+    result = data.action === 'subscribe' ? subscribe_(data) : data.action === 'resource' ? requestResource_(data) :
+      data.action === 'report' ? requestReport_(data) : submitInquiry(data);
   } catch (err) {
     result = { ok: false, message: '요청을 처리하지 못했습니다.' };
   }
@@ -481,6 +484,7 @@ function requestResource_(f) {
   const email = String(f.email || '').trim().toLowerCase();
   if (!doc) return { ok: false, message: '자료를 찾을 수 없습니다.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { ok: false, message: '이메일 주소를 확인해 주세요.' };
+  if (!String(f.company || '').trim()) return { ok: false, message: '회사명을 입력해 주세요.' };
   if (!f.agree) return { ok: false, message: '개인정보 수집·이용 동의가 필요합니다.' };
   const ss = getSheet_().getParent();
   let sh = ss.getSheetByName(RES_SHEET);
@@ -503,4 +507,65 @@ function requestResource_(f) {
   } catch (err) { console.error('resource mail', err); }
   if (f.marketing) { try { subscribe_({ email: email, company: f.company, agree: true, source: f.source + ' (자료실)' }); } catch (err) { console.error('res sub', err); } }
   return { ok: true, url: doc.url };
+}
+
+
+/* ===================== 맞춤 리포트 신청 (/diagnosis/, /calculator/) ===================== */
+const REP_SHEET = '리포트신청';
+const REP_HEADERS = ['신청일시', '리포트', '이메일', '회사명', '결과 요약', '리포트 링크', '수집 동의', '광고 수신 동의', '유입 페이지', '진행상태', '메모'];
+const REPORTS = {
+  diagnosis: { name: '맞춤 규제 대응 리포트', path: 'https://stnt.co.kr/diagnosis/' },
+  calculator: { name: '맞춤 인증 로드맵 리포트', path: 'https://stnt.co.kr/calculator/' }
+};
+
+function requestReport_(f) {
+  if (f.website) return { ok: true };
+  const rep = REPORTS[f.kind];
+  const email = String(f.email || '').trim().toLowerCase();
+  const company = String(f.company || '').trim().slice(0, 100);
+  if (!rep) return { ok: false, message: '리포트를 찾을 수 없습니다.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { ok: false, message: '이메일 주소를 확인해 주세요.' };
+  if (!company) return { ok: false, message: '회사명을 입력해 주세요.' };
+  if (!f.agree) return { ok: false, message: '개인정보 수집·이용 동의가 필요합니다.' };
+  // 리포트 링크는 우리 사이트의 해당 도구 주소만 허용 (다른 주소를 메일로 보내는 데 악용 방지)
+  let link = String(f.link || '');
+  if (link.indexOf(rep.path) !== 0 || link.length > 1500 || /[<>"'\s]/.test(link)) link = rep.path;
+  const summary = String(f.summary || '').slice(0, 1000);
+  const cache = CacheService.getScriptCache(), ck = 'rep_' + f.kind + '_' + Utilities.base64EncodeWebSafe(email).slice(0, 180);
+  if (cache.get(ck)) return { ok: true };
+  const ss = getSheet_().getParent();
+  let sh = ss.getSheetByName(REP_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(REP_SHEET);
+    sh.appendRow(REP_HEADERS);
+    sh.getRange(1, 1, 1, REP_HEADERS.length).setFontWeight('bold').setBackground('#141421').setFontColor('#FFD710');
+    sh.setFrozenRows(1); sh.setColumnWidth(5, 360);
+    sh.getRange(2, 10, 2000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUS_OPTIONS, true).build());
+  }
+  const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+  sh.appendRow([now, rep.name, email, company, summary, link, '동의', f.marketing ? '동의' : '미동의', f.source, '신규', ''].map(safeCell_));
+  cache.put(ck, '1', 60);
+  try {
+    sendAsCompany_({ to: email, name: 'ST&T', subject: '[ST&T] 요청하신 ' + rep.name + '를 보내 드립니다',
+      htmlBody: '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#141421;max-width:640px"><p>안녕하세요. ST&amp;T입니다.</p>' +
+        '<p><b>' + esc_(company) + '</b>의 <b>' + esc_(rep.name) + '</b>를 보내 드립니다. 아래 버튼을 누르면 입력하신 조건 그대로 리포트가 열리고, 화면의 <b>PDF로 저장</b>을 누르면 파일로 보관할 수 있습니다.</p>' +
+        '<p><a href="' + link + '" style="background:#FFD710;color:#141421;padding:10px 18px;border-radius:8px;font-weight:700;text-decoration:none">리포트 열기</a></p>' +
+        (summary ? '<p style="background:#F5F6F9;border-radius:8px;padding:12px 14px;color:#4A4B5C">' + esc_(summary).replace(/ \| /g, '<br>') + '</p>' : '') +
+        '<p>결과를 바탕으로 실제 적용 여부와 준비 순서를 확인하고 싶으시면 이 메일에 회신하시거나 <a href="https://stnt.co.kr/contact/">무료 상담</a>을 신청해 주세요.</p>' +
+        '<p style="font-size:12px;color:#7a7c8c">리포트는 공개 자료를 바탕으로 한 참고용이며 법적 판단을 대신하지 않습니다.<br>' + CONFIG.COMPANY.name + ' | ' + CONFIG.COMPANY.email + ' | https://stnt.co.kr</p></div>',
+      replyTo: prop_('REPLY_TO') || prop_('SEND_FROM') || undefined });
+  } catch (err) { console.error('report mail', err); }
+  try {
+    const to = notifyEmail_();
+    if (to) MailApp.sendEmail({ to: to, replyTo: email, subject: '[ST&T 리포트 신청] ' + company + ' / ' + rep.name,
+      htmlBody: '<div style="font-family:sans-serif;font-size:14px;color:#141421"><h2 style="margin:0 0 12px">맞춤 리포트 신청이 들어왔습니다</h2>' +
+        '<p>회사: <b>' + esc_(company) + '</b><br>이메일: ' + esc_(email) + '<br>리포트: ' + esc_(rep.name) + '<br>광고 수신: ' + (f.marketing ? '동의' : '미동의') + '</p>' +
+        '<p style="background:#F5F6F9;padding:12px">' + esc_(summary) + '</p><p><a href="' + link + '">고객이 본 리포트 열기</a> · <a href="' + ss.getUrl() + '">시트 열기</a></p></div>' });
+  } catch (err) { console.error('report admin', err); }
+  try {
+    const token = kakaoAccessToken_();
+    if (token) kakaoSend_(token, '[ST&T 리포트 신청]\n회사: ' + company + '\n리포트: ' + rep.name + '\n' + summary.slice(0, 90));
+  } catch (err) { console.error('report kakao', err); }
+  if (f.marketing) { try { subscribe_({ email: email, company: company, agree: true, source: String(f.source || '') + ' (리포트)' }); } catch (err) { console.error('rep sub', err); } }
+  return { ok: true };
 }

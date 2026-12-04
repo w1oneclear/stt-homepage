@@ -14,7 +14,7 @@
           <div class="calc-row"><label for="calcReady">경영시스템 문서·기록 수준</label><select id="calcReady"><option value="0">거의 없음(처음 시작)</option><option value="1" selected>일부 있음(규정·양식 일부)</option><option value="2">갖춤(다른 인증 보유 등)</option></select></div>
           <div class="calc-row"><label for="calcRegion">본사·공장 소재지</label><select id="calcRegion">{{calc_regions}}</select></div>
         </fieldset>
-        <p class="rc-note">입력한 내용은 저장되거나 전송되지 않습니다. 상담을 신청할 때만 결과 요약이 함께 전달됩니다.</p>
+        <p class="rc-note">입력한 내용은 저장되거나 전송되지 않습니다. 상담이나 맞춤 리포트를 신청할 때만 결과 요약이 함께 전달됩니다.</p>
       </form>
 
       <section class="rc-res" aria-live="polite" aria-label="계산 결과">
@@ -31,6 +31,7 @@
           <div class="rc-cards" id="calcCards"></div>
           <h2 class="rc-h">받을 수 있는 지원사업</h2>
           <div class="calc-sup" id="calcSup"></div>
+          {{calc_lock}}
           <div class="rc-cta">
             <div><p class="rc-cta-t">정확한 일정·비용 견적 받기</p><p>사업장 수, 제품·모델 수, 현재 문서 수준을 확인해 확정 일정과 견적, 지원사업 신청 방법까지 안내해 드립니다. 영업일 1일 이내 연락드립니다.</p></div>
             <div class="rc-cta-btns"><a class="btn btn-y" id="calcCta" href="{{root}}contact/">무료 견적 상담 신청</a><a class="btn btn-line" href="{{kakao}}" target="_blank" rel="noopener">카카오톡으로 묻기</a><button type="button" class="rc-copy" id="calcCopy">결과 링크 복사</button></div>
@@ -40,6 +41,7 @@
     </div>
   </div>
 
+  {{calc_report_info}}
   <div class="sec sec-gray rc-ref">
     <div class="wrap">
       <p class="kicker">Reference</p><h2>직원 수별 ISO 인증심사 일수 기준표</h2>
