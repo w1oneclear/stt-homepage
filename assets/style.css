@@ -821,3 +821,63 @@ td .rep-lv{margin-left:0}.rep-lv.hi{background:#FDECE4;color:#B23A0B}.rep-lv.opp
 .rep-info .btn{margin-top:16px}
 @media (max-width:1024px){.rep-info-in{grid-template-columns:1fr}}
 @media (max-width:640px){.rep-head{flex-direction:column}.rep-acts .btn{width:100%}}
+/* ---- 견적 비교·성과 보장 (/guarantee/) ---- */
+.btn-ghost{border:1.5px solid var(--navy);color:var(--navy-t)}.btn-ghost:hover{background:var(--navy);color:#fff}
+.gt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.gt-card{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--y);border-radius:18px;padding:32px 30px;color:inherit;transition:.2s}
+.gt-card:hover{border-color:var(--ink);border-top-color:var(--y);transform:translateY(-3px);box-shadow:var(--shadow)}
+.gt-card h2{font-size:clamp(22px,1.6vw,28px);margin:8px 0 10px}
+.gt-card p{color:var(--ink-2);flex:1;margin:0}
+.gt-card .more{margin-top:18px;font-weight:700;font-size:14px;color:var(--blue-t)}
+.gt-n{font-weight:800;color:var(--blue-t);font-size:15px;letter-spacing:.04em}
+.gt-two{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(32px,4vw,80px);align-items:start}
+.gt-lead{color:var(--ink-2);font-size:17px;margin:-8px 0 28px;max-width:1100px}
+.gt-steps{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:14px}
+.gt-steps li{display:flex;gap:16px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.gt-steps li>b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--y);display:grid;place-items:center;font-size:15px}
+.gt-steps h3{font-size:17px;margin:4px 0 4px}.gt-steps p{margin:0;color:var(--ink-2);font-size:15px}
+.gt-box{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:30px 30px 24px}
+.sec-gray .gt-box{box-shadow:var(--shadow)}
+.gt-box h3{font-size:18px;margin:0 0 12px}.gt-box h3+*{margin-top:0}
+.gt-box ul+h3,.gt-box table+h3{margin-top:26px}
+.gt-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.gt-list li{position:relative;padding-left:26px;color:var(--ink-2);font-size:15.5px}
+.gt-list li::before{content:'✓';position:absolute;left:0;top:0;color:var(--blue-t);font-weight:800}
+.gt-x li::before{content:'×';color:#C0392B;font-size:18px;line-height:1.4}
+.gt-list b{color:var(--ink)}
+.gt-table{width:100%;border-collapse:collapse;font-size:15px}
+.gt-table th,.gt-table td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.gt-table th{background:var(--gray);font-size:14px;color:var(--ink-2)}
+.gt-table td:first-child{font-weight:700;white-space:nowrap}
+.gt-note{font-size:13.5px;color:var(--ink-3);margin:18px 0 0}
+.gt-cards2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.gt-cards2>div{background:var(--gray);border-radius:14px;padding:20px 22px}
+.gt-cards2 h3{font-size:16px;color:var(--blue-t);margin:0 0 6px}.gt-cards2 p{margin:0;color:var(--ink-2);font-size:15px}
+.gt-sup{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.gt-sup>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.gt-sup b{display:block;font-size:16px;margin-bottom:6px}.gt-sup p{margin:0;color:var(--ink-2);font-size:14.5px}
+.gt-sup em{display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:var(--blue-t);background:#EAF0F8;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+.gt-end{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.gt-end h2{margin:0 0 8px}.gt-end p{margin:0;color:rgba(255,255,255,.78)}.gt-end .cta-row{margin-top:0}
+/* 홈·서비스 보장 띠 */
+.promise{display:grid;grid-template-columns:auto 1fr 1fr 1fr auto;gap:0;align-items:stretch;margin-top:40px;background:var(--tint);border:1px solid #F2E3A0;border-radius:18px;overflow:hidden}
+.promise-h{padding:24px 28px;background:var(--navy);color:#fff;display:flex;flex-direction:column;justify-content:center}
+.promise-h b{color:var(--y);font-size:13px;letter-spacing:.06em}.promise-h strong{font-size:19px;margin-top:4px}
+.promise a.pi{padding:22px 26px;color:inherit;border-left:1px solid #F2E3A0;display:block}
+.promise a.pi:hover{background:#FFF5C2}
+.promise a.pi h3{font-size:17px;margin:0 0 4px}.promise a.pi p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.promise .pcta{display:flex;align-items:center;padding:0 26px;border-left:1px solid #F2E3A0}
+/* 상담폼 견적 비교 모드 */
+.quote-box{background:var(--tint);border:1px solid #F2E3A0;border-radius:14px;padding:20px 20px 6px;margin:0 0 20px}
+.quote-box h3{font-size:16px;margin:0 0 6px}.quote-box>p{font-size:14px;color:var(--ink-2);margin:0 0 14px}
+@media (max-width:1180px){.promise{grid-template-columns:1fr 1fr 1fr}.promise-h{grid-column:1/-1}.promise .pcta{grid-column:1/-1;padding:16px 26px;border-left:0;border-top:1px solid #F2E3A0}.promise a.pi:nth-of-type(1){border-left:0}}
+@media (max-width:820px){
+  .gt-grid,.gt-two,.gt-cards2{grid-template-columns:1fr}
+  .gt-grid{gap:14px}.gt-card{padding:22px 20px}
+  .gt-box{padding:22px 18px}
+  .gt-table td:first-child{white-space:normal}
+  .promise{grid-template-columns:1fr}.promise a.pi{border-left:0;border-top:1px solid #F2E3A0;padding:16px 20px}.promise-h{padding:18px 20px}
+  .gt-end .cta-row{width:100%}
+}
+.hero-trust a{color:inherit;text-decoration:underline;text-underline-offset:3px}.hero-trust a:hover{color:var(--y)}
+.quote-tip{background:var(--tint);border:1px solid #F2E3A0;border-radius:12px;padding:14px 16px;margin:16px 0 20px;font-size:15px;text-align:left}

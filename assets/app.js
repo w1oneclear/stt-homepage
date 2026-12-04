@@ -621,6 +621,21 @@
     var qc = QCAT[qs.get('cat')];
     if (qc && !qs.get('interest')) { var qi = $$('#svcPills input').filter(function (el) { return el.value === qc; })[0]; if (qi) qi.checked = true; }
   }
+  /* 견적 비교 신청 모드 (?type=quote): 비교 견적 입력란을 1단계에 보이고 문의 내용 앞에 붙여 접수 */
+  var QUOTE = qs.get('type') === 'quote' && !QMODE;
+  if (QUOTE) {
+    var qh1 = $('.sub-hero h1'), qlead = $('.sub-hero .lead');
+    if (qh1) qh1.textContent = '견적 비교 신청';
+    if (qlead) qlead.textContent = '다른 업체 견적 금액과 범위를 남겨 주세요. 범위를 항목별로 비교해 영업일 3일 이내에 맞춤 견적을 드립니다.';
+    document.title = '견적 비교 신청 | ST&T';
+    $('#quoteBox').hidden = false;
+    $('#submitBtn').textContent = '견적 비교 신청하기';
+  }
+  function quoteMsg() {
+    var v = function (id) { return ($(id).value || '').trim(); };
+    return '[견적 비교 신청] 대상 인증: ' + v('#f-qcert') + ' / 타사 견적: ' + v('#f-qamount') +
+      (v('#f-qdate') ? ' / 발행일: ' + v('#f-qdate') : '') + (v('#f-qscope') ? ' / 포함 범위: ' + v('#f-qscope') : '');
+  }
   var refId = qs.get('ref');
   if (refId && !QMODE && !$('#f-msg').value) {
     $('#f-msg').value = refId === 'notices' ? '[공고·지원사업] 우리 회사가 신청할 만한 지원사업을 알고 싶습니다. ' : '[공고·지원사업 문의: ' + refId.slice(0, 60) + '] ';
@@ -655,6 +670,8 @@
     if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(p.value.replace(/\s/g, ''))) return err('연락처를 정확히 입력해 주세요. 예) 010-1234-5678', p);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim())) return err('이메일 형식을 확인해 주세요.', m);
     if (QMODE && $('#f-msg').value.trim().length < 5) return err('질문 내용을 입력해 주세요.', $('#f-msg'));
+    if (QUOTE && !$('#f-qcert').value.trim()) return err('비교할 대상 인증을 입력해 주세요.', $('#f-qcert'));
+    if (QUOTE && !$('#f-qamount').value.trim()) return err('다른 업체 견적 금액을 입력해 주세요.', $('#f-qamount'));
     if (!vals('services').length) return err('관심서비스를 하나 이상 선택해 주세요.');
     return err('');
   }
@@ -689,15 +706,22 @@
       .forEach(function (k) { var el = form.elements[k]; fd[k] = el ? String(el.value || '').trim() : ''; });
     fd.services = vals('services'); fd.certs = vals('certs');
     if (QMODE) fd.message = '[지식센터 질문]' + ($('#f-publish').checked ? '[게시 동의]' : '[게시 미동의]') + ' ' + fd.message;
+    if (QUOTE) fd.message = (quoteMsg() + (fd.message ? '\n' + fd.message : '')).slice(0, 3000);
     fd.agree = true; fd.diagnosis = diagIn;
-    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '');
+    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '') + (QUOTE ? ' | 견적 비교' : '');
 
     var btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수 중...';
     function done(res) {
-      btn.disabled = false; btn.textContent = '무료 상담 신청하기';
+      btn.disabled = false; btn.textContent = QUOTE ? '견적 비교 신청하기' : '무료 상담 신청하기';
       if (!res || !res.ok) return err((res && res.message) || ('접수 중 문제가 발생했습니다. 잠시 후 다시 시도하시거나 카카오톡 채널로 문의해 주세요.'));
       form.hidden = true; $('#doneBox').hidden = false; $('#ticketNo').textContent = res.ticket;
+      if (QUOTE) {
+        $('#doneBox h2').textContent = '견적 비교 신청이 접수되었습니다';
+        var tip = document.createElement('p'); tip.className = 'quote-tip';
+        tip.innerHTML = '<b>다음 단계:</b> 받으신 접수 확인 메일에 <b>다른 업체 견적서 파일을 회신으로 첨부</b>해 주세요. 메일이 보이지 않으면 ' + (CFG.email ? '<a href="mailto:' + CFG.email + '">' + CFG.email + '</a>로' : '이메일로') + ' 접수번호와 함께 보내 주셔도 됩니다.';
+        $('#doneBox').insertBefore(tip, $('#doneBox .btn'));
+      }
       window.scrollTo(0, 0);
       if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead');
     }
