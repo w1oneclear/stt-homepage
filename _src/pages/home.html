@@ -1,15 +1,16 @@
   <div class="hero">
     <div class="wrap hero-in">
       <div class="hero-txt">
-        <p class="eyebrow">ISO · ESG · CBAM · 공급망 인증 컨설팅</p>
-        <h1>ISO에서 탄소·공급망까지,<br>경쟁력을 <em>인증으로</em> 증명합니다</h1>
-        <p class="lead">품질·환경·정보보안·AI 경영시스템 ISO 인증을 기반으로 ESG, EU CBAM, 공급망 Trace까지 한 체계로.<br class="pc"> 경영은 더 안정적으로, 비용은 더 낮게, 매출은 더 크게</p>
+        <p class="eyebrow">ISO · AEO · ESG · CBAM · 공급망 인증 컨설팅</p>
+        <h1><span class="h1-sub">ISO부터, AEO 공인, CBAM·공급망 추적까지</span>수출입 기업의 <em>지속가능한</em><br class="pc"> 성장 로드맵 완성</h1>
+        <p class="lead">품질·환경·정보보안·AI 경영시스템 ISO 인증을 기반으로 AEO 공인, ESG, EU CBAM, 공급망 Trace를 한 체계로.<br class="pc"> 경영은 더 안정적으로, 비용은 더 낮게, 매출은 더 크게</p>
         <div class="cta-row">
           <a href="{{root}}contact/" class="btn btn-y btn-lg">무료 진단 신청</a>
           <a href="{{kakao}}" class="btn btn-line btn-lg" target="_blank" rel="noopener">카카오톡 문의</a>
         </div>
         <nav class="hero-svc" aria-label="서비스 바로가기">
           <!--if:iso--><a href="{{root}}services/#svc-iso">ISO 인증</a><a href="{{root}}iso-27001/">정보보안 27001</a><a href="{{root}}iso-42001/">AI 42001</a><!--/if:iso-->
+          <!--if:aeo--><a href="{{root}}aeo/">AEO</a><!--/if:aeo-->
           <!--if:cbam--><a href="{{root}}cbam/">CBAM</a><!--/if:cbam-->
           <!--if:trace--><a href="{{root}}services/#svc-trace">공급망 Trace</a><!--/if:trace-->
           <!--if:esg--><a href="{{root}}esg/">ESG</a><!--/if:esg-->
@@ -25,12 +26,12 @@
         <img class="hero-art" src="{{root}}assets/img/hero.svg" width="640" height="400" alt="수출입 화물을 싣는 컨테이너선과 항만 크레인, 공급망 추적 경로 일러스트">
         <div class="hero-card hero-roll" id="heroRoll" aria-roledescription="carousel" aria-label="최신 소식">
         <div class="roll-track">{{hero_roll}}
-        <div class="roll-slide" data-i="2"><p class="hc-t">ISO에서 시작하는 관리체계 로드맵 예시</p>
+        <div class="roll-slide" data-i="2"><p class="hc-t">수출입 기업 지속가능 성장 로드맵 예시</p>
         <ol class="hc-steps">
           <li><b>STEP 1</b><span>수출입 관리 현황 진단</span></li>
           <li><b>STEP 2</b><span>ISO 품질·환경·정보보안·AI 체계</span></li>
-          <li><b>STEP 3</b><span>ESG · CBAM 탄소 데이터</span></li>
-          <li><b>STEP 4</b><span>공급망 Trace · 바이어 실사 대응</span></li>
+          <li><b>STEP 3</b><span>AEO 공인 · 갱신 관리</span></li>
+          <li><b>STEP 4</b><span>CBAM · 공급망 추적 · ESG 대응</span></li>
         </ol>
         <p class="hc-n">한 번 정비한 체계가 다음 과제로 이어집니다.</p></div>
         </div>
@@ -49,6 +50,8 @@
       <a href="{{root}}iso-42001/" class="chip">AI를 쓰는데 AI 기본법·EU AI Act가 걱정된다 <b>ISO 42001</b></a>
       <a href="{{root}}services/#iso-27701" class="chip">개인정보를 많이 다뤄 관리 수준을 증명해야 한다 <b>ISO 27701</b></a>
       <a href="{{root}}cbam/" class="chip">EU 수입자가 탄소 배출량 자료를 달라고 한다 <b>CBAM</b></a>
+      <a href="{{root}}aeo/" class="chip">수출입 통관 리스크를 줄이고 신뢰를 증명하고 싶다 <b>AEO 공인</b></a>
+      <a href="{{root}}aeo/" class="chip">AEO 갱신심사·정기 자체평가가 다가온다 <b>AEO 갱신</b></a>
       <a href="{{root}}diagnosis/" class="chip">우리 제품이 CBAM·EUDR·UFLPA 대상인지 궁금하다 <b>1분 진단</b></a>
       <a href="{{root}}services/#svc-trace" class="chip">미국 수출품의 원자재 출처를 입증해야 한다 <b>UFLPA</b></a>
       <a href="{{root}}services/#svc-trace" class="chip">대기업·해외 바이어가 공급망 실사 자료를 요구한다 <b>Trace</b></a>
@@ -56,7 +59,6 @@
       <a href="{{root}}calculator/" class="chip">인증 비용·기간과 지원금을 미리 알고 싶다 <b>계산기</b></a>
       <a href="{{root}}services/#svc-global" class="chip">미국·유럽 출시를 위해 제품인증이 필요하다 <b>UL·CE·FCC</b></a>
       <a href="{{root}}industry/cosmetics/" class="chip">화장품·식품을 미국·EU에 팔려면 등록이 필요하다 <b>FDA·CPNP</b></a>
-      <a href="{{root}}services/#svc-aeo" class="chip">AEO 공인·갱신심사를 준비한다 <b>AEO</b></a>
       <!--if:venture,lab--><a href="{{root}}certification/" class="chip">정책자금·R&amp;D 세액공제 기반이 필요하다 <b>기업인증</b></a><!--/if:venture,lab-->
     </div>
     <p class="quick-t quick-t2">업종별 가이드 <a href="{{root}}industry/">전체 보기</a></p>
@@ -75,10 +77,14 @@
         <a class="svc" href="{{root}}services/#svc-trace"><img class="svc-img" src="{{root}}assets/img/trace.svg" width="640" height="400" alt="원재료부터 바이어까지 이어지는 공급망 추적 경로" loading="lazy"><span class="svc-tag">CORE · TRACE</span><h3>공급망 Trace</h3><p>UFLPA 원자재 출처 입증, EUDR·배터리 여권 등 EU 공급망 규제, 협력사 실사, FTA 원산지</p><span class="more">자세히 보기</span></a>
         <!--if:esg--><a class="svc" href="{{root}}esg/"><img class="svc-img" src="{{root}}assets/img/esg.svg" width="640" height="400" alt="환경·사회·지배구조를 뜻하는 잎, 사람, 방패 아이콘" loading="lazy"><span class="svc-tag">CORE · ESG</span><h3>ESG 경영</h3><p>원청·바이어 협력사 ESG 평가 대응, 정책·온실가스 데이터 체계</p><span class="more">자세히 보기</span></a><!--/if:esg-->
       </div>
+      <!--if:aeo--><div class="aeo-band" id="home-aeo">
+        <div class="aeo-h"><span class="svc-tag">수출입 기업 전문 · AEO</span><h3>ISO로 다진 체계, <em>AEO</em> 공인까지 이어 갑니다</h3><p>관세청 AEO(수출입 안전관리 우수업체)는 법규준수·내부통제·재무건전성·안전관리를 심사합니다. ISO 문서·내부심사 체계를 공인기준에 맞춰 연결해 공인부터 5년 갱신심사까지 함께합니다.</p></div>
+        <ul class="aeo-pts"><li><b>공인</b>4대 공인기준 진단, 내부통제·안전관리 체계 정비, 서류·현장심사 대응</li><li><b>갱신</b>유효기간 5년, 만료 1년~1년 6개월 전부터 갱신심사 준비</li><li><b>사후관리</b>정기 자체평가·등급(A·AA·AAA) 관리, 기한 사전알림</li></ul>
+        <a class="btn btn-y aeo-cta" href="{{root}}aeo/">AEO 컨설팅 자세히 보기</a>
+      </div><!--/if:aeo-->
       <p class="svc-sub-t">함께 제공하는 서비스</p>
       <div class="svc-sub">
         <a href="{{root}}services/#svc-global"><b>해외인증</b><span>UL·CE·FCC, FDA·CPNP 등 수출 대상국 제품인증·등록</span></a>
-        <a href="{{root}}services/#svc-aeo"><b>AEO 공인</b><span>공인기준 체계 정비, 공인·갱신심사, 정기 자체평가</span></a>
         <a href="{{root}}public/"><b>공공기관 컨설팅</b><span>ESG 가이드라인 대응, 청렴·부패방지 ISO 37001, 정보보안·AI</span></a>
         <!--if:cert--><a href="{{root}}certification/"><b>기업인증</b><span>성장 단계에 맞춘 기업인증</span></a><!--/if:cert-->
       </div>
@@ -147,8 +153,9 @@
           <li>고객사 보안 질의서·개인정보 관리 수준 요청에 답할 근거가 없다</li>
           <li>AI를 업무나 제품에 쓰는데 AI 기본법·EU AI Act에 어떻게 대비할지 모르겠다</li>
           <li>EU 수입자·원청이 탄소배출(CBAM)·ESG·공급망 실사 자료를 요구한다</li>
+          <li>AEO 공인이 필요하거나, 갱신심사·정기 자체평가를 놓칠까 걱정이다</li>
           <li>담당자가 본업과 병행하다 보니 문서와 기록 관리가 계속 밀린다</li>
-          <li>사후심사·갱신 기한과 새 규제 시행일을 놓칠까 걱정이다</li>
+          <li>ISO 사후심사·갱신 기한과 새 규제 시행일을 놓칠까 걱정이다</li>
         </ul>
       </div>
       <div class="cta-card">

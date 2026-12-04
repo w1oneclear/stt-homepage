@@ -23,7 +23,7 @@ cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
 ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
-NAV = ['about', 'services', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
+NAV = ['about', 'services', 'lp_aeo', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
 # ---- 서비스 노출 스위치 (site.json services[].enabled) ----
@@ -125,7 +125,7 @@ for x in QITEMS:
 LPD = json.load(open(os.path.join(SRC, 'landings.json'), encoding='utf-8'))
 LPS = LPD['items']
 for x in LPS:
-    P['lp_' + x['id']] = {'path': x['id'] + '/', 'nav': '', 'navOn': 'services', 'parent': 'services', 'crumb': x['nav'],
+    P['lp_' + x['id']] = {'path': x['id'] + '/', 'nav': x.get('menu', ''), 'navOn': 'lp_aeo' if x['id'] == 'aeo' else 'services', 'parent': 'services', 'crumb': x['nav'],
                           'title': x['title'], 'description': x['description'], 'priority': '0.9'}
 
 
