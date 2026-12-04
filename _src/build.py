@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'estimate', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -122,6 +122,7 @@ for x in QITEMS:
 
 
 # ---- 서비스 전용 랜딩 페이지 (_src/landings.json) → /{id}/ ----
+LP_EST = {'iso-27001': 'iso27001', 'iso-42001': 'iso42001', 'cbam': 'cbam-report', 'esg': 'esg-diag'}  # 랜딩 → 예상 견적 계산기 미리 선택
 LPD = json.load(open(os.path.join(SRC, 'landings.json'), encoding='utf-8'))
 LPS = LPD['items']
 for x in LPS:
@@ -153,7 +154,7 @@ def lp_page(x):
         '<div class="sec"><div class="wrap"><p class="kicker">Why Now</p><h2>왜 지금인가</h2><div class="grid3">%s</div><p class="note">%s 기준 공개 자료를 바탕으로 정리했습니다. 제도와 일정은 바뀔 수 있습니다.</p></div></div>'
         '<div class="sec sec-gray"><div class="wrap two"><div><p class="kicker">Process</p><h2>ST&amp;T는 이렇게 진행합니다</h2><ol class="gt-steps">%s</ol></div>'
         '<div class="gt-box"><h3>주요 산출물</h3><ul class="gt-list">%s</ul><p class="lp-period"><b>기간</b> %s</p>'
-        '<p class="note">문서 초안과 진행 현황은 ST&amp;T 인증 관리 프로그램으로 관리합니다.</p><a class="btn btn-navy btn-block" href="%s">견적 받기</a></div></div></div>'
+        '<p class="note">문서 초안과 진행 현황은 ST&amp;T 인증 관리 프로그램으로 관리합니다.</p><a class="btn btn-navy btn-block" href="%s">견적 받기</a>' + ('<p class="lp-est"><a class="link-more" href="%sestimate/?s=%s#est-tool">예상 컨설팅 비용 바로 계산하기</a></p>' % (root, LP_EST.get(x['id'], ''))) + '</div></div></div>'
         '<div class="sec"><div class="wrap"><p class="kicker">Knowledge</p><h2>더 알아보기</h2><div class="lp-qna">%s</div><nav class="lp-rel" aria-label="관련 서비스">%s</nav></div></div>'
         '<div class="sec sec-gray"><div class="wrap narrow"><p class="kicker">FAQ</p><h2>%s 자주 묻는 질문</h2><div class="faq">%s</div></div></div>'
         '<div class="band"><div class="wrap band-in"><p>%s, 범위와 비용부터 무료로 확인하세요.</p><a href="%s" class="btn btn-y">상담 신청하기</a></div></div>'
@@ -434,6 +435,82 @@ def calc_jsonld():
              'about': [c['name'] for c in CALC['certs']],
              'featureList': ['ISO·AEO·해외인증 준비 기간과 IAF MD 5 심사일수 계산', '조건에 맞는 정부 지원사업 확인'] + ['%s(이메일 입력 후 무료): %s' % (t, d) for t, d in report_items('calculator')]},
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in CALC['faq']]}]
+
+
+# ---- 예상 견적 계산기 (_src/estimate.json) ----
+EST = json.load(open(os.path.join(SRC, 'estimate.json'), encoding='utf-8'))
+EGRP = dict((g['id'], g) for g in EST['groups'])
+
+
+def est_round(v):
+    r = EST['round']
+    return int(round(v / float(r)) * r)
+
+
+def est_range(base):
+    return est_round(base * EST['range'][0]), est_round(base * EST['range'][1])
+
+
+def won(v):
+    return '{:,}만원'.format(v)
+
+
+def est_svcs_html():
+    out = []
+    for g in EST['groups']:
+        items = [x for x in EST['items'] if x['g'] == g['id']]
+        out.append('<p class="calc-g">%s</p><div class="rc-opts">%s</div>' % (esc(g['name']), ''.join(
+            '<label><input type="checkbox" name="es" value="%s"><span>%s%s</span></label>' % (
+                esc(x['id']), esc(x['name']), ' <em class="est-hot">주목</em>' if x.get('hot') else '') for x in items)))
+    return ''.join(out)
+
+
+def est_table_html():
+    """기준 규모(11~30명, 사업장 1곳, 신규) 서비스별 컨설팅 비용 범위 표 (크롤러가 읽는 정적 HTML)"""
+    rows = []
+    for g in EST['groups']:
+        for x in [i for i in EST['items'] if i['g'] == g['id']]:
+            lo, hi = est_range(x['base'])
+            unit = (' / %s 1개 기준' % x['unit']) if x.get('unit') else ''
+            nm = ('<a href="{{ROOT}}%s">%s</a>' % (x['lp'], esc(x['name']))) if x.get('lp') else esc(x['name'])
+            rows.append('<tr><td>%s</td><td><b>%s</b>%s</td><td class="est-amt">%s ~ %s</td><td>%s</td></tr>' % (
+                esc(g['name']), nm, esc(unit), won(lo), won(hi), esc(x['scope'])))
+    return ('<div class="rc-table-wrap"><table class="rc-table est-table"><caption>서비스별 컨설팅 비용 예상 범위 '
+            '(기준: 상시 인원 11~30명, 사업장 1곳, 신규 구축 · 부가세·인증기관 심사비·시험비 별도)</caption>'
+            '<thead><tr><th>분야</th><th>서비스</th><th>예상 범위</th><th>포함 범위</th></tr></thead><tbody>%s</tbody></table></div>') % ''.join(rows)
+
+
+def est_sizes_html():
+    return ''.join('<tr><td>%s</td><td>x %g</td></tr>' % (esc(z['label']), z['f']) for z in EST['sizes'])
+
+
+def est_data_json(root):
+    d = {'range': EST['range'], 'round': EST['round'], 'sizes': EST['sizes'], 'integrated': EST['integrated'],
+         'groups': EST['groups'], 'root': root, 'kakao': C['kakao'],
+         'items': [dict((k, v) for k, v in x.items() if k != 'hot') for x in EST['items']],
+         'support': [x for x in CALC['support'] if not x.get('region')]}
+    return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+
+def est_jsonld():
+    url = SITE + 'estimate/'
+    offers = []
+    for x in EST['items']:
+        lo, hi = est_range(x['base'])
+        offers.append({'@type': 'Offer', 'name': x['name'] + ' 컨설팅', 'url': url,
+                       'priceSpecification': {'@type': 'PriceSpecification', 'priceCurrency': 'KRW',
+                                              'minPrice': lo * 10000, 'maxPrice': hi * 10000, 'valueAddedTaxIncluded': False},
+                       'eligibleQuantity': {'@type': 'QuantitativeValue', 'minValue': 11, 'maxValue': 30, 'unitText': '상시 인원(명)'}})
+    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '인증 컨설팅 예상 견적 계산기', 'url': url,
+             'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'inLanguage': 'ko-KR',
+             'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
+             'dateModified': EST['updated'], 'publisher': {'@id': SITE + '#org'},
+             'description': P['estimate']['description'],
+             'featureList': ['직원 수·사업장 수·문서 수준 반영 컨설팅 비용 범위 계산', 'ISO 통합인증 할인(2개 15%, 3개 이상 25%) 반영',
+                             '정부 지원사업 적용 시 예상 실부담', '견적 비교 보장 신청 연결']},
+            {'@type': 'OfferCatalog', '@id': url + '#catalog', 'name': 'ST&T 인증 컨설팅 비용 예상 범위(11~30명, 사업장 1곳 기준)',
+             'itemListElement': offers},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in EST['faq']]}]
 
 
 # ---- 규제 캘린더 (regcheck.json 일정 + notices.json 마감일) ----
@@ -825,6 +902,8 @@ def jsonld(name):
         graph += rc_jsonld()
     if name == 'calculator':
         graph += calc_jsonld()
+    if name == 'estimate':
+        graph += est_jsonld()
     if name == 'calendar':
         graph += cal_jsonld()
     if name == 'resources':
@@ -843,7 +922,8 @@ def jsonld(name):
     return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
 
 
-TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
+TOOLS = [('estimate', '예상 견적 계산기', '인증 컨설팅 비용 범위 즉시 확인, 견적 비교 보장'),
+         ('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
          ('calculator', '인증 기간·지원금 계산기', 'ISO·해외인증·AEO 기간·지원사업, 월별 로드맵 PDF'),
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
@@ -974,6 +1054,8 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
+                est_svcs=est_svcs_html(), est_table=est_table_html(), est_sizes=est_sizes_html(), est_faq=faq_html(EST['faq']),
+                est_data=est_data_json(root), est_updated=nt_dot(EST['updated']),
                 guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
@@ -1056,6 +1138,14 @@ def extras():
     lines += ['- %s 준비 문서: %s' % (c['name'], '; '.join(c['docs'])) for c in CALC['certs'] if c.get('docs')]
     lines += ['- 지원사업 %s: %s' % (x['name'], x['desc']) for x in CALC['support']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
+    lines += ['', '## 인증 컨설팅 예상 견적 계산기 (%sestimate/, %s 기준)' % (SITE, EST['updated']),
+              '직원 수·사업장 수·받으려는 인증을 고르면 ST&T 컨설팅 비용의 예상 범위(부가세·인증기관 심사비·시험비 별도)와 지원사업 적용 시 실부담을 계산하는 무료 도구. '
+              '인원 규모 계수(%s), ISO 통합인증 할인(2개 15%%, 3개 이상 25%%), 사업장 추가 가산을 반영합니다. 확정 견적은 서면으로 드리며, 같은 범위의 다른 업체 서면 견적(발행 30일 이내)이 있으면 견적 비교 보장으로 같은 금액에 맞춥니다.' % (
+                  ', '.join('%s x%g' % (z['label'], z['f']) for z in EST['sizes'])),
+              '서비스별 예상 범위(상시 인원 11~30명, 사업장 1곳, 신규 구축 기준):']
+    lines += ['- %s %s: %s ~ %s%s. 포함: %s' % (EGRP[x['g']]['name'], x['name'], won(est_range(x['base'])[0]), won(est_range(x['base'])[1]),
+              (' (%s 1개 기준)' % x['unit']) if x.get('unit') else '', x['scope']) for x in EST['items']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in EST['faq']]
     lines += ['', '## 수출 규제·지원사업 캘린더 (%scalendar/, 구독 %scalendar.ics)' % (SITE, SITE)]
     lines += ['- %s [%s] %s' % (e['d'], e['region'], e['title']) for e in CAL if e['d'] >= TODAY]
     lines += ['', '## 업종별 수출 규제·인증 가이드 (%sindustry/)' % SITE]
@@ -1084,6 +1174,7 @@ def extras():
                               '<section class="sec"><div class="wrap studio-grid">'
                               '<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>인증 스튜디오</b>'
                               '<em>열기 →</em></a>'
+                              + (('<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>견적 산출 시스템</b><em>열기 →</em></a>' % esc(cfg['quote_url'])) if cfg.get('quote_url') else '') +
                               '<div class="studio-card off"><b>고객 포털</b><em>준비 중</em></div>'
                               '</div></section></main>') % esc(cfg['studio_url']) + h[m.end():]
         st = re.sub(r'<title>.*?</title>', '<title>ST&amp;T 인증 관리 프로그램</title>', st, count=1, flags=re.S)

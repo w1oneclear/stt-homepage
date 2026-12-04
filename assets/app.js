@@ -509,6 +509,7 @@
       var p = new URLSearchParams();
       p.set('interest', grpSvc[sel[0].group]); p.set('diag', summary.slice(0, 1000));
       $('#calcCta').setAttribute('href', $('#calcCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+      if ($('#calcEst')) $('#calcEst').setAttribute('href', CD.root + 'estimate/?s=' + sel.map(function (c) { return c.id === 'aeo' ? 'aeo-new' : c.id; }).join(',') + '&e=' + emp + '#est-tool');
       cSummary = summary;
       cLast = { sel: sel, isos: isos, tracks: tracks, cards: cards, sup: sup, months: rng(ta, tb, '개월'), days: daySum ? daySum + '일' + (dayUnknown ? '+' : '') : '',
         cond: '인증: ' + sel.map(function (c) { return c.name; }).join(', ') + ' · 직원 ' + emp + '명 · 문서 수준 ' + ['거의 없음', '일부 있음', '갖춤'][rd] + ' · 소재지 ' + $('#calcRegion').selectedOptions[0].text };
@@ -523,6 +524,90 @@
     var ccp = $('#calcCopy');
     if (ccp) ccp.addEventListener('click', function () {
       var done = function () { ccp.textContent = '링크를 복사했습니다'; setTimeout(function () { ccp.textContent = '결과 링크 복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
+    });
+  }
+
+  /* 예상 견적 계산기 (/estimate/): 서비스·인원·사업장 → 컨설팅 비용 범위, 통합 할인, 지원사업 실부담. ?s=iso9001,iso27001&e=50&n=1&r=0&u=cbam-report:2 로 결과 공유 */
+  var eForm = $('#estForm'), ED = (function () { var el = $('#estData'); try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
+  if (eForm && ED) {
+    var eesc = function (s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+    var EI = {}; ED.items.forEach(function (x) { EI[x.id] = x; });
+    var EG = {}; ED.groups.forEach(function (g) { EG[g.id] = g; });
+    var eUnits = {};
+    var eRound = function (v) { return Math.max(ED.round, Math.round(v / ED.round) * ED.round); };
+    var eWon = function (v) { return v >= 10000 ? (Math.floor(v / 10000) + '억' + (v % 10000 ? ' ' + (v % 10000).toLocaleString('ko-KR') + '만' : '') + '원') : v.toLocaleString('ko-KR') + '만원'; };
+    var eRng = function (a, b) { return eWon(a) + ' ~ ' + eWon(b); };
+    var sizeOf = function (n) { for (var i = 0; i < ED.sizes.length; i++) if (n <= ED.sizes[i].max) return ED.sizes[i]; return ED.sizes[ED.sizes.length - 1]; };
+    var eRun = function () {
+      var sel = $$('input[name="es"]:checked', eForm).map(function (i) { return EI[i.value]; }).filter(Boolean);
+      var emp = Math.max(1, parseInt($('#estEmp').value, 10) || 1), sites = Math.min(30, Math.max(1, parseInt($('#estSites').value, 10) || 1)), rd = $('#estReady').value === '1';
+      // 추가 단위 입력(제품군·모델·부문)
+      var withUnit = sel.filter(function (x) { return x.unit; });
+      $('#estUnits').innerHTML = withUnit.map(function (x) {
+        return '<div class="calc-row"><label for="eu-' + x.id + '">' + eesc(x.name) + ' · ' + eesc(x.unit) + ' 수</label><div class="calc-num"><input id="eu-' + x.id + '" data-u="' + x.id + '" type="number" min="1" max="50" value="' + (eUnits[x.id] || 1) + '" inputmode="numeric"><span>개</span></div></div>';
+      }).join('');
+      $$('#estUnits input').forEach(function (i) { i.addEventListener('change', function () { eUnits[i.dataset.u] = Math.max(1, parseInt(i.value, 10) || 1); eRun(); }); });
+      $('#estEmpty').hidden = !!sel.length; $('#estOut').hidden = !sel.length;
+      var u = new URLSearchParams();
+      if (sel.length) {
+        u.set('s', sel.map(function (x) { return x.id; }).join(',')); u.set('e', emp); u.set('n', sites); if (rd) u.set('r', '1');
+        var us = withUnit.filter(function (x) { return (eUnits[x.id] || 1) > 1; }).map(function (x) { return x.id + ':' + eUnits[x.id]; });
+        if (us.length) u.set('u', us.join(','));
+      }
+      try { history.replaceState(null, '', location.pathname + (sel.length ? '?' + u.toString() : '') + location.hash); } catch (e) { }
+      if (!sel.length) return;
+      var sz = sizeOf(emp);
+      var isoN = sel.filter(function (x) { return x.g === 'iso'; }).length, disc = 0;
+      ED.integrated.forEach(function (t) { if (isoN >= t[0]) disc = t[1]; });
+      var lo = 0, hi = 0, glo = 0, ghi = 0, rows = [];
+      sel.forEach(function (x) {
+        var v = x.base, cond = [];
+        if (x.scale) { v *= sz.f; cond.push(sz.label); }
+        if (rd && x.renew) { v *= x.renew; cond.push('기존 문서 보완'); }
+        if (sites > 1 && x.site) { v *= 1 + x.site * (sites - 1); cond.push('사업장 ' + sites + '곳'); }
+        var n = x.unit ? (eUnits[x.id] || 1) : 1;
+        if (x.unit) { v *= 1 + x.add * (n - 1); cond.push(x.unit + ' ' + n + '개'); }
+        if (x.g === 'iso' && disc) { v *= 1 - disc; cond.push('통합 ' + Math.round(disc * 100) + '% 할인'); }
+        var a = eRound(v * ED.range[0]), b = eRound(v * ED.range[1]);
+        lo += a; hi += b;
+        if (x.g === 'global') { glo += a; ghi += b; }
+        rows.push('<tr><td><b>' + eesc(x.name) + '</b><small>' + eesc(EG[x.g].name) + '</small></td><td>' + eesc(cond.join(' · ') || '기본') + '</td><td class="est-amt">' + eRng(a, b) + '</td></tr>');
+      });
+      $('#estRows').innerHTML = rows.join('') + '<tr class="est-total"><td colspan="2">합계(부가세 별도)</td><td class="est-amt">' + eRng(lo, hi) + '</td></tr>';
+      $('#estTotal').textContent = eRng(lo, hi);
+      $('#estDisc').textContent = disc ? Math.round(disc * 100) + '%' : '-';
+      $('#estDiscL').textContent = disc ? '통합인증 할인(ISO ' + isoN + '개 함께)' : 'ISO 2개 이상 함께 받으면 15~25% 할인';
+      var sg = ED.support.filter(function (s) { return s.id === 'sme-global'; })[0];
+      if (glo && sg && sg.rate) {
+        var nlo = eRound(lo - glo * sg.rate[1] / 100), nhi = eRound(hi - ghi * sg.rate[0] / 100);
+        $('#estNet').textContent = eRng(nlo, nhi);
+        $('#estNetL').textContent = '해외인증 ' + sg.rate[0] + '~' + sg.rate[1] + '% 지원 적용 시 실부담';
+      } else {
+        $('#estNet').textContent = '상담 시 확인';
+        $('#estNetL').textContent = '수출바우처 등 지원사업 적용 가능 여부';
+      }
+      var names = sel.map(function (x) { return x.name; });
+      $('#estNote').textContent = '인원 규모 계수 ' + sz.label + ' x' + sz.f + ' 적용 · 범위는 ST&T 기준 금액의 ' + Math.round(ED.range[0] * 100) + '~' + Math.round(ED.range[1] * 100) + '%입니다. 인증기관 심사비·시험비·현지 대리 수수료·출장 실비는 별도이며, 확정 금액은 서면 견적으로 드립니다.';
+      var summary = '[예상 견적 계산기] ' + names.join(', ') + ' / 직원 ' + emp + '명, 사업장 ' + sites + '곳' + (rd ? ', 기존 문서 보완' : '') + ' / 예상 ' + eRng(lo, hi) + '(부가세 별도). 정확한 견적을 받고 싶습니다.';
+      var first = EG[sel[0].g].svc;
+      var p = new URLSearchParams(); p.set('interest', first); p.set('est', summary.slice(0, 900));
+      $('#estCta').setAttribute('href', $('#estCta').getAttribute('href').split('?')[0] + '?' + p.toString());
+      var q = new URLSearchParams(); q.set('type', 'quote'); q.set('interest', first); q.set('qcert', names.join(', ').slice(0, 100));
+      $('#estQuote').setAttribute('href', $('#estQuote').getAttribute('href').split('?')[0] + '?' + q.toString());
+      var calcIds = sel.map(function (x) { return { 'aeo-new': 'aeo', 'aeo-renew': 'aeo-renew' }[x.id] || x.id; }).filter(function (id) { return /^(iso\d+|aeo|aeo-renew|ce|ul|fcc|fda-food|mocra|cpnp)$/.test(id); });
+      $('#estCalc').setAttribute('href', ED.root + 'calculator/' + (calcIds.length ? '?c=' + calcIds.join(',') + '&e=' + emp + '#calc-tool' : ''));
+    };
+    (qs.get('u') || '').split(',').forEach(function (kv) { var m = /^([\w-]+):(\d+)$/.exec(kv); if (m) eUnits[m[1]] = Math.min(50, +m[2]); });
+    (qs.get('s') || '').split(',').forEach(function (v) { var i = v && $('input[name="es"][value="' + v.replace(/[^\w-]/g, '') + '"]', eForm); if (i) i.checked = true; });
+    if (qs.get('e')) $('#estEmp').value = parseInt(qs.get('e'), 10) || 30;
+    if (qs.get('n')) $('#estSites').value = parseInt(qs.get('n'), 10) || 1;
+    if (qs.get('r') === '1') $('#estReady').value = '1';
+    $$('#estEmp,#estSites,#estReady,input[name="es"]', eForm).forEach(function (i) { i.addEventListener('change', eRun); if (i.type === 'number') i.addEventListener('input', eRun); });
+    eRun();
+    var ecp = $('#estCopy');
+    if (ecp) ecp.addEventListener('click', function () {
+      var done = function () { ecp.textContent = '링크를 복사했습니다'; setTimeout(function () { ecp.textContent = '결과 링크 복사'; }, 2000); };
       if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
     });
   }
@@ -636,6 +721,9 @@
     return '[견적 비교 신청] 대상 인증: ' + v('#f-qcert') + ' / 타사 견적: ' + v('#f-qamount') +
       (v('#f-qdate') ? ' / 발행일: ' + v('#f-qdate') : '') + (v('#f-qscope') ? ' / 포함 범위: ' + v('#f-qscope') : '');
   }
+  if (QUOTE && qs.get('qcert') && !$('#f-qcert').value) $('#f-qcert').value = qs.get('qcert').slice(0, 100);
+  var estIn = (qs.get('est') || '').slice(0, 900);
+  if (estIn && !QMODE && !$('#f-msg').value) $('#f-msg').value = estIn + ' ';
   var refId = qs.get('ref');
   if (refId && !QMODE && !$('#f-msg').value) {
     $('#f-msg').value = refId === 'notices' ? '[공고·지원사업] 우리 회사가 신청할 만한 지원사업을 알고 싶습니다. ' : '[공고·지원사업 문의: ' + refId.slice(0, 60) + '] ';
