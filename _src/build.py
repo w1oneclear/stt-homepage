@@ -22,8 +22,8 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
-NAV = ['about', 'services', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
+ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
+NAV = ['about', 'services', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
 # ---- 서비스 노출 스위치 (site.json services[].enabled) ----
@@ -739,11 +739,11 @@ def jsonld(name):
         '@id': SITE + '#org',
         'name': C['name'], 'legalName': C.get('legalName', C['name']), 'taxID': C['bizNo'],
         'alternateName': [C['brand'], C['nameEn'], '에스티앤티', C.get('legalName', ''), 'STNT'],
-        'disambiguatingDescription': '수출입 기업 대상 AEO·ISO·ESG·공급망 Trace·CBAM·해외인증 컨설팅 회사(사업자등록번호 %s, stnt.co.kr). 동일·유사 상호의 다른 회사와 무관합니다.' % C['bizNo'],
+        'disambiguatingDescription': 'ISO 인증(정보보안 27001·AI 42001 포함)·ESG·EU CBAM·공급망 Trace 컨설팅 회사로 수출입 기업 전문이며 공공기관·전 업종 ISO 컨설팅도 수행(사업자등록번호 %s, stnt.co.kr). 동일·유사 상호의 다른 회사와 무관합니다.' % C['bizNo'],
         'url': SITE, 'logo': SITE + 'assets/img/logo.png', 'image': SITE + 'assets/img/og.png',
         'description': P['home']['description'],
         'slogan': C['nameEn'], 'areaServed': {'@type': 'Country', 'name': '대한민국'},
-        'knowsAbout': ['수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
+        'knowsAbout': ['ISO 인증 컨설팅', '정보보안 ISO 27001', 'AI 경영시스템 ISO 42001', '공공기관 ESG 컨설팅', '부패방지경영시스템 ISO 37001', '수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
         'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'ST&T ' + cfg['positioning'], 'itemListElement': [
             {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': x['name'], 'description': x['summary'],
                                                'url': SITE + x['url']}}
@@ -779,6 +779,8 @@ def jsonld(name):
         graph += res_jsonld()
     if name == 'guarantee':
         graph += guar_jsonld()
+    if name == 'public':
+        graph += pub_jsonld()
     graph += ind_jsonld(name)
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
@@ -789,7 +791,7 @@ def jsonld(name):
 
 
 TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
-         ('calculator', '인증 기간·지원금 계산기', 'ISO·AEO·해외인증 기간·지원사업, 월별 로드맵 PDF'),
+         ('calculator', '인증 기간·지원금 계산기', 'ISO·해외인증·AEO 기간·지원사업, 월별 로드맵 PDF'),
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
          ('resources', '무료 자료실(PDF)', '2027 수출 규제 대응 체크리스트')]
@@ -797,6 +799,7 @@ TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으�
 
 # ---- 견적 비교·성과 보장 (/guarantee/) ----
 GFAQ = [tuple(x) for x in cfg.get('guarantee_faq', [])]
+PFAQ = [tuple(x) for x in cfg.get('public_faq', [])]
 
 
 def guar_support_html():
@@ -815,6 +818,15 @@ def guar_jsonld():
              'inLanguage': 'ko-KR', 'about': {'@id': SITE + '#org'},
              'description': P['guarantee']['description']},
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in GFAQ]}]
+
+
+def pub_jsonld():
+    return [{'@type': 'Service', '@id': SITE + 'public/#service', 'name': '공공기관 ESG·부패방지 컨설팅', 'url': SITE + 'public/',
+             'serviceType': ['ESG 경영 컨설팅', '부패방지경영시스템(ISO 37001) 컨설팅', '정보보호·AI 관리체계 컨설팅'],
+             'audience': {'@type': 'Audience', 'audienceType': '공공기관·지방공기업·출자출연기관'},
+             'provider': {'@id': SITE + '#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'},
+             'description': P['public']['description']},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in PFAQ]}]
 
 
 def tools_menu(name, root, on):
@@ -909,7 +921,7 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
-                guar_faq=faq_html(GFAQ), guar_support=guar_support_html(),
+                guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
@@ -957,8 +969,10 @@ def extras():
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
     lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 공공기관 ESG·부패방지 컨설팅 (%spublic/)' % SITE, P['public']['description']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in PFAQ]
     lines += ['', '## 견적 비교 보장·인증 성과 보장 (%sguarantee/)' % SITE,
-              'ST&T는 AEO·ISO 인증 컨설팅 비용에 대해 다음을 약속합니다. 구체적인 범위와 기간은 계약서에 적습니다. "최저가"를 표방하지 않으며, 같은 범위끼리 비교합니다.']
+              'ST&T는 ISO·AEO 인증 컨설팅 비용에 대해 다음을 약속합니다. 구체적인 범위와 기간은 계약서에 적습니다. "최저가"를 표방하지 않으며, 같은 범위끼리 비교합니다.']
     lines += ['- Q. %s A. %s' % (q, a) for q, a in GFAQ]
     lines += ['', '## 실무 Q&A 지식센터 (%sqna/)' % SITE]
     for c in QCATS:
@@ -1006,7 +1020,7 @@ def extras():
         open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(notfound)
     if cfg.get('studio_url'):
         st = h[:m.start()] + ('<main id="main"><div class="sub-hero"><div class="wrap"><p class="eyebrow">ST&amp;T CERTIFICATION PLATFORM</p>'
-                              '<h1>ST&amp;T 인증 관리 프로그램</h1><p class="lead">AEO·ISO 인증 준비부터 심사 대응, 사후관리까지 ST&amp;T가 직접 만들어 운영하는 인증 관리 프로그램입니다. 허가된 계정으로 로그인해 이용하실 수 있습니다.</p></div></div>'
+                              '<h1>ST&amp;T 인증 관리 프로그램</h1><p class="lead">ISO·AEO 인증 준비부터 심사 대응, 사후관리까지 ST&amp;T가 직접 만들어 운영하는 인증 관리 프로그램입니다. 허가된 계정으로 로그인해 이용하실 수 있습니다.</p></div></div>'
                               '<section class="sec"><div class="wrap studio-grid">'
                               '<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>인증 스튜디오</b>'
                               '<em>열기 →</em></a>'
