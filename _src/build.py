@@ -249,7 +249,7 @@ def rc_table_html(root):
 
 def rc_data_json(root):
     svc_url = dict((x['pill'], x['url']) for x in SVC)
-    d = {'rules': RC['rules'], 'markets': RC['markets'], 'products': RC['products'], 'flags': RC['flags'],
+    d = {'updated': nt_dot(RC['updated']), 'rules': RC['rules'], 'markets': RC['markets'], 'products': RC['products'], 'flags': RC['flags'],
          'qna': dict((q, QBYID[q]['q']) for r in RC['rules'] for q in r['qna'] if q in QBYID),
          'svcUrl': svc_url, 'root': root}
     return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -262,8 +262,63 @@ def rc_jsonld():
              'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
              'dateModified': RC['updated'], 'publisher': {'@id': SITE + '#org'},
              'description': '수출 지역과 품목을 선택하면 EU CBAM·EUDR·배터리 규정·강제노동 규정, 미국 UFLPA, 중국 수출통제 등 해당 가능 규제와 대응 일정을 보여 주는 무료 자가진단 도구',
-             'about': [r['name'] for r in RC_REGS]},
+             'about': [r['name'] for r in RC_REGS],
+             'featureList': ['수출 지역·품목별 해당 규제와 대응 일정 확인', 'AEO·공급망 대응 준비도 체크'] + ['%s(이메일 입력 후 무료): %s' % (t, d) for t, d in report_items('diagnosis')]},
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in RC['faq']]}]
+
+
+# ---- 맞춤 리포트 부분 잠금 (도구 결과는 공개, 상세 리포트만 이메일·회사명 입력 후 공개) ----
+REPORTS = {
+    'diagnosis': ('맞춤 규제 대응 리포트', [
+        ('우선순위 요약', '해당 규제별 대상 가능성, 다음 일정, 착수 권장 시점을 한 표로 정리'),
+        ('규제별 점검 체크리스트', '규제마다 지금 확인할 실무 점검 항목(전체 %d개 항목 중 해당분)과 근거 원문'),
+        ('분기별 대응 로드맵', '언제 무엇을 시작하고 어느 일정까지 마칠지 분기 단위로 배치'),
+        ('바이어 대응 메모', '수출기업이 바이어·원청에 제공해야 하는 자료와 의무 요약'),
+    ]),
+    'calculator': ('맞춤 인증 로드맵 리포트', [
+        ('월별 추진 로드맵', '갭 분석, 문서 작성, 운영 기록, 심사까지 단계별 시작·종료 월'),
+        ('인증별 준비 문서 체크리스트', 'ISO 공통 문서와 규격별 필수 기록, AEO 4대 공인기준, 해외인증 서류'),
+        ('지원사업 신청 체크', '조건에 맞는 정부·지자체 지원사업과 신청 전 확인할 점'),
+        ('취득 이후 유지 일정', '사후심사·갱신심사·정기 자체평가·등록 갱신 시기'),
+    ]),
+}
+
+
+def report_items(kind):
+    n = sum(len(r.get('checks', [])) for r in RC['rules']) if kind == 'diagnosis' else 0
+    return [(t, (d % n) if '%d' in d else d) for t, d in REPORTS[kind][1]]
+
+
+def lock_html(kind, root):
+    k = 'rc' if kind == 'diagnosis' else 'calc'
+    title = REPORTS[kind][0]
+    items = ''.join('<li><b>%s</b>%s</li>' % (esc(t), esc(d)) for t, d in report_items(kind))
+    return ((
+        '<div class="lock" id="%sLock" data-kind="%s"><div class="lock-info"><p class="lock-k">무료 · PDF 저장 · 메일 발송</p>'
+        '<p class="lock-t">위 결과로 만든 <b>%s</b> 받기</p><ul class="lock-list">%s</ul></div>'
+        '<form class="lock-form" id="%sLockForm" novalidate>'
+        '<label class="sr" for="%sLEmail">이메일</label><input id="%sLEmail" type="email" required placeholder="회사 이메일" autocomplete="email" maxlength="200">'
+        '<label class="sr" for="%sLCompany">회사명</label><input id="%sLCompany" required maxlength="100" placeholder="회사명" autocomplete="organization">'
+        '<input type="text" id="%sLHp" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">'
+        '<label class="cal-agree"><input type="checkbox" id="%sLAgree" required> <span>(필수) 리포트 발송과 상담 안내를 위한 이메일·회사명·진단 조건 수집·이용에 동의합니다. 보유 기간: 수집일로부터 1년. <a href="@ROOT@privacy/" target="_blank">개인정보처리방침</a></span></label>'
+        '<label class="cal-agree"><input type="checkbox" id="%sLMkt"> <span>(선택) 매주 수출 규제·지원사업 브리핑 등 광고성 정보 수신에 동의합니다.</span></label>'
+        '<button type="submit" class="btn btn-y btn-block" id="%sLBtn">리포트 무료로 받기</button>'
+        '<p class="cal-msg" id="%sLMsg" role="status"></p></form>'
+        '<div class="lock-done" id="%sLDone" hidden><p class="lock-t">%s가 열렸습니다</p><p>아래 리포트를 확인하고 <b>PDF로 저장</b>하세요. 조건을 바꾸면 리포트도 함께 바뀝니다.</p>'
+        '<button type="button" class="btn btn-line btn-sm" id="%sLMail">이 조건으로 메일 다시 받기</button><p class="cal-msg" id="%sLMsg2" role="status"></p></div></div>'
+        '<section class="report" id="%sReport" hidden aria-label="%s"></section>'
+    ) % (k, kind, esc(title), items, k, k, k, k, k, k, k, k, k, k, k, esc(title), k, k, k, esc(title))).replace('@ROOT@', root)
+
+
+def report_info_html(kind):
+    title = REPORTS[kind][0]
+    anchor = '#rc-tool' if kind == 'diagnosis' else '#calc-tool'
+    what = '수출 지역·품목을 고른' if kind == 'diagnosis' else '받으려는 인증과 회사 정보를 넣은'
+    items = ''.join('<li><b>%s</b><p>%s</p></li>' % (esc(t), esc(d)) for t, d in report_items(kind))
+    return ('<div class="sec rep-info" id="report-info"><div class="wrap rep-info-in"><div><p class="kicker">Free Report</p>'
+            '<h2>%s에 담기는 내용</h2><p class="body">%s 뒤, 결과 아래에서 이메일과 회사명만 남기면 화면 결과보다 자세한 %s를 바로 열어 PDF로 저장하고 메일로도 받을 수 있습니다. 회원가입은 필요 없습니다.</p>'
+            '<a class="btn btn-navy" href="%s">도구로 돌아가기</a></div><ol class="rep-info-list">%s</ol></div></div>') % (
+        esc(title), what, esc(title), anchor, items)
 
 
 # ---- 인증 기간·지원금 계산기 (_src/calc.json) ----
@@ -313,6 +368,7 @@ def calc_data_json(root):
     d['root'] = root
     d['svcUrl'] = dict((x['pill'], x['url']) for x in SVC)
     d['noticeIds'] = [x['id'] for x in NITEMS]
+    d['updated'] = nt_dot(CALC['updated'])
     return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 
@@ -323,7 +379,8 @@ def calc_jsonld():
              'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
              'dateModified': CALC['updated'], 'publisher': {'@id': SITE + '#org'},
              'description': P['calculator']['description'],
-             'about': [c['name'] for c in CALC['certs']]},
+             'about': [c['name'] for c in CALC['certs']],
+             'featureList': ['ISO·AEO·해외인증 준비 기간과 IAF MD 5 심사일수 계산', '조건에 맞는 정부 지원사업 확인'] + ['%s(이메일 입력 후 무료): %s' % (t, d) for t, d in report_items('calculator')]},
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in CALC['faq']]}]
 
 
@@ -729,8 +786,8 @@ def jsonld(name):
     return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
 
 
-TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제와 일정 확인'),
-         ('calculator', '인증 기간·지원금 계산기', 'ISO·AEO·해외인증 준비 기간과 지원사업'),
+TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
+         ('calculator', '인증 기간·지원금 계산기', 'ISO·AEO·해외인증 기간·지원사업, 월별 로드맵 PDF'),
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
          ('resources', '무료 자료실(PDF)', '2027 수출 규제 대응 체크리스트')]
@@ -830,6 +887,7 @@ def render(name, body=None):
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
+                rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=''.join('<a class="tool-card" href="%s"><span class="tool-n">%02d</span><h3>%s</h3><p>%s</p><span class="more">바로 가기</span></a>' % (link(n, root), i + 1, esc(t), esc(d)) for i, (n, t, d) in enumerate(x for x in TOOLS if x[0] in P)), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
@@ -881,14 +939,19 @@ def extras():
     lines += ['', '## 공고·지원사업 (%snotices/, %s 기준)' % (SITE, NT['updated'])]
     lines += ['- %s (%s, %s): %s 원문: %s' % (x['title'], x['org'], '지원사업' if x['type'] == 'program' else '공고', x['summary'], x['url']) for x in NITEMS]
     lines += ['', '## 수출 규제 영향 자가진단 (%sdiagnosis/, %s 기준)' % (SITE, RC['updated']),
-              '수출 지역·품목을 고르면 해당 가능 규제와 일정을 보여 주는 무료 도구. 규제별 대상 기준:']
-    lines += ['- %s [%s]: 대상 %s 일정: %s 근거: %s' % (r['name'], r['region'], r['target'],
-              ', '.join('%s %s' % (d['d'], d['t']) for d in r['dates']) or '상시', r['src'] or '-') for r in RC['rules']]
+              '수출 지역·품목을 고르면 해당 가능 규제와 일정을 보여 주는 무료 도구. 결과 화면은 누구나 무료로 보고, 이메일·회사명을 남기면 맞춤 규제 대응 리포트(PDF 저장 가능)를 받을 수 있습니다. 리포트 구성: ' +
+              '; '.join('%s(%s)' % (t, d) for t, d in report_items('diagnosis')) + '.', '규제별 대상 기준과 점검 항목:']
+    lines += ['- %s [%s]: 대상 %s 일정: %s 근거: %s%s' % (r['name'], r['region'], r['target'],
+              ', '.join('%s %s' % (d['d'], d['t']) for d in r['dates']) or '상시', r['src'] or '-',
+              (' 점검 항목: ' + '; '.join(r['checks'])) if r.get('checks') and r['kind'] != 'info' else '') for r in RC['rules']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in RC['faq']]
     lines += ['', '## 인증 기간·지원금 계산기 (%scalculator/, %s 기준)' % (SITE, CALC['updated']),
-              'ISO·AEO·해외인증의 준비 기간, IAF MD 5:2023 심사일수, 정부 지원사업을 계산하는 무료 도구.',
+              'ISO·AEO·해외인증의 준비 기간, IAF MD 5:2023 심사일수, 정부 지원사업을 계산하는 무료 도구. 이메일·회사명을 남기면 맞춤 인증 로드맵 리포트(PDF 저장 가능)를 받을 수 있습니다. 리포트 구성: ' +
+              '; '.join('%s(%s)' % (t, d) for t, d in report_items('calculator')) + '.',
               '- ISO 9001 최초 인증심사 일수(상시 인원 상한:일수): ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['qms'][:12]),
-              '- ISO 14001·45001(중간 위험) 최초 인증심사 일수: ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['ems'][:12])]
+              '- ISO 14001·45001(중간 위험) 최초 인증심사 일수: ' + ', '.join('%d명 %g일' % (h, d) for h, d in CALC['md5']['ems'][:12]),
+              '- ISO 공통 준비 문서: ' + '; '.join(CALC['iso_common'])]
+    lines += ['- %s 준비 문서: %s' % (c['name'], '; '.join(c['docs'])) for c in CALC['certs'] if c.get('docs')]
     lines += ['- 지원사업 %s: %s' % (x['name'], x['desc']) for x in CALC['support']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
     lines += ['', '## 수출 규제·지원사업 캘린더 (%scalendar/, 구독 %scalendar.ics)' % (SITE, SITE)]
