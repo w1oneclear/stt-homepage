@@ -398,6 +398,28 @@ TRIGGER:-P7D
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:bf1987f8c9536844@stnt.co.kr
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20280101
+DTEND;VALUE=DATE:20280102
+SUMMARY:[EU] CBAM 하류 제품 확대(417개 품목\, 2028년 예정): 
+ 하류 제품 417개 확대 적용(예정\, 최종 채택 전)
+DESCRIPTION:철강·알루미늄 함량이 높은 기계 부품·볼트·
+ 구조물 등 하류 제품 417개(2025년 12월 집행위 제안 180개
+ 에서 확대\, 2026년 12월 1일 EU 이사회·의회 잠정 합의\, 20
+ 28년 1월 적용 예정\, 최종 채택 전).\n자세히: https://stnt.co
+ .kr/diagnosis/#rc-cbam-down\n원문: https://eprs.europarl.europa.eu/conte
+ nts/publications/EPRS/2026/07/EPRS_BRI(2026)789314.html\n— ST&T 수출
+ 입 기업 인증·컨설팅 https://stnt.co.kr/contact/
+URL:https://stnt.co.kr/diagnosis/#rc-cbam-down
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:CBAM 하류 제품 확대(417개 품목\, 2028년 예정)
+TRIGGER:-P7D
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:3074b64f3bdbcd0e@stnt.co.kr
 DTSTAMP:20261203T000000Z
 DTSTART;VALUE=DATE:20280720

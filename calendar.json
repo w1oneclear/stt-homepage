@@ -231,6 +231,18 @@
    "url": "https://stnt.co.kr/diagnosis/#rc-us-232"
   },
   {
+   "d": "2028-01-01",
+   "title": "CBAM 하류 제품 확대(417개 품목, 2028년 예정): 하류 제품 417개 확대 적용(예정, 최종 채택 전)",
+   "name": "CBAM 하류 제품 확대(417개 품목, 2028년 예정)",
+   "what": "하류 제품 417개 확대 적용(예정, 최종 채택 전)",
+   "region": "EU",
+   "kind": "reg",
+   "desc": "철강·알루미늄 함량이 높은 기계 부품·볼트·구조물 등 하류 제품 417개(2025년 12월 집행위 제안 180개에서 확대, 2026년 12월 1일 EU 이사회·의회 잠정 합의, 2028년 1월 적용 예정, 최종 채택 전).",
+   "path": "diagnosis/#rc-cbam-down",
+   "src": "https://eprs.europarl.europa.eu/contents/publications/EPRS/2026/07/EPRS_BRI(2026)789314.html",
+   "url": "https://stnt.co.kr/diagnosis/#rc-cbam-down"
+  },
+  {
    "d": "2028-07-20",
    "title": "미국 FDA 식품시설 등록: FSMA 204 식품 추적 기록 적용",
    "name": "미국 FDA 식품시설 등록",
