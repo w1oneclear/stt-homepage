@@ -3,6 +3,8 @@
   "studio_url": "https://script.google.com/macros/s/AKfycbw1G_VEeGw97vz3ppecsJ42VPCpmPsqS56rKuRwMkYIfks6yNc-04vasbnnsIWHrsGp/exec",
   "apps_script_url": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec",
   "naver_verification": "",
+  "naver_wa": "",
+  "naver_wa_help": "네이버 검색광고 프리미엄 로그분석 공통 스크립트의 AccountId(s_로 시작). 넣고 빌드하면 모든 페이지에 네이버 로그분석·전환 스크립트가 켜지고 개인정보처리방침에 쿠키 안내가 붙습니다. 비우면 꺼집니다.",
   "google_verification": "",
   "company": {
     "name": "ST&T 주식회사",

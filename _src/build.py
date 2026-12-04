@@ -974,6 +974,8 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
+                privacy_ads=('<h3>6. 자동 수집 장치(쿠키)의 설치·운영</h3><p>회사는 광고 성과 측정을 위해 네이버 프리미엄 로그분석(네이버 주식회사, 분석 대행 NHN DATA) 스크립트로 방문 경로·광고 클릭 정보·페이지 이용 기록·상담 신청 완료 여부를 쿠키로 수집합니다. 개인을 식별하는 정보(이름·연락처·이메일)는 전송하지 않습니다. 이용자는 웹브라우저 설정에서 쿠키 저장을 거부하거나 삭제할 수 있으며, 이 경우에도 사이트 이용에는 제한이 없습니다.</p>' if (cfg.get('naver_wa') or '').strip() else ''),
+                privacy_dept_no=('7' if (cfg.get('naver_wa') or '').strip() else '6'),
                 guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
@@ -985,10 +987,13 @@ def render(name, body=None):
     if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
         body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
         body = body.replace('href="../"', 'href="../index.html"')
-    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name}, ensure_ascii=False)
+    NWA = (cfg.get('naver_wa') or '').strip()
+    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name, 'nwa': NWA}, ensure_ascii=False)
+    # 네이버 프리미엄 로그분석 공통 스크립트 (site.json naver_wa 가 있을 때만). 전환(lead 등)은 app.js 가 폼 접수 성공 시 wcs.trans 로 보냄
+    nwa_js = ('\n<script src="//wcs.naver.net/wcslog.js"></script>\n<script>if(!wcs_add)var wcs_add={};wcs_add["wa"]=%s;if(window.wcs){wcs.inflow("stnt.co.kr");wcs_do();}</script>' % json.dumps(NWA)) if NWA else ''
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
-           '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, root, ASSET_VER))
+           '\n<script>window.STT=%s;</script>%s\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, nwa_js, root, ASSET_VER))
     out = os.path.join(OUT, P[name]['path'], 'index.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(doc)
