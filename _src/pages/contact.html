@@ -30,7 +30,7 @@
             <h3>비교할 견적 정보</h3>
             <p>같은 범위의 서면 견적(발행 30일 이내)이면 그 금액으로 맞춰 드립니다. 견적서 파일은 접수 확인 메일에 회신으로 첨부해 주세요. <a href="{{root}}guarantee/#quote-match" target="_blank" rel="noopener">적용 조건</a></p>
             <div class="row2">
-              <div class="fld"><label for="f-qcert">대상 인증 <i>*</i></label><input id="f-qcert" maxlength="100" placeholder="예) AEO 신규 공인, ISO 9001·14001"></div>
+              <div class="fld"><label for="f-qcert">대상 인증 <i>*</i></label><input id="f-qcert" maxlength="100" placeholder="예) ISO 9001·14001·27001, AEO 신규 공인"></div>
               <div class="fld"><label for="f-qamount">다른 업체 견적 금액 <i>*</i></label><input id="f-qamount" maxlength="60" placeholder="예) 1,200만원(부가세 별도)"></div>
             </div>
             <div class="fld"><label for="f-qdate">견적 발행일</label><input id="f-qdate" type="date"></div>
@@ -57,13 +57,16 @@
             <label>보유 인증 <small>복수 선택</small></label>
             <div class="pills">
               <label><input type="checkbox" name="certs" value="없음"><span>없음</span></label>
-              <label><input type="checkbox" name="certs" value="AEO"><span>AEO</span></label>
               <label><input type="checkbox" name="certs" value="ISO 9001"><span>ISO 9001</span></label>
               <label><input type="checkbox" name="certs" value="ISO 14001"><span>ISO 14001</span></label>
               <label><input type="checkbox" name="certs" value="ISO 45001"><span>ISO 45001</span></label>
               <label><input type="checkbox" name="certs" value="ISO 27001"><span>ISO 27001</span></label>
+              <label><input type="checkbox" name="certs" value="ISO 27701"><span>ISO 27701</span></label>
+              <label><input type="checkbox" name="certs" value="ISO 42001"><span>ISO 42001</span></label>
+              <label><input type="checkbox" name="certs" value="ISO 37001"><span>ISO 37001</span></label>
               <label><input type="checkbox" name="certs" value="기타 ISO"><span>기타 ISO</span></label>
               <label><input type="checkbox" name="certs" value="해외인증"><span>UL·CE·FCC·FDA·CPNP 등</span></label>
+              <label><input type="checkbox" name="certs" value="AEO"><span>AEO</span></label>
               <label><input type="checkbox" name="certs" value="벤처"><span>벤처</span></label>
               <label><input type="checkbox" name="certs" value="이노비즈·메인비즈"><span>이노비즈·메인비즈</span></label>
               <label><input type="checkbox" name="certs" value="연구소"><span>연구소·전담부서</span></label>

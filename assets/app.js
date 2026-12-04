@@ -77,7 +77,7 @@
   }
 
   /* 자가진단 */
-  var diagType = 'aeo', diagSummary = '', diagBtn = $('[data-diag].on');
+  var diagBtn = $('[data-diag].on'), diagType = (diagBtn && diagBtn.dataset.diag) || 'iso', diagSummary = '';
   $$('[data-diag]').forEach(function (b) {
     b.addEventListener('click', function () {
       diagType = b.dataset.diag; diagBtn = b;
