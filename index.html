@@ -31,7 +31,7 @@
 <meta name="application-name" content="ST&amp;T">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="assets/style.css?v=e30b8879">
+<link rel="stylesheet" href="assets/style.css?v=bb1511e1">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-5YQ6GVC5DZ"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-5YQ6GVC5DZ",{page_type:"home"});</script>
 <script type="application/ld+json">
@@ -187,6 +187,55 @@
    }
   },
   {
+   "@type": "ItemList",
+   "@id": "https://stnt.co.kr/#free-tools",
+   "name": "ST&T 무료 도구 (회원가입 없음)",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "인증 만료·심사 일정 알림",
+     "description": "ISO 사후심사·갱신, AEO 정기 자율 평가 기한 자동 계산·메일 알림",
+     "url": "https://stnt.co.kr/reminder/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "규제 영향 자가진단",
+     "description": "수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF",
+     "url": "https://stnt.co.kr/diagnosis/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "인증 기간·지원금 계산기",
+     "description": "ISO·해외인증·AEO 기간·지원사업, 월별 로드맵 PDF",
+     "url": "https://stnt.co.kr/calculator/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "규제·지원사업 캘린더",
+     "description": "시행일·마감일을 캘린더·메일로 구독",
+     "url": "https://stnt.co.kr/calendar/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 5,
+     "name": "업종별 가이드",
+     "description": "자동차 부품부터 화장품·식품까지 8개 업종",
+     "url": "https://stnt.co.kr/industry/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 6,
+     "name": "무료 자료실(PDF)",
+     "description": "2027 수출 규제 대응 체크리스트",
+     "url": "https://stnt.co.kr/resources/"
+    }
+   ]
+  },
+  {
    "@type": "FAQPage",
    "mainEntity": [
     {
@@ -240,6 +289,7 @@
         <div class="cta-row">
           <a href="contact/" class="btn btn-y btn-lg">무료 진단 신청</a>
           <a href="https://pf.kakao.com/_RkxceX/chat" class="btn btn-line btn-lg" target="_blank" rel="noopener">카카오톡 문의</a>
+          <a href="#home-tools" class="btn btn-ghost-y btn-lg">무료 도구 써보기</a>
         </div>
         <nav class="hero-svc" aria-label="서비스 바로가기">
           <a href="services/#svc-iso">ISO 인증</a><a href="iso-27001/">정보보안 27001</a><a href="iso-42001/">AI 42001</a>
@@ -271,6 +321,14 @@
         <div class="roll-ctl"><button type="button" class="roll-dot is-on" data-to="0" aria-label="공고·지원사업"></button><button type="button" class="roll-dot" data-to="1" aria-label="지식센터"></button><button type="button" class="roll-dot" data-to="2" aria-label="관리체계 로드맵"></button></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 무료 도구: 히어로 바로 아래 (대표님 2026-12-07 결정) -->
+  <div class="sec sec-gray sec-tools" id="home-tools">
+    <div class="wrap">
+      <div class="sec-head"><div><p class="kicker">Free Tools · 회원가입 없음</p><h2>회원가입 없이 바로 쓰는 무료 도구</h2><p class="sec-lead">우리 회사에 해당하는 수출 규제, 인증 준비 기간과 지원금, 보유 인증의 심사 기한을 직접 확인해 보세요. 결과는 바로 보이고, 상세 리포트는 이메일로 받아 보실 수 있습니다.</p></div></div>
+      <div class="tool-feats"><a class="tool-feat" href="reminder/"><span class="tf-top"><span class="tool-n">01</span><span class="tf-tag">자동 알림</span></span><h3>인증 만료·심사 일정 알림</h3><p class="tf-lead">인증서 날짜 하나만 넣으면 놓치기 쉬운 심사·신고 기한을 계산하고, 기한 전에 메일로 알려 드립니다.</p><ul class="tf-pts"><li>ISO 사후심사·갱신심사 시기</li><li>AEO 정기 자율 평가·갱신심사 신청·관리책임자 교육 기한</li><li>EU CBAM 연간 신고, FDA·MoCRA 등록 갱신</li></ul><p class="tf-io">입력: 인증서 날짜 · 결과: 일정표·캘린더 저장·메일 알림</p><span class="btn btn-navy tf-cta">내 인증 일정 계산하기 →</span></a><a class="tool-feat" href="diagnosis/"><span class="tf-top"><span class="tool-n">02</span><span class="tf-tag">1분 진단</span></span><h3>규제 영향 자가진단</h3><p class="tf-lead">수출 지역과 품목만 고르면 우리 회사에 해당할 수 있는 해외 규제와 대응 일정을 바로 보여 드립니다.</p><ul class="tf-pts"><li>EU CBAM·EUDR·배터리 규정·강제노동 규정</li><li>미국 UFLPA·FDA 식품시설 등록·화장품 MoCRA</li><li>맞춤 규제 대응 리포트(PDF) 무료 제공</li></ul><p class="tf-io">입력: 수출 지역·품목 · 결과: 해당 규제·일정·점검 항목</p><span class="btn btn-navy tf-cta">규제 영향 진단하기 →</span></a><a class="tool-feat" href="calculator/"><span class="tf-top"><span class="tool-n">03</span><span class="tf-tag">기간·지원금</span></span><h3>인증 기간·지원금 계산기</h3><p class="tf-lead">받으려는 인증과 직원 수를 넣으면 준비 기간, 심사일수, 비용을 줄여 주는 지원사업까지 계산합니다.</p><ul class="tf-pts"><li>ISO 8종·AEO 신규·갱신심사 준비 기간</li><li>국제 기준(IAF MD 5) 심사일수</li><li>해외규격인증 등 정부 지원사업, 월별 로드맵 PDF</li></ul><p class="tf-io">입력: 인증 종류·직원 수 · 결과: 기간·심사일수·지원사업</p><span class="btn btn-navy tf-cta">인증 기간·지원금 계산하기 →</span></a></div><div class="tool-minis"><a class="tool-mini" href="calendar/"><b>규제·지원사업 캘린더</b><span>시행일·마감일을 캘린더·메일로 구독</span></a><a class="tool-mini" href="industry/"><b>업종별 가이드</b><span>자동차 부품부터 화장품·식품까지 8개 업종</span></a><a class="tool-mini" href="resources/"><b>무료 자료실(PDF)</b><span>2027 수출 규제 대응 체크리스트</span></a></div>
     </div>
   </div>
 
@@ -364,14 +422,6 @@
         <a class="cal-sub" href="calendar/#cal-mail"><b>메일로 매주 받기</b><span>월요일 아침, 이번 주 일정과 새 공고 요약</span></a>
         <a class="cal-sub" href="https://pf.kakao.com/_RkxceX/friend" target="_blank" rel="noopener"><b>카카오톡 채널 추가</b><span>주요 일정 소식을 카카오톡으로</span></a>
       </div>
-    </div>
-  </div>
-
-  <!-- 무료 도구 -->
-  <div class="sec sec-tools" id="home-tools">
-    <div class="wrap">
-      <div class="sec-head"><div><p class="kicker">Free Tools</p><h2>회원가입 없이 바로 쓰는 무료 도구</h2><p class="sec-lead">우리 회사에 해당하는 수출 규제, 인증 준비 기간과 지원금, 다가오는 시행일을 직접 확인해 보세요.</p></div></div>
-      <div class="tool-grid"><a class="tool-card" href="reminder/"><span class="tool-n">01</span><h3>인증 만료·심사 일정 알림</h3><p>ISO 사후심사·갱신, AEO 정기 자율 평가 기한 자동 계산·메일 알림</p><span class="more">바로 가기</span></a><a class="tool-card" href="diagnosis/"><span class="tool-n">02</span><h3>규제 영향 자가진단</h3><p>수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF</p><span class="more">바로 가기</span></a><a class="tool-card" href="calculator/"><span class="tool-n">03</span><h3>인증 기간·지원금 계산기</h3><p>ISO·해외인증·AEO 기간·지원사업, 월별 로드맵 PDF</p><span class="more">바로 가기</span></a><a class="tool-card" href="calendar/"><span class="tool-n">04</span><h3>규제·지원사업 캘린더</h3><p>시행일·마감일을 캘린더·메일로 구독</p><span class="more">바로 가기</span></a><a class="tool-card" href="industry/"><span class="tool-n">05</span><h3>업종별 가이드</h3><p>자동차 부품부터 화장품·식품까지 8개 업종</p><span class="more">바로 가기</span></a><a class="tool-card" href="resources/"><span class="tool-n">06</span><h3>무료 자료실(PDF)</h3><p>2027 수출 규제 대응 체크리스트</p><span class="more">바로 가기</span></a></div>
     </div>
   </div>
 
@@ -483,6 +533,6 @@
 <script>window.STT={"endpoint": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec", "tel": "02-542-5444", "email": "contact@stnt.co.kr", "page": "home", "nwa": ""};</script>
 <script src="//wcs.pstatic.net/wcslog.js"></script>
 <script>if(!wcs_add)var wcs_add={};wcs_add["wa"]="32db9b52ea78f4";if(window.wcs){wcs_do();}</script>
-<script src="assets/app.js?v=e30b8879" defer></script>
+<script src="assets/app.js?v=bb1511e1" defer></script>
 </body>
 </html>

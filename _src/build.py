@@ -870,6 +870,8 @@ def jsonld(name):
         graph += pub_jsonld()
     graph += ind_jsonld(name)
     graph += lp_jsonld(name)
+    if name == 'home':
+        graph += tools_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -884,6 +886,40 @@ TOOLS = [('reminder', '인증 만료·심사 일정 알림', 'ISO 사후심사·
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
          ('resources', '무료 자료실(PDF)', '2027 수출 규제 대응 체크리스트')]
+
+# 홈 '무료 도구' 섹션에서 크게 보여 줄 도구 (나머지는 작은 카드)
+TOOL_FEAT = {
+    'reminder': {'tag': '자동 알림', 'lead': '인증서 날짜 하나만 넣으면 놓치기 쉬운 심사·신고 기한을 계산하고, 기한 전에 메일로 알려 드립니다.',
+                 'pts': ['ISO 사후심사·갱신심사 시기', 'AEO 정기 자율 평가·갱신심사 신청·관리책임자 교육 기한', 'EU CBAM 연간 신고, FDA·MoCRA 등록 갱신'],
+                 'io': '입력: 인증서 날짜 · 결과: 일정표·캘린더 저장·메일 알림', 'cta': '내 인증 일정 계산하기'},
+    'diagnosis': {'tag': '1분 진단', 'lead': '수출 지역과 품목만 고르면 우리 회사에 해당할 수 있는 해외 규제와 대응 일정을 바로 보여 드립니다.',
+                  'pts': ['EU CBAM·EUDR·배터리 규정·강제노동 규정', '미국 UFLPA·FDA 식품시설 등록·화장품 MoCRA', '맞춤 규제 대응 리포트(PDF) 무료 제공'],
+                  'io': '입력: 수출 지역·품목 · 결과: 해당 규제·일정·점검 항목', 'cta': '규제 영향 진단하기'},
+    'calculator': {'tag': '기간·지원금', 'lead': '받으려는 인증과 직원 수를 넣으면 준비 기간, 심사일수, 비용을 줄여 주는 지원사업까지 계산합니다.',
+                   'pts': ['ISO 8종·AEO 신규·갱신심사 준비 기간', '국제 기준(IAF MD 5) 심사일수', '해외규격인증 등 정부 지원사업, 월별 로드맵 PDF'],
+                   'io': '입력: 인증 종류·직원 수 · 결과: 기간·심사일수·지원사업', 'cta': '인증 기간·지원금 계산하기'},
+}
+
+
+def tools_home_html(root):
+    on = [x for x in TOOLS if x[0] in P]
+    feat = ''.join(
+        '<a class="tool-feat" href="%s"><span class="tf-top"><span class="tool-n">%02d</span><span class="tf-tag">%s</span></span>'
+        '<h3>%s</h3><p class="tf-lead">%s</p><ul class="tf-pts">%s</ul><p class="tf-io">%s</p>'
+        '<span class="btn btn-navy tf-cta">%s →</span></a>' % (
+            link(n, root), i + 1, esc(TOOL_FEAT[n]['tag']), esc(t), esc(TOOL_FEAT[n]['lead']),
+            ''.join('<li>%s</li>' % esc(x) for x in TOOL_FEAT[n]['pts']), esc(TOOL_FEAT[n]['io']), esc(TOOL_FEAT[n]['cta']))
+        for i, (n, t, d) in enumerate(on) if n in TOOL_FEAT)
+    small = ''.join('<a class="tool-mini" href="%s"><b>%s</b><span>%s</span></a>' % (link(n, root), esc(t), esc(d))
+                    for n, t, d in on if n not in TOOL_FEAT)
+    return '<div class="tool-feats">%s</div><div class="tool-minis">%s</div>' % (feat, small)
+
+
+def tools_jsonld():
+    on = [x for x in TOOLS if x[0] in P]
+    return [{'@type': 'ItemList', '@id': SITE + '#free-tools', 'name': 'ST&T 무료 도구 (회원가입 없음)',
+             'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, 'description': d, 'url': SITE + P[n]['path']}
+                                 for i, (n, t, d) in enumerate(on)]}]
 
 
 # ---- 견적 비교·성과 보장 (/guarantee/) ----
@@ -1073,7 +1109,7 @@ def render(name, body=None):
                 rm_src=''.join('<li><a href="%s" target="_blank" rel="noopener nofollow">%s ↗</a></li>' % (esc(u), esc(t)) for t, u in RM['src']),
                 rm_data=json.dumps(rm_public(), ensure_ascii=False).replace('</', '<\\/'),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
-                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=''.join('<a class="tool-card" href="%s"><span class="tool-n">%02d</span><h3>%s</h3><p>%s</p><span class="more">바로 가기</span></a>' % (link(n, root), i + 1, esc(t), esc(d)) for i, (n, t, d) in enumerate(x for x in TOOLS if x[0] in P)), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -1120,7 +1156,9 @@ def extras():
              '## 서비스']
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
-    lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or '홈', SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or (P[n].get('crumb') or P[n]['title'].split(' |')[0] if n != 'home' else '홈'), SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['', '## 무료 도구 (회원가입 없음)']
+    lines += ['- [%s](%s%s): %s' % (t, SITE, P[n]['path'], d) for n, t, d in TOOLS if n in P]
     lines += ['', '## 서비스 전용 페이지']
     for x in LPS:
         lines += ['', '### [%s](%s%s/)' % (x['nav'], SITE, x['id']), x['description'], '왜 지금: ' + ' '.join('%s: %s' % (t, d) for t, d in x['why']),
