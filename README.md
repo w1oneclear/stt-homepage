@@ -140,7 +140,7 @@ python3 _src/build.py
 - JSON-LD 구조화 데이터: `Organization`+`ProfessionalService`(서비스 카탈로그, 전문 분야), `WebSite`, `BreadcrumbList`, `FAQPage`(홈·FAQ)
 - 시맨틱 HTML: 페이지당 `h1` 1개, `header`/`nav`/`main`/`article`/`footer`, 이미지 대체텍스트
 - FAQ·성공사례·용어 정의가 HTML에 직접 들어 있어 검색엔진과 AI가 그대로 읽을 수 있습니다 (스크립트 렌더링 아님)
-- GEO: 서비스 페이지 "핵심 용어 정리"(AEO, 갱신심사, 정기 자체평가, 기업부설연구소 등 정의형 문장), FAQ의 질문형 제목, `llms.txt`(AI용 사이트 요약), `robots.txt`에서 주요 AI 크롤러 허용
+- GEO: 서비스 페이지 "핵심 용어 정리"(AEO, 갱신심사, 정기 자율 평가, 기업부설연구소 등 정의형 문장), FAQ의 질문형 제목, `llms.txt`(AI용 사이트 요약), `robots.txt`에서 주요 AI 크롤러 허용
 - `sitemap.xml`, 개인정보처리방침은 `noindex`, 404 페이지
 - 이미지 지연 로딩, 크기 지정으로 레이아웃 흔들림 방지
 

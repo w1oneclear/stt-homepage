@@ -445,8 +445,8 @@
       L.cards.forEach(function (k) {
         var c = k.c, r = (c.rows || []).filter(function (x) { return x[0] === '유지 관리'; })[0];
         if (c.group === 'ISO') keep.push([c.name, k.rows[2][1] + '. 인증서 유효기간 3년']);
-        else if (c.id === 'aeo') keep.push([c.name, '공인 유효기간 5년, 매년 정기 자체평가, 만료 6개월 전까지 갱신 신청']);
-        else if (c.id === 'aeo-renew') keep.push([c.name, '갱신 후 5년, 매년 정기 자체평가, 변동사항 보고']);
+        else if (c.id === 'aeo') keep.push([c.name, '공인 유효기간 5년, 매년 정기 자율 평가, 만료 6개월 전까지 갱신 신청']);
+        else if (c.id === 'aeo-renew') keep.push([c.name, '갱신 후 5년, 매년 정기 자율 평가, 변동사항 보고']);
         else keep.push([c.name, r ? r[1] : (KEEP[c.id] || '규격 개정·설계 변경 시 재확인')]);
       });
       return '<div class="rep-head"><div><p class="rep-k">ST&amp;T 맞춤 인증 로드맵 리포트</p><h2>' + (lead.company ? hesc(lead.company) + ' ' : '') + '인증 추진 로드맵</h2>' +
@@ -500,7 +500,7 @@
         var p = c.prep[rd];
         tracks.push({ kind: 'AEO', n: c.name, segs: [{ t: '내부통제·안전관리 체계 정비', a: p[0], b: p[1] }, { t: '관세청 심사', a: c.review[0], b: c.review[1] }] });
         cards.push({ c: c, rows: [['준비 기간', rng(p[0], p[1], '개월')], ['관세청 심사', '약 ' + rng(c.review[0], c.review[1], '개월') + ' (서류심사 60일·현장심사 60일 이내, 보완 기간 제외)'],
-          ['유효기간', c.id === 'aeo' ? '5년, 매년 정기 자체평가' : '만료 6개월 전까지 신청, 1년~1년 6개월 전 준비 시작 권장']] });
+          ['유효기간', c.id === 'aeo' ? '5년, 매년 정기 자율 평가' : '만료 1년 전부터 6개월 전까지 신청, 1년~1년 6개월 전 준비 시작 권장']] });
       });
       sel.filter(function (c) { return c.group === '해외인증'; }).forEach(function (c) {
         var seg = c.seg || '시험·인증';
@@ -596,6 +596,172 @@
       if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
       fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json(); }).then(fin, function () { fin(null); });
+    });
+  }
+
+  /* 인증 만료·심사 일정 알림 (/reminder/): 인증서 날짜 → 예상 일정·D-day·.ics, 메일 알림 신청.
+     ?c=iso27001:2028-03-15,aeo:2024-05-20,cbam: 로 입력 복원(알림 메일의 '일정 수정' 링크도 이 형식) */
+  var rmForm = $('#rmForm'), rmDataEl = $('#rmData');
+  if (rmForm && rmDataEl) {
+    var RMD = JSON.parse(rmDataEl.textContent), RMC = {}, rmVals = {}, rmEv = [];
+    RMD.certs.forEach(function (c) { RMC[c.id] = c; });
+    var pd = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+    var isoD = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var addM = function (d, n) { var x = new Date(d.getFullYear(), d.getMonth() + n, 1); x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x; };
+    var addD = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+    var dd = function (d) { return Math.round((d - today0()) / 86400000); };
+    var ddTxt = function (n) { return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + (-n); };
+    var aTxt = function (a) { return a.map(function (n) { return n ? n + '일 전' : '당일'; }).join('·'); };
+    var sel = function () { return $$('input[name="rc"]:checked', rmForm).map(function (i) { return i.value; }); };
+    /* 인증별 일정 규칙. 근거: ISO/IEC 17021-1, AEO 고시 제13·16조의2·18·19조, EU CBAM 규정, FDA */
+    var rmGen = function () {
+      var out = [], warn = {}, t0 = today0(), lim = addM(t0, 72);
+      var push = function (id, d, t, k, a, n) { out.push({ c: id, d: d, t: t, k: k, a: a, n: n || '' }); };
+      sel().forEach(function (id) {
+        var c = RMC[id], v = pd(rmVals[id]), nm = c.name;
+        if (c.type === 'iso') {
+          if (!v) return;
+          if (v < t0) { warn[id] = '이미 지난 날짜입니다. 갱신된 인증서의 만료일을 넣어 주세요.'; return; }
+          for (var cy = 0; cy < 3; cy++) {
+            var E = addM(v, 36 * cy), S = addM(E, -36), aft = cy ? '갱신 후 예상' : '예상';
+            push(id, addM(S, 12), nm + ' 1차 사후심사 기한(' + aft + ')', 'iso_surv', [90, 30], '주기 시작 후 12개월 이내. 실제 일정은 인증기관 통보가 우선');
+            push(id, addM(S, 24), nm + ' 2차 사후심사 시기(' + aft + ')', 'iso_surv', [90, 30], '매년 1회 사후심사');
+            push(id, E, nm + ' 인증 유효기간 만료' + (cy ? '(갱신 후 예상)' : ''), 'iso_recert', [180, 90, 30, 0], '만료 전에 갱신심사와 인증 결정까지 완료해야 합니다');
+          }
+        } else if (c.type === 'aeo') {
+          if (!v) return;
+          var AE = addD(addM(v, 60), -1);
+          if (AE < t0) { warn[id] = '공인 유효기간(5년)이 이미 지났습니다. 갱신된 공인증서의 발급일을 넣어 주세요.'; return; }
+          for (var k = 1; k <= 4; k++) {
+            var m = addM(v, 12 * k);
+            push(id, new Date(m.getFullYear(), m.getMonth(), 1), 'AEO 정기 자율 평가 실시 월(' + (m.getMonth() + 1) + '월)', 'aeo_self', [30, 0], '공인일자가 속한 달에 평가');
+            push(id, new Date(m.getFullYear(), m.getMonth() + 1, 15), 'AEO 정기 자율 평가서 제출 기한', 'aeo_self', [7, 1], '기한부터 1개월 안에 내지 않으면 통관 혜택이 정지될 수 있습니다(고시 제25조)');
+          }
+          var e1 = addM(v, 12);
+          push(id, e1, 'AEO 관리책임자 첫 교육 이수 기한', 'aeo_edu', [60, 14], '공인일자 기준 1년 이내');
+          [2, 4].forEach(function (g) { var de = new Date(e1.getFullYear() + g, 11, 31); if (de < AE) push(id, de, 'AEO 관리책임자 정기 교육(예상)', 'aeo_edu', [60, 14], '이수 연도 기준 2년마다. 실제 이수 연도로 확인하세요'); });
+          push(id, addM(AE, -15), 'AEO 갱신심사 준비 시작 권장', 'aeo_renew', [0], '서류 정비와 운영 기록 점검에 수개월이 걸립니다');
+          push(id, addM(AE, -12), 'AEO 갱신심사 신청 가능 시작(만료 1년 전)', 'aeo_renew', [0], '만료 1년 전부터 6개월 전까지 신청');
+          push(id, addM(AE, -6), 'AEO 갱신심사 신청 마감(만료 6개월 전)', 'aeo_renew', [60, 30, 7], '고시 제19조');
+          push(id, AE, 'AEO 공인 유효기간 만료', 'aeo_renew', [30, 0], '증서 발급일부터 5년');
+        } else if (c.type === 'cbam') {
+          (RMD.fixed.cbam || []).forEach(function (f) { push(id, pd(f.d), f.t, f.k, f.a); });
+          for (var y = RMD.fixed.cbam_annual_from; y < RMD.fixed.cbam_annual_from + 5; y++)
+            push(id, new Date(y, 8, 30), 'CBAM 연간 신고·인증서 제출 기한(EU 수입자, ' + (y - 1) + '년 수입분)', 'cbam', [90, 30], '그 전에 EU 바이어에게 배출량 자료를 제공해야 합니다');
+          if (v) push(id, v, 'EU 바이어 배출량 자료 제출일', 'cbam', [30, 7]);
+        } else if (c.type === 'fda') {
+          var y0 = t0.getFullYear() % 2 ? t0.getFullYear() + 1 : t0.getFullYear();
+          for (var fy = y0; fy < y0 + 6; fy += 2) {
+            push(id, new Date(fy, 9, 1), 'FDA 식품시설 등록 갱신 기간 시작(' + fy + '.10.1~12.31)', 'fda', [30, 0]);
+            push(id, new Date(fy, 11, 31), 'FDA 식품시설 등록 갱신 마감', 'fda', [30, 7], '짝수 해 10.1~12.31');
+          }
+        } else if (c.type === 'mocra') {
+          if (!v) return;
+          for (var j = 1; j <= 6; j++) {
+            if (j % 2 === 0) push(id, addM(v, 12 * j), 'MoCRA 화장품 시설 등록 갱신(2년마다)', 'mocra', [60, 14], '최초 등록일 기준');
+            push(id, addM(v, 12 * j), 'MoCRA 제품 리스팅 연간 업데이트(예상)', 'mocra', [30], '리스팅 기준일로 확인하세요');
+          }
+        }
+      });
+      out = out.filter(function (e) { return e.d >= t0 && e.d <= lim; }).sort(function (a, b) { return a.d - b.d; });
+      return { ev: out, warn: warn };
+    };
+    var rmParam = function () { return sel().map(function (id) { return id + ':' + (rmVals[id] || ''); }).join(','); };
+    var paintDates = function (warn) {
+      var ids = sel(), box = $('#rmDates');
+      if (!ids.length) { box.innerHTML = '<p class="rc-note">위에서 인증을 고르면 날짜 입력 칸이 나타납니다.</p>'; return; }
+      var have = {};
+      $$('input[data-id]', box).forEach(function (i) { have[i.dataset.id] = 1; });
+      var need = ids.filter(function (id) { return RMD.inputs[RMC[id].type]; });
+      if (need.join() !== Object.keys(have).join()) {
+        box.innerHTML = need.map(function (id) {
+          var c = RMC[id], inp = RMD.inputs[c.type];
+          return '<div class="calc-row rm-row"><label for="rmD_' + id + '"><b>' + hesc(c.name) + '</b> ' + hesc(inp.label) + (inp.req ? '' : ' <small>(선택)</small>') + '</label>' +
+            '<input type="date" id="rmD_' + id + '" data-id="' + id + '" value="' + hesc(rmVals[id] || '') + '" min="2015-01-01" max="2040-12-31">' +
+            '<small class="rm-hint">' + hesc(inp.hint) + '</small><small class="rm-warn" data-w="' + id + '"></small></div>';
+        }).join('') + (ids.some(function (id) { return !RMD.inputs[RMC[id].type]; }) ? '<p class="rc-note">' + ids.filter(function (id) { return !RMD.inputs[RMC[id].type]; }).map(function (id) { return hesc(RMC[id].name); }).join(', ') + '는 날짜 없이 공통 일정으로 계산합니다.</p>' : '');
+        $$('input[data-id]', box).forEach(function (i) { i.addEventListener('change', function () { rmVals[i.dataset.id] = i.value; rmRun(); }); });
+      }
+      $$('[data-w]', box).forEach(function (w) { w.textContent = (warn || {})[w.dataset.w] || ''; });
+    };
+    var rmRun = function () {
+      var g = rmGen(); rmEv = g.ev;
+      paintDates(g.warn);
+      var ids = sel(), p = new URLSearchParams(location.search);
+      if (ids.length) p.set('c', rmParam()); else p.delete('c');
+      p.delete('rep');
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p.toString().replace(/%3A/g, ':').replace(/%2C/g, ',') : '') + location.hash);
+      $('#rmEmpty').hidden = !!rmEv.length; $('#rmOut').hidden = !rmEv.length;
+      if (!rmEv.length) return;
+      var soon = rmEv.filter(function (e) { return dd(e.d) <= 90; }), nx = rmEv[0];
+      $('#rmN').textContent = rmEv.length + '건'; $('#rmSoon').textContent = soon.length + '건';
+      $('#rmNext').textContent = ddTxt(dd(nx.d)); $('#rmNextT').textContent = ymd(nx.d) + ' ' + nx.t;
+      var prep = RMD.prep[nx.k] || [];
+      $('#rmNow').innerHTML = '<p class="rm-now-k">지금 준비할 일 · ' + hesc(RMC[nx.c].name) + '</p><p class="rm-now-t">' + hesc(nx.t) + ' <span>' + ymd(nx.d) + ' (' + ddTxt(dd(nx.d)) + ')</span></p>' +
+        '<ul class="rm-now-l">' + prep.map(function (x) { return '<li>' + hesc(x) + '</li>'; }).join('') + '</ul>';
+      $('#rmTime').innerHTML = rmEv.map(function (e) {
+        var n = dd(e.d);
+        return '<li class="' + (n <= 30 ? 'lv-hi' : '') + '"><time datetime="' + isoD(e.d) + '">' + ymd(e.d) + '</time><span class="rc-dd">' + ddTxt(n) + '</span>' +
+          '<b><span class="rm-tag">' + hesc(RMC[e.c].name) + '</span>' + hesc(e.t.indexOf(RMC[e.c].name + ' ') === 0 ? e.t.slice(RMC[e.c].name.length + 1) : e.t) + '</b><em>' + (e.n ? hesc(e.n) + ' · ' : '') + '알림 ' + aTxt(e.a) + '</em></li>';
+      }).join('');
+    };
+    $$('input[name="rc"]', rmForm).forEach(function (i) { i.addEventListener('change', rmRun); });
+    /* 공유·메일 링크 복원 */
+    (qs.get('c') || '').split(',').forEach(function (x) {
+      var kv = x.split(':'), id = kv[0];
+      if (!RMC[id]) return;
+      var cb = $('input[name="rc"][value="' + id + '"]', rmForm); if (cb) cb.checked = true;
+      if (pd(kv[1])) rmVals[id] = kv[1];
+    });
+    rmRun();
+    /* 캘린더 파일(.ics): 일정마다 알림 시점(VALARM) 포함, 당일 알림은 오전 9시 */
+    var icsEsc = function (s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); };
+    $('#rmIcs').addEventListener('click', function () {
+      var st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+      var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ST&T//Certification Reminder//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:ST&T 인증·심사 일정'];
+      rmEv.forEach(function (e, i) {
+        var d = isoD(e.d).replace(/-/g, ''), d2 = isoD(addD(e.d, 1)).replace(/-/g, '');
+        L.push('BEGIN:VEVENT', 'UID:stt-rm-' + e.c + '-' + d + '-' + i + '@stnt.co.kr', 'DTSTAMP:' + st, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + d2,
+          'SUMMARY:' + icsEsc('[' + RMC[e.c].name + '] ' + e.t),
+          'DESCRIPTION:' + icsEsc((e.n ? e.n + '\n' : '') + '준비할 일: ' + (RMD.prep[e.k] || []).join(' / ') + '\n일정 다시 보기: ' + location.href + '\nST&T stnt.co.kr'),
+          'URL:' + location.href);
+        e.a.forEach(function (n) { L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.t), 'TRIGGER:' + (n ? '-P' + (n - 1) + 'DT15H' : 'PT9H'), 'END:VALARM'); });
+        L.push('END:VEVENT');
+      });
+      L.push('END:VCALENDAR');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([L.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
+      a.download = 'STT-인증일정.ics'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      ga('file_download', { file_name: 'reminder_ics' });
+    });
+    var rcb = $('#rmCopy');
+    rcb.addEventListener('click', function () {
+      var done = function () { rcb.textContent = '링크를 복사했습니다'; setTimeout(function () { rcb.textContent = '이 일정 링크 복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, done); else done();
+    });
+    /* 메일 알림 신청: 같은 이메일로 다시 신청하면 덮어쓰기 */
+    var lead0 = leadGet();
+    if (lead0) { $('#rmEmail').value = lead0.email || ''; $('#rmCompany').value = lead0.company || ''; }
+    $('#rmReg').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = $('#rmMsg'), em = $('#rmEmail').value.trim(), co = $('#rmCompany').value.trim(), nm = $('#rmName').value.trim();
+      if (!rmEv.length) { msg.textContent = '먼저 인증과 날짜를 넣어 일정을 확인해 주세요.'; return; }
+      if (!co) { msg.textContent = '회사명을 입력해 주세요.'; return; }
+      if (!nm) { msg.textContent = '담당자명을 입력해 주세요.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = '이메일 주소를 확인해 주세요.'; return; }
+      if (!$('#rmAgree').checked) { msg.textContent = '개인정보 수집·이용(필수)에 동의해 주세요.'; return; }
+      var btn = $('#rmBtn'); btn.disabled = true; msg.textContent = '신청하고 있습니다…';
+      postJSON({ action: 'reminder', email: em, company: co, name: nm, agree: true, marketing: $('#rmMkt').checked, website: $('#rmHp').value,
+        source: location.pathname + (adSrc() ? ' | ' + adSrc() : ''), input: rmParam(),
+        events: rmEv.slice(0, 120).map(function (x) { return { d: isoD(x.d), c: x.c, t: x.t, k: x.k, a: x.a, n: x.n }; }) }, function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) { msg.textContent = (r && r.message) || '잠시 후 다시 시도해 주세요.'; return; }
+        msg.textContent = ''; leadSet({ email: em, company: co });
+        $('#rmReg').hidden = true; $('#rmDone').hidden = false;
+        $('#rmDoneT').textContent = em + '로 확인 메일을 보내 드렸습니다. 일정을 바꾸려면 날짜를 고친 뒤 같은 이메일로 다시 신청하시면 덮어쓰기됩니다.';
+        ga('sign_up', { method: 'reminder' }); naverConv('sign_up');
+      });
     });
   }
 

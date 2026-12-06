@@ -22,7 +22,7 @@ ASSET_VER = _hash('assets/style.css', 'assets/app.js')
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'reminder', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
 NAV = ['about', 'services', 'lp_aeo', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -147,7 +147,7 @@ def lp_page(x):
         '<div class="sub-hero lp-hero"><div class="wrap"><nav class="crumbs" aria-label="현재 위치"><a href="%sservices/">서비스</a><span>›</span><span>%s</span></nav>'
         '<p class="eyebrow">%s</p><h1>%s</h1><p class="lead">%s</p>'
         '<div class="cta-row"><a class="btn btn-y btn-lg" href="%s">무료 진단·견적 신청</a><a class="btn btn-line btn-lg" href="%s" target="_blank" rel="noopener">카카오톡 문의</a></div>'
-        '<ul class="hero-trust"><li>진단·견적 무료</li><li><a href="%sguarantee/">견적 비교·성과 보장</a></li><li>심사·규제 기한 사전알림</li><li>영업일 1일 이내 회신</li></ul></div></div>'
+        '<ul class="hero-trust"><li>진단·견적 무료</li><li><a href="%sguarantee/">견적 비교·성과 보장</a></li><li><a href="%sreminder/">심사·규제 기한 사전알림</a></li><li>영업일 1일 이내 회신</li></ul></div></div>'
         '<div class="sec sec-gray"><div class="wrap two"><div><p class="kicker">Check</p><h2>이런 상황이라면 지금 시작할 때입니다</h2><ul class="checks">%s</ul></div>'
         '<div class="cta-card"><h3>우리 회사 상황을<br>먼저 진단해 드립니다</h3><p>현재 문서·데이터 수준과 거래처 요구를 확인해 필요한 범위, 기간, 예상 비용과 받을 수 있는 지원사업을 알려 드립니다.</p><a class="btn btn-y" href="%s">무료 진단 신청</a></div></div></div>'
         '<div class="sec"><div class="wrap"><p class="kicker">Why Now</p><h2>왜 지금인가</h2><div class="grid3">%s</div><p class="note">%s 기준 공개 자료를 바탕으로 정리했습니다. 제도와 일정은 바뀔 수 있습니다.</p></div></div>'
@@ -157,7 +157,7 @@ def lp_page(x):
         '<div class="sec"><div class="wrap"><p class="kicker">Knowledge</p><h2>더 알아보기</h2><div class="lp-qna">%s</div><nav class="lp-rel" aria-label="관련 서비스">%s</nav></div></div>'
         '<div class="sec sec-gray"><div class="wrap narrow"><p class="kicker">FAQ</p><h2>%s 자주 묻는 질문</h2><div class="faq">%s</div></div></div>'
         '<div class="band"><div class="wrap band-in"><p>%s, 범위와 비용부터 무료로 확인하세요.</p><a href="%s" class="btn btn-y">상담 신청하기</a></div></div>'
-    ) % (root, esc(x['nav']), esc(x['eyebrow']), x['h1'], esc(x['lead']), cta, esc(C['kakao']), root, pains, cta,
+    ) % (root, esc(x['nav']), esc(x['eyebrow']), x['h1'], esc(x['lead']), cta, esc(C['kakao']), root, root, pains, cta,
          why, esc(x['updated']), steps, dels, esc(x['period']), cta, qn, rel, esc(x['nav']), faq_html([tuple(f) for f in x['faq']]),
          esc(x['nav']), cta)
 
@@ -331,7 +331,7 @@ REPORTS = {
         ('월별 추진 로드맵', '갭 분석, 문서 작성, 운영 기록, 심사까지 단계별 시작·종료 월'),
         ('인증별 준비 문서 체크리스트', 'ISO 공통 문서와 규격별 필수 기록, AEO 4대 공인기준, 해외인증 서류'),
         ('지원사업 신청 체크', '조건에 맞는 정부·지자체 지원사업과 신청 전 확인할 점'),
-        ('취득 이후 유지 일정', '사후심사·갱신심사·정기 자체평가·등록 갱신 시기'),
+        ('취득 이후 유지 일정', '사후심사·갱신심사·정기 자율 평가·등록 갱신 시기'),
     ]),
 }
 
@@ -404,7 +404,7 @@ def calc_periods_html():
         if c['group'] == 'ISO':
             rv, life = '인증기관 1·2단계 심사 약 1개월', '3년, 매년 사후심사'
         elif c['group'] == 'AEO':
-            rv, life = '관세청 심사 약 %d~%d개월' % tuple(c['review']), '5년, 매년 정기 자체평가, 만료 6개월 전까지 갱신 신청'
+            rv, life = '관세청 심사 약 %d~%d개월' % tuple(c['review']), '5년, 매년 정기 자율 평가, 만료 6개월 전까지 갱신 신청'
         else:
             if c.get('seg'):
                 prep, rv, life = c['rows'][0][1], '%s 약 %d~%d개월' % ((c['seg'],) + tuple(c['test'])), c['rows'][1][1]
@@ -535,6 +535,39 @@ def cal_jsonld():
              'mainEntity': {'@type': 'ItemList', 'itemListElement': [
                  {'@type': 'ListItem', 'position': i + 1, 'name': '%s %s' % (e['d'], e['title']), 'url': SITE + e['path']}
                  for i, e in enumerate(x for x in CAL if x['d'] >= TODAY)]}}]
+
+
+# ---- 인증 만료·심사 일정 알림 (/reminder/, _src/reminder.json) ----
+RM = json.load(open(os.path.join(SRC, 'reminder.json'), encoding='utf-8'))
+
+
+def rm_certs_html():
+    return ''.join('<p class="calc-g">%s</p><div class="rc-opts">%s</div>' % (esc(g), ''.join(
+        '<label><input type="checkbox" name="rc" value="%s"><span>%s</span></label>' % (esc(c['id']), esc(c['name']))
+        for c in RM['certs'] if c['g'] == g)) for g in RM['groups'])
+
+
+def rm_rules_html():
+    return ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td><td>%s</td></tr>' % tuple(esc(v) for v in r) for r in RM['rules'])
+
+
+def rm_public():
+    """브라우저(app.js)와 Apps Script 알림 메일이 함께 읽는 공개 데이터 (/reminder.json)"""
+    return {'updated': RM['updated'], 'certs': RM['certs'], 'inputs': RM['inputs'], 'prep': RM['prep'], 'fixed': RM['fixed']}
+
+
+def rm_jsonld():
+    url = SITE + 'reminder/'
+    return [{'@type': 'WebApplication', '@id': url + '#app', 'name': '인증 만료·심사 일정 알림', 'url': url,
+             'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web', 'inLanguage': 'ko-KR',
+             'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'KRW'},
+             'dateModified': RM['updated'], 'publisher': {'@id': SITE + '#org'},
+             'description': P['reminder']['description'],
+             'about': [c['name'] + ' ' + c['full'] for c in RM['certs']],
+             'featureList': ['%s: %s (알림: %s)' % (r[0], r[1], r[2]) for r in RM['rules']] +
+                            ['캘린더 파일(.ics) 저장, 알림 시점 포함', '이메일 알림(회원가입 없음, 언제든 해지)'],
+             'citation': [u for _, u in RM['src']]},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in RM['faq']]}]
 
 
 # ---- 무료 자료실 (/resources/) ----
@@ -827,6 +860,8 @@ def jsonld(name):
         graph += calc_jsonld()
     if name == 'calendar':
         graph += cal_jsonld()
+    if name == 'reminder':
+        graph += rm_jsonld()
     if name == 'resources':
         graph += res_jsonld()
     if name == 'guarantee':
@@ -843,7 +878,8 @@ def jsonld(name):
     return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
 
 
-TOOLS = [('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
+TOOLS = [('reminder', '인증 만료·심사 일정 알림', 'ISO 사후심사·갱신, AEO 정기 자율 평가 기한 자동 계산·메일 알림'),
+         ('diagnosis', '규제 영향 자가진단', '수출 지역·품목으로 해당 규제·일정 확인, 맞춤 리포트 PDF'),
          ('calculator', '인증 기간·지원금 계산기', 'ISO·해외인증·AEO 기간·지원사업, 월별 로드맵 PDF'),
          ('calendar', '규제·지원사업 캘린더', '시행일·마감일을 캘린더·메일로 구독'),
          ('industry', '업종별 가이드', '자동차 부품부터 화장품·식품까지 8개 업종'),
@@ -1033,6 +1069,9 @@ def render(name, body=None):
                 guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
+                rm_certs=rm_certs_html(), rm_rules=rm_rules_html(), rm_faq=faq_html([tuple(f) for f in RM['faq']]), rm_updated=nt_dot(RM['updated']),
+                rm_src=''.join('<li><a href="%s" target="_blank" rel="noopener nofollow">%s ↗</a></li>' % (esc(u), esc(t)) for t, u in RM['src']),
+                rm_data=json.dumps(rm_public(), ensure_ascii=False).replace('</', '<\\/'),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=''.join('<a class="tool-card" href="%s"><span class="tool-n">%02d</span><h3>%s</h3><p>%s</p><span class="more">바로 가기</span></a>' % (link(n, root), i + 1, esc(t), esc(d)) for i, (n, t, d) in enumerate(x for x in TOOLS if x[0] in P)), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
@@ -1114,6 +1153,11 @@ def extras():
     lines += ['- %s 준비 문서: %s' % (c['name'], '; '.join(c['docs'])) for c in CALC['certs'] if c.get('docs')]
     lines += ['- 지원사업 %s: %s' % (x['name'], x['desc']) for x in CALC['support']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CALC['faq']]
+    lines += ['', '## 인증 만료·심사 일정 알림 (%sreminder/, %s 기준)' % (SITE, RM['updated']),
+              '인증서 날짜 하나만 넣으면 ISO 사후심사·갱신, AEO 정기 자율 평가·갱신심사 신청·관리책임자 교육, EU CBAM 연간 신고, 미국 FDA·MoCRA 등록 갱신 일정을 계산해 캘린더(.ics)로 저장하거나 기한 전 메일 알림을 받는 무료 도구(회원가입 없음). 계산 기준:']
+    lines += ['- %s: %s 알림 시점: %s. 근거: %s' % tuple(r) for r in RM['rules']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in RM['faq']]
+    lines += ['- 출처: %s %s' % (t, u) for t, u in RM['src']]
     lines += ['', '## 수출 규제·지원사업 캘린더 (%scalendar/, 구독 %scalendar.ics)' % (SITE, SITE)]
     lines += ['- %s [%s] %s' % (e['d'], e['region'], e['title']) for e in CAL if e['d'] >= TODAY]
     lines += ['', '## 업종별 수출 규제·인증 가이드 (%sindustry/)' % SITE]
@@ -1124,6 +1168,7 @@ def extras():
     open(os.path.join(OUT, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
     open(os.path.join(OUT, 'calendar.ics'), 'w', encoding='utf-8', newline='').write(ics_text())
     open(os.path.join(OUT, 'calendar.json'), 'w', encoding='utf-8').write(cal_json())
+    open(os.path.join(OUT, 'reminder.json'), 'w', encoding='utf-8').write(json.dumps(rm_public(), ensure_ascii=False, indent=1))
     nf = render('home').replace('', '')  # ensure home exists
     h = open(nf, encoding='utf-8').read()
     m = re.search(r'<main id="main">.*?</main>', h, re.S)
