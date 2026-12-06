@@ -3,6 +3,10 @@
   "studio_url": "https://script.google.com/macros/s/AKfycbw1G_VEeGw97vz3ppecsJ42VPCpmPsqS56rKuRwMkYIfks6yNc-04vasbnnsIWHrsGp/exec",
   "apps_script_url": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec",
   "naver_verification": "",
+  "ga4_id": "G-5YQ6GVC5DZ",
+  "ga4_id_help": "구글 애널리틱스(GA4) Google 태그 ID(GTM-… 새 형식) 또는 측정 ID(G-…). 넣고 빌드하면 모든 공개 페이지에 GA4가 켜지고 상담·리포트·자료·구독 신청과 카카오톡 클릭이 이벤트로 전송되며, 개인정보처리방침에 분석도구 안내가 붙습니다. 비우면 꺼집니다.",
+  "naver_wa": "",
+  "naver_wa_help": "네이버 애널리틱스 사이트 ID 또는 검색광고 프리미엄 로그분석 AccountId(s_로 시작) 중 하나. 네이버 정책상 둘은 동시에 쓸 수 없어 한 칸만 둡니다. 광고 집행 전에는 네이버 애널리틱스 ID, 광고 전환추적 신청 후에는 s_ ID로 바꿔 넣으세요(s_ ID일 때만 광고 유입·전환 전송). 비우면 꺼집니다.",
   "google_verification": "",
   "company": {
     "name": "ST&T 주식회사",

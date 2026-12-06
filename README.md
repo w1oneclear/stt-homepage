@@ -120,6 +120,20 @@ python3 _src/build.py
 
 **빙(Bing) 웹마스터 도구**: 구글 서치콘솔 계정으로 가져오기를 하면 1분 안에 끝납니다. ChatGPT 검색 등 일부 AI 검색이 빙 색인을 활용합니다.
 
+## 5-1. 방문자 분석 (GA4 · 네이버)
+
+`_src/site.json`에 ID를 넣고 `python3 _src/build.py`로 빌드하면 켜지고, 비우면 꺼집니다(코드 없음).
+
+| 설정값 | 넣는 값 | 비고 |
+|---|---|---|
+| `ga4_id` | GA4 Google 태그 ID `GTM-…`(새 형식) 또는 측정 ID `G-…` | head에 async 로딩, 페이지 표시를 막지 않음 |
+| `naver_wa` | 네이버 애널리틱스 사이트 ID **또는** 프리미엄 로그분석 `s_…` | 네이버 정책상 둘 중 하나만. `s_`일 때만 광고 유입·전환(wcs.trans) 전송 |
+
+- 보내는 이벤트(GA4): `generate_lead`(상담·견적 비교·지식센터 질문, method로 구분), `sign_up`(무료 도구 리포트·자료 신청), `subscribe`(브리핑 구독), `kakao_click`(카카오톡 링크 클릭). GA4 관리 > 이벤트에서 `generate_lead`·`sign_up`·`kakao_click`을 **주요 이벤트**로 표시하세요.
+- 네이버 프리미엄 로그분석 전환: `lead`·`sign_up`·`subscribe`.
+- 이름·연락처·이메일은 어떤 분석도구로도 보내지 않습니다. 켜진 도구는 개인정보처리방침 6조에 자동 표기됩니다.
+- `/studio/`(내부 프로그램 진입)는 분석에서 제외합니다.
+
 ## 6. 적용된 SEO·GEO 항목
 
 - 페이지마다 고유한 `title`, `description`, `canonical`, Open Graph·트위터 카드(공유 이미지 `og.png`)
