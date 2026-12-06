@@ -1,0 +1,83 @@
+  <div class="sub-hero rc-hero"><div class="wrap rc-hero-in">
+    <div><p class="eyebrow">Certification Reminder</p><h1>인증 만료·심사 일정 알림</h1>
+    <p class="lead">인증서 날짜 하나만 넣으면 ISO 사후심사·갱신 시기, AEO 정기 자율 평가·갱신심사 신청 기한·관리책임자 교육, EU CBAM 신고 일정이 자동으로 계산됩니다. 내 캘린더에 저장하거나, 이메일을 남기면 기한 전에 미리 알려 드립니다.</p>
+    <p class="rc-basis">ISO/IEC 17021-1 · 관세청 AEO 고시(제2026-60호) · EU CBAM 규정 반영 · {{rm_updated}} 기준 · 회원가입 없이 무료</p></div>
+    <div class="cal-subs">
+      <a class="cal-sub" href="#rm-tool"><b>1. 인증·날짜 입력</b><span>보유한 인증을 고르고 인증서 날짜 하나만</span></a>
+      <a class="cal-sub" href="#rm-tool"><b>2. 일정 바로 확인</b><span>D-day와 지금 준비할 일, 캘린더(.ics) 저장</span></a>
+      <a class="cal-sub" href="#rm-alert"><b>3. 메일로 미리 알림</b><span>기한 180·90·30일 전 등 단계별 알림</span></a>
+    </div>
+  </div></div>
+
+  <div class="sec rc-sec" id="rm-tool">
+    <div class="wrap rc-layout">
+      <form class="rc-form" id="rmForm" onsubmit="return false">
+        <fieldset><legend><b>1</b> 보유한 인증·신고 <small>복수 선택</small></legend>{{rm_certs}}</fieldset>
+        <fieldset><legend><b>2</b> 인증서 날짜</legend>
+          <div class="rm-dates" id="rmDates"><p class="rc-note">위에서 인증을 고르면 날짜 입력 칸이 나타납니다.</p></div>
+        </fieldset>
+        <p class="rc-note">입력한 날짜는 저장되거나 전송되지 않습니다. 아래에서 메일 알림을 신청할 때만 전달됩니다.</p>
+      </form>
+
+      <section class="rc-res" aria-live="polite" aria-label="일정 계산 결과">
+        <div class="rc-empty" id="rmEmpty"><p class="rc-empty-t">왼쪽에서 인증을 고르고 날짜를 넣으세요.</p><p>예) ISO 27001 만료일 2028.03.15 → 1·2차 사후심사 예상 시기와 갱신 준비 시작일<br>AEO 증서 발급일 2024.05.20 → 매년 정기 자율 평가 제출 기한과 갱신심사 신청 기간</p></div>
+        <div id="rmOut" hidden>
+          <div class="rc-sum">
+            <div class="rc-kpi"><b id="rmN">0건</b><span>앞으로 챙길 일정</span></div>
+            <div class="rc-kpi"><b id="rmSoon">0건</b><span>90일 이내 일정</span></div>
+            <div class="rc-kpi rc-kpi-next"><b id="rmNext">-</b><span id="rmNextT">가장 가까운 일정</span></div>
+          </div>
+          <div class="rm-now" id="rmNow"></div>
+          <div class="rm-bar"><h2 class="rc-h">전체 일정</h2><div class="rm-acts"><button type="button" class="btn btn-navy btn-sm" id="rmIcs">내 캘린더에 저장(.ics)</button><button type="button" class="rm-copy" id="rmCopy">이 일정 링크 복사</button></div></div>
+          <ol class="rc-time rm-time" id="rmTime"></ol>
+          <p class="rc-note">예상 일정은 국제 기준과 고시를 바탕으로 계산한 참고값입니다. 실제 심사일은 인증기관 통보, AEO 일정은 관세청 안내가 우선합니다. 캘린더 파일에는 알림 시점이 함께 들어 있어 메일 신청 없이도 휴대폰·PC 캘린더 알림을 받을 수 있습니다.</p>
+
+          <div class="lock rm-alert" id="rm-alert">
+            <div class="lock-info"><p class="lock-k">무료 · 회원가입 없음 · 언제든 해지</p>
+              <p class="lock-t">기한 전에 <b>메일로 미리 알려 드립니다</b></p>
+              <ul class="lock-list"><li><b>단계별 알림</b>만료 180·90·30일 전, AEO 정기 자율 평가 제출 7일 전 등</li><li><b>준비할 일 체크리스트</b>알림마다 지금 할 일과 준비 서류</li><li><b>일정 수정·해지</b>메일 하단 링크로 언제든</li></ul></div>
+            <form class="lock-form" id="rmReg" novalidate>
+              <label class="sr" for="rmCompany">회사명</label><input id="rmCompany" required maxlength="100" placeholder="회사명" autocomplete="organization">
+              <label class="sr" for="rmName">담당자명</label><input id="rmName" required maxlength="50" placeholder="담당자명" autocomplete="name">
+              <label class="sr" for="rmEmail">이메일</label><input id="rmEmail" type="email" required placeholder="알림 받을 이메일" autocomplete="email" maxlength="200">
+              <input type="text" id="rmHp" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+              <label class="cal-agree"><input type="checkbox" id="rmAgree" required> <span>(필수) 일정 알림 발송을 위한 회사명·담당자명·이메일·인증 일정 수집·이용에 동의합니다. 보유 기간: 알림 해지 시 즉시 파기, 해지하지 않으면 마지막 일정 후 1년. <a href="{{root}}privacy/" target="_blank">개인정보처리방침</a></span></label>
+              <label class="cal-agree"><input type="checkbox" id="rmMkt"> <span>(선택) 상담·서비스 안내와 주간 수출 규제 브리핑 등 광고성 정보 수신에 동의합니다. 동의하지 않아도 일정 알림은 받을 수 있습니다.</span></label>
+              <button type="submit" class="btn btn-y btn-block" id="rmBtn">무료 알림 신청</button>
+              <p class="cal-msg" id="rmMsg" role="status"></p>
+            </form>
+            <div class="lock-done" id="rmDone" hidden><p class="lock-t">알림 신청이 완료되었습니다</p><p id="rmDoneT">확인 메일을 보내 드렸습니다. 일정을 바꾸려면 날짜를 고친 뒤 같은 이메일로 다시 신청하시면 덮어쓰기됩니다.</p></div>
+          </div>
+
+          <div class="rc-cta">
+            <div><p class="rc-cta-t">갱신·사후심사, 이번에는 미리 준비하세요</p><p>심사 일정과 준비 범위, 인증기관·컨설팅 견적 비교까지 무료로 안내해 드립니다. 영업일 1일 이내 연락드립니다.</p></div>
+            <div class="rc-cta-btns"><a class="btn btn-y" id="rmCta" href="{{root}}contact/?interest=%EA%B0%B1%EC%8B%A0%C2%B7%EC%82%AC%ED%9B%84%EC%8B%AC%EC%82%AC&amp;ref=reminder">갱신 준비 무료 상담</a><a class="btn btn-line" href="{{kakao}}" target="_blank" rel="noopener">카카오톡으로 묻기</a></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sec sec-gray" id="rm-rules">
+    <div class="wrap">
+      <p class="kicker">Rules</p><h2>알림 기준과 근거</h2>
+      <p class="body">일정은 아래 국제 기준과 고시·규정으로 계산합니다. 제도가 바뀌면 이 표와 알림 일정을 함께 고칩니다.</p>
+      <div class="rc-table-wrap"><table class="rc-table rm-table"><thead><tr><th scope="col">항목</th><th scope="col">기준</th><th scope="col">알림 시점</th><th scope="col">근거</th></tr></thead><tbody>{{rm_rules}}</tbody></table></div>
+      <ul class="rm-src">{{rm_src}}</ul>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="wrap two">
+      <div><p class="kicker">FAQ</p><h2>인증 일정 자주 묻는 질문</h2><div class="faq">{{rm_faq}}</div></div>
+      <aside class="cal-side">
+        <a class="q-rc" href="{{root}}calendar/"><b>모든 기업 공통 규제 일정은 규제 캘린더에서</b><span>CBAM·EUDR·UFLPA 시행일과 지원사업 마감일을 캘린더·주간 메일로</span></a>
+        <a class="q-rc" href="{{root}}calculator/"><b>새로 받을 인증의 기간·지원금 계산</b><span>ISO·AEO·해외인증 준비 기간과 심사일수, 정부 지원사업</span></a>
+        <a class="q-rc" href="{{root}}aeo/"><b>AEO 갱신심사·정기 자율 평가 대응</b><span>공인 유지부터 등급 관리까지</span></a>
+        <a class="q-rc" href="{{root}}iso-27001/"><b>ISO 27001 정보보안 인증</b><span>사후심사·갱신과 적용 범위 확대</span></a>
+        <a class="q-rc" href="{{root}}guarantee/"><b>갱신 견적, 비교해 보셨나요?</b><span>ST&amp;T 견적 비교 보장·인증 성과 보장</span></a>
+      </aside>
+    </div>
+  </div>
+
+  <script type="application/json" id="rmData">{{rm_data}}</script>
