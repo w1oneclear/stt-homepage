@@ -966,7 +966,7 @@ def analytics_tail(name):
     if not NWA or name in NO_ANALYTICS:
         return ''
     # 네이버 공식 설치 형태 그대로(검수 시 인식되도록), 본문 맨 끝이라 화면 표시를 막지 않음
-    return ('\n<script src="//wcs.naver.net/wcslog.js"></script>\n'
+    return ('\n<script src="//wcs.pstatic.net/wcslog.js"></script>\n'
             '<script>if(!wcs_add)var wcs_add={{}};wcs_add["wa"]={w};if(window.wcs){{{inf}wcs_do();}}</script>'
             ).format(w=json.dumps(NWA), inf='wcs.inflow("stnt.co.kr");' if NWA_PREMIUM else '')
 
