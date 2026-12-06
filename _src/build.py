@@ -950,6 +950,11 @@ def analytics_head(name):
     # GA4: head 에 async 로딩(렌더링 차단 없음). page_type 으로 페이지 종류 구분
     if not GA4 or name in NO_ANALYTICS:
         return ''
+    if GA4.startswith('GTM-'):
+        # 2026년 10월 이후 GA4 "Google 태그 설정"이 안내하는 새 형식(gtm.js + gtag, config 없이 컨테이너가 초기화)
+        return ('<script async src="https://www.googletagmanager.com/gtm.js?id={id}"></script>\n'
+                '<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
+                'gtag("js",new Date());</script>\n').format(id=esc(GA4))
     return ('<script async src="https://www.googletagmanager.com/gtag/js?id={id}"></script>\n'
             '<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
             'gtag("js",new Date());gtag("config",{idj},{{page_type:{pt}}});</script>\n').format(

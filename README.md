@@ -126,7 +126,7 @@ python3 _src/build.py
 
 | 설정값 | 넣는 값 | 비고 |
 |---|---|---|
-| `ga4_id` | GA4 측정 ID `G-XXXXXXX` | head에 async 로딩, 페이지 표시를 막지 않음 |
+| `ga4_id` | GA4 Google 태그 ID `GTM-…`(새 형식) 또는 측정 ID `G-…` | head에 async 로딩, 페이지 표시를 막지 않음 |
 | `naver_wa` | 네이버 애널리틱스 사이트 ID **또는** 프리미엄 로그분석 `s_…` | 네이버 정책상 둘 중 하나만. `s_`일 때만 광고 유입·전환(wcs.trans) 전송 |
 
 - 보내는 이벤트(GA4): `generate_lead`(상담·견적 비교·지식센터 질문, method로 구분), `sign_up`(무료 도구 리포트·자료 신청), `subscribe`(브리핑 구독), `kakao_click`(카카오톡 링크 클릭). GA4 관리 > 이벤트에서 `generate_lead`·`sign_up`·`kakao_click`을 **주요 이벤트**로 표시하세요.
