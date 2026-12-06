@@ -6,6 +6,34 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var qs = new URLSearchParams(location.search);
 
+  /* 광고 유입 기록: 첫 방문 페이지의 utm_*·네이버 광고 클릭(NaPm)을 이 탭에 저장해 상담·리포트 신청서 source 에 함께 남김 */
+  var SRC_KEY = 'stt_src';
+  try {
+    if (!sessionStorage.getItem(SRC_KEY)) {
+      var sp = [];
+      ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) { if (qs.get(k)) sp.push(k.slice(4) + '=' + qs.get(k).slice(0, 60)); });
+      if (qs.get('NaPm') || qs.get('n_media')) sp.push('naver_ad');
+      if (sp.length) sessionStorage.setItem(SRC_KEY, '[광고] ' + sp.join(' ') + ' @' + location.pathname);
+    }
+  } catch (e) { /* 저장 불가 시 기록 생략 */ }
+  var adSrc = function () { try { return sessionStorage.getItem(SRC_KEY) || ''; } catch (e) { return ''; } };
+  /* 네이버 프리미엄 로그분석 전환 (site.json naver_wa 가 있을 때만): lead=상담신청, sign_up=리포트·자료 신청, subscribe=브리핑 구독 */
+  var naverConv = function (type) {
+    try {
+      if (!CFG.nwa || !window.wcs) return;
+      window.wcs_add = window.wcs_add || {}; window.wcs_add.wa = CFG.nwa;
+      window.wcs.trans({ type: type });
+    } catch (e) { /* 측정 실패는 무시 */ }
+  };
+
+  /* GA4 이벤트 (site.json ga4_id 가 있을 때만 gtag 존재). 개인정보(이름·연락처·이메일)는 보내지 않음 */
+  var ga = function (ev, p) { try { if (typeof window.gtag === 'function') window.gtag('event', ev, p || {}); } catch (e) { /* 무시 */ } };
+  /* 카카오톡 문의 클릭 (하단 바·본문·푸터 어디서든) */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="pf.kakao.com"]') : null;
+    if (a) ga('kakao_click', { link_url: a.href, page_type: CFG.page || '' });
+  }, true);
+
   /* 모바일 메뉴 */
   var menuBtn = $('#menuBtn'), gnb = $('#gnb');
   if (menuBtn && gnb) {
@@ -208,7 +236,7 @@
     var link = function () { var u = new URLSearchParams(location.search); u.set('rep', '1'); return location.origin + location.pathname + '?' + u.toString(); };
     var send = function (lead, mkt, el, fin) {
       postJSON({ action: 'report', kind: kind, email: lead.email, company: lead.company, agree: true, marketing: !!mkt,
-        website: el ? el.value : '', source: location.pathname, summary: ctx().summary.slice(0, 1000), link: link() }, fin);
+        website: el ? el.value : '', source: location.pathname + (adSrc() ? ' | ' + adSrc() : ''), summary: ctx().summary.slice(0, 1000), link: link() }, fin);
     };
     var paint = function () {
       form.hidden = open; done.hidden = !open; rep.hidden = !open;
@@ -234,7 +262,8 @@
         paint();
         $('#' + k + 'LMsg2').textContent = '같은 리포트 링크를 ' + em + '로 보내 드렸습니다.';
         rep.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { method: 'report_' + kind });
+        ga('sign_up', { method: 'report_' + kind });
+        naverConv('sign_up');
       });
     });
     $('#' + k + 'LMail').addEventListener('click', function () {
@@ -562,7 +591,7 @@
       var fin = function (r) {
         btn.disabled = false;
         msg.textContent = r && r.ok ? '구독 신청이 완료되었습니다. 확인 메일을 보내 드렸습니다.' : ((r && r.message) || '잠시 후 다시 시도해 주세요.');
-        if (r && r.ok) sf.reset();
+        if (r && r.ok) { sf.reset(); ga('subscribe', { method: 'briefing' }); naverConv('subscribe'); }
       };
       if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
       fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
@@ -579,12 +608,12 @@
     if (!$('#resAgree').checked) { msg.textContent = '개인정보 수집·이용에 동의해 주세요.'; return; }
     var btn = $('#resBtn'); btn.disabled = true; msg.textContent = '처리 중입니다…';
     var body = { action: 'resource', doc: 'checklist-2027', email: em, company: $('#resCompany').value.trim(), agree: true,
-      marketing: $('#resMkt').checked, website: $('#resHp').value, source: location.pathname };
+      marketing: $('#resMkt').checked, website: $('#resHp').value, source: location.pathname + (adSrc() ? ' | ' + adSrc() : '') };
     var fin = function (r) {
       btn.disabled = false;
       if (r && r.ok) {
         msg.textContent = '아래 버튼으로 내려받으세요. 같은 링크를 메일로도 보내 드렸습니다.';
-        $('#resDown').hidden = false; btn.hidden = true;
+        $('#resDown').hidden = false; btn.hidden = true; ga('sign_up', { method: 'resource_checklist' }); naverConv('sign_up');
       } else msg.textContent = (r && r.message) || '잠시 후 다시 시도해 주세요.';
     };
     if (!CFG.endpoint) { setTimeout(function () { fin({ ok: true }); }, 300); return; }
@@ -708,7 +737,7 @@
     if (QMODE) fd.message = '[지식센터 질문]' + ($('#f-publish').checked ? '[게시 동의]' : '[게시 미동의]') + ' ' + fd.message;
     if (QUOTE) fd.message = (quoteMsg() + (fd.message ? '\n' + fd.message : '')).slice(0, 3000);
     fd.agree = true; fd.diagnosis = diagIn;
-    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '') + (QUOTE ? ' | 견적 비교' : '');
+    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '') + (QUOTE ? ' | 견적 비교' : '') + (adSrc() ? ' | ' + adSrc() : '');
 
     var btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수 중...';
@@ -723,7 +752,8 @@
         $('#doneBox').insertBefore(tip, $('#doneBox .btn'));
       }
       window.scrollTo(0, 0);
-      if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead');
+      ga('generate_lead', { method: QUOTE ? 'quote_compare' : (QMODE ? 'qna_question' : 'consult'), interest: (qs.get('interest') || '').slice(0, 60) });
+      naverConv('lead');
     }
     if (!CFG.endpoint) { setTimeout(function () { done({ ok: true, ticket: 'STT-PREVIEW-001' }); }, 400); return; }
     fetch(CFG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(fd) })

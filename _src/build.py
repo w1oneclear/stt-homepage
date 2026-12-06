@@ -922,6 +922,50 @@ def footer(name, root):
         esc(C['hours']), link('privacy', root), link('guarantee', root), link('contact', root), datetime.date.today().year, fbar)
 
 
+GA4 = (cfg.get('ga4_id') or '').strip()
+NWA = (cfg.get('naver_wa') or '').strip()
+NWA_PREMIUM = NWA.startswith('s_')
+NO_ANALYTICS = ('studio',)  # 내부 프로그램 진입 페이지는 분석 제외
+
+
+def privacy_analytics_html():
+    # 개인정보처리방침 '자동 수집 장치' 조항: 켜진 분석도구만 표기
+    tools = []
+    if GA4:
+        tools.append('Google 애널리틱스(Google LLC, 미국 서버에서 처리)')
+    if NWA:
+        tools.append('네이버 프리미엄 로그분석(네이버 주식회사, 분석 대행 NHN DATA)' if NWA_PREMIUM else '네이버 애널리틱스(네이버 주식회사)')
+    if not tools:
+        return ''
+    return ('<h3>6. 자동 수집 장치(쿠키)의 설치·운영 및 거부</h3>'
+            '<p>회사는 홈페이지 이용 현황 분석과 서비스·광고 성과 개선을 위해 %s를 이용합니다. 이 도구들은 쿠키 등을 통해 '
+            '방문 일시, 방문·유입 경로(검색어·광고 클릭 정보 포함), 이용한 페이지, 기기·브라우저 정보, 상담·자료 신청 완료 여부를 '
+            '개인을 알아볼 수 없는 형태로 수집합니다. 상담 신청서에 적은 이름·연락처·이메일은 분석도구로 전송하지 않습니다.</p>'
+            '<p>이용자는 웹브라우저 설정(예: Chrome 설정 &gt; 개인정보 및 보안 &gt; 서드파티 쿠키)에서 쿠키 저장을 거부하거나 삭제할 수 있으며, '
+            'Google 애널리틱스는 Google이 제공하는 차단 브라우저 부가기능(tools.google.com/dlpage/gaoptout)으로도 수집을 거부할 수 있습니다. '
+            '쿠키를 거부해도 사이트 이용에는 제한이 없습니다.</p>') % ', '.join(tools)
+
+
+def analytics_head(name):
+    # GA4: head 에 async 로딩(렌더링 차단 없음). page_type 으로 페이지 종류 구분
+    if not GA4 or name in NO_ANALYTICS:
+        return ''
+    return ('<script async src="https://www.googletagmanager.com/gtag/js?id={id}"></script>\n'
+            '<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
+            'gtag("js",new Date());gtag("config",{idj},{{page_type:{pt}}});</script>\n').format(
+        id=esc(GA4), idj=json.dumps(GA4), pt=json.dumps(name.split('_')[0]))
+
+
+def analytics_tail(name):
+    # 네이버 애널리틱스/프리미엄 로그분석: 본문 뒤에 로딩. s_ ID(광고 전환추적)일 때만 광고 유입(inflow) 기록
+    if not NWA or name in NO_ANALYTICS:
+        return ''
+    # 네이버 공식 설치 형태 그대로(검수 시 인식되도록), 본문 맨 끝이라 화면 표시를 막지 않음
+    return ('\n<script src="//wcs.naver.net/wcslog.js"></script>\n'
+            '<script>if(!wcs_add)var wcs_add={{}};wcs_add["wa"]={w};if(window.wcs){{{inf}wcs_do();}}</script>'
+            ).format(w=json.dumps(NWA), inf='wcs.inflow("stnt.co.kr");' if NWA_PREMIUM else '')
+
+
 def head(name, root):
     p = P[name]
     url = SITE + p['path']
@@ -948,7 +992,7 @@ def head(name, root):
             '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
             '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">\n'
-            '<link rel="stylesheet" href="{root}assets/style.css?v={ver}">\n{ld}\n</head>\n').format(
+            '<link rel="stylesheet" href="{root}assets/style.css?v={ver}">\n{ga}{ld}\n</head>\n').format(ga=analytics_head(name), 
         ogt=p.get('og_type', 'website'), t=esc(p['title']), d=esc(p['description']), r=robots, u=esc(url), v=v, s=SITE, root=root, ld=jsonld(name), ver=ASSET_VER)
 
 
@@ -974,6 +1018,7 @@ def render(name, body=None):
                 calc_table=calc_table_html(), calc_periods=calc_periods_html(), calc_faq=faq_html(CALC['faq']),
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
+                privacy_ads=privacy_analytics_html(), privacy_dept_no=('7' if (GA4 or NWA) else '6'),
                 guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
@@ -985,10 +1030,12 @@ def render(name, body=None):
     if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
         body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
         body = body.replace('href="../"', 'href="../index.html"')
-    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name}, ensure_ascii=False)
+    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name,
+                        'nwa': NWA if (NWA_PREMIUM and name not in NO_ANALYTICS) else ''}, ensure_ascii=False)
+    nwa_js = analytics_tail(name)
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
-           '\n<script>window.STT=%s;</script>\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, root, ASSET_VER))
+           '\n<script>window.STT=%s;</script>%s\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, nwa_js, root, ASSET_VER))
     out = os.path.join(OUT, P[name]['path'], 'index.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(doc)
@@ -1093,6 +1140,8 @@ def extras():
         st = re.sub(r'<meta property="og:[^>]*>\n?', '', st)
         st = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', '', st, flags=re.S)
         st = re.sub(r'<div class="fbar" id="fbar">.*?</div>', '', st, count=1, flags=re.S)
+        # 내부 프로그램 진입 페이지는 방문자 분석 제외
+        st = st.replace(analytics_head('home'), '').replace(analytics_tail('home'), '').replace('"nwa": %s' % json.dumps(NWA if NWA_PREMIUM else ''), '"nwa": ""')
         st = st.replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
         st = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, st).replace('href="./"', 'href="%s"' % SITE)
         os.makedirs(os.path.join(OUT, 'studio'), exist_ok=True)
