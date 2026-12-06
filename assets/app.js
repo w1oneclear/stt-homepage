@@ -762,3 +762,8 @@
       .catch(function () { done({ ok: false }); });
   });
 })();
+
+/* 휴대폰 홈 화면에 앱처럼 추가(PWA): 실제 사이트(https)에서만 서비스워커 등록 */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}

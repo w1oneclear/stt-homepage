@@ -994,7 +994,13 @@ def head(name, root):
             '<meta name="supported-color-schemes" content="light">\n'
             '<script>try{{if(/SamsungBrowser/.test(navigator.userAgent)&&matchMedia("(prefers-color-scheme: dark)").matches){{document.documentElement.classList.add("sb-dark");document.querySelector(\'meta[name=color-scheme]\').content="dark"}}}}catch(e){{}}</script>\n'
             '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
-            '<link rel="apple-touch-icon" href="{root}assets/img/favicon.png">\n'
+            '<link rel="apple-touch-icon" sizes="180x180" href="{root}assets/img/apple-touch-icon.png">\n'
+            '<link rel="manifest" href="{root}manifest.webmanifest">\n'
+            '<meta name="mobile-web-app-capable" content="yes">\n'
+            '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+            '<meta name="apple-mobile-web-app-title" content="ST&amp;T">\n'
+            '<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
+            '<meta name="application-name" content="ST&amp;T">\n'
             '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>\n'
             '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">\n'
             '<link rel="stylesheet" href="{root}assets/style.css?v={ver}">\n{ga}{ld}\n</head>\n').format(ga=analytics_head(name), 
@@ -1126,7 +1132,7 @@ def extras():
                                 '<div class="cta-row"><a class="btn btn-y" href="%s">홈으로</a></div></div></div></main>' % SITE) + h[m.end():]
     notfound = notfound.replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex">')
     # 404는 어느 경로에서든 열리므로 상대경로를 절대경로로
-    notfound = notfound.replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
+    notfound = notfound.replace('href="manifest.webmanifest', 'href="%smanifest.webmanifest' % SITE).replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
     notfound = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, notfound).replace('href="./"', 'href="%s"' % SITE)
     if not PREVIEW:
         open(os.path.join(OUT, '404.html'), 'w', encoding='utf-8').write(notfound)
@@ -1147,7 +1153,7 @@ def extras():
         st = re.sub(r'<div class="fbar" id="fbar">.*?</div>', '', st, count=1, flags=re.S)
         # 내부 프로그램 진입 페이지는 방문자 분석 제외
         st = st.replace(analytics_head('home'), '').replace(analytics_tail('home'), '').replace('"nwa": %s' % json.dumps(NWA if NWA_PREMIUM else ''), '"nwa": ""')
-        st = st.replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
+        st = st.replace('href="manifest.webmanifest', 'href="%smanifest.webmanifest' % SITE).replace('href="assets/', 'href="%sassets/' % SITE).replace('src="assets/', 'src="%sassets/' % SITE)
         st = re.sub(r'href="(?!https?:|#|tel:|mailto:)([a-z]+/)', r'href="%s\1' % SITE, st).replace('href="./"', 'href="%s"' % SITE)
         os.makedirs(os.path.join(OUT, 'studio'), exist_ok=True)
         open(os.path.join(OUT, 'studio', 'index.html'), 'w', encoding='utf-8').write(st)

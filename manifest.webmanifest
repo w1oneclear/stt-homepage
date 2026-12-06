@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "ST&T 에스티앤티 인증 컨설팅",
+  "short_name": "ST&T",
+  "description": "ISO·ESG·AEO·CBAM·공급망 추적 인증 컨설팅. 수출입 기업 공고·지원사업, 인증 기간·지원금 계산기, 상담 신청을 바로 이용하세요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#141421",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "상담 신청", "url": "/contact/", "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192"}]},
+    {"name": "공고·지원사업", "url": "/notices/", "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192"}]},
+    {"name": "인증 기간·지원금 계산기", "url": "/calculator/", "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192"}]}
+  ]
+}
