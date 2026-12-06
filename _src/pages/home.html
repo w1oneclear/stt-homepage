@@ -7,6 +7,7 @@
         <div class="cta-row">
           <a href="{{root}}contact/" class="btn btn-y btn-lg">무료 진단 신청</a>
           <a href="{{kakao}}" class="btn btn-line btn-lg" target="_blank" rel="noopener">카카오톡 문의</a>
+          <a href="#home-tools" class="btn btn-ghost-y btn-lg">무료 도구 써보기</a>
         </div>
         <nav class="hero-svc" aria-label="서비스 바로가기">
           <!--if:iso--><a href="{{root}}services/#svc-iso">ISO 인증</a><a href="{{root}}iso-27001/">정보보안 27001</a><a href="{{root}}iso-42001/">AI 42001</a><!--/if:iso-->
@@ -38,6 +39,14 @@
         <div class="roll-ctl"><button type="button" class="roll-dot is-on" data-to="0" aria-label="공고·지원사업"></button><button type="button" class="roll-dot" data-to="1" aria-label="지식센터"></button><button type="button" class="roll-dot" data-to="2" aria-label="관리체계 로드맵"></button></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 무료 도구: 히어로 바로 아래 (대표님 2026-12-07 결정) -->
+  <div class="sec sec-gray sec-tools" id="home-tools">
+    <div class="wrap">
+      <div class="sec-head"><div><p class="kicker">Free Tools · 회원가입 없음</p><h2>회원가입 없이 바로 쓰는 무료 도구</h2><p class="sec-lead">우리 회사에 해당하는 수출 규제, 인증 준비 기간과 지원금, 보유 인증의 심사 기한을 직접 확인해 보세요. 결과는 바로 보이고, 상세 리포트는 이메일로 받아 보실 수 있습니다.</p></div></div>
+      {{tool_cards}}
     </div>
   </div>
 
@@ -131,14 +140,6 @@
         <a class="cal-sub" href="{{root}}calendar/#cal-mail"><b>메일로 매주 받기</b><span>월요일 아침, 이번 주 일정과 새 공고 요약</span></a>
         <a class="cal-sub" href="{{kakao_friend}}" target="_blank" rel="noopener"><b>카카오톡 채널 추가</b><span>주요 일정 소식을 카카오톡으로</span></a>
       </div>
-    </div>
-  </div>
-
-  <!-- 무료 도구 -->
-  <div class="sec sec-tools" id="home-tools">
-    <div class="wrap">
-      <div class="sec-head"><div><p class="kicker">Free Tools</p><h2>회원가입 없이 바로 쓰는 무료 도구</h2><p class="sec-lead">우리 회사에 해당하는 수출 규제, 인증 준비 기간과 지원금, 다가오는 시행일을 직접 확인해 보세요.</p></div></div>
-      <div class="tool-grid">{{tool_cards}}</div>
     </div>
   </div>
 
