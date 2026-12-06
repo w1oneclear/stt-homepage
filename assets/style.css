@@ -982,3 +982,8 @@ td .rep-lv{margin-left:0}.rep-lv.hi{background:#FDECE4;color:#B23A0B}.rep-lv.opp
   .tool-mini{padding:13px 40px 13px 16px}.tool-minis{gap:10px;margin-top:10px}
   .hero .cta-row .btn-line,.hero .cta-row .btn-ghost-y{flex:1 1 0;padding:0 12px;font-size:15px}
 }
+
+/* 공고 카드 관련 링크(내부 링크) */
+.nrel{margin-top:12px;font-size:13.5px;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.nrel b{font-size:12px;color:var(--muted,#6b7280);font-weight:700}
+.nrel a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}

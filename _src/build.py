@@ -177,6 +177,19 @@ def lp_jsonld(name):
 NT = json.load(open(os.path.join(SRC, 'notices.json'), encoding='utf-8'))
 NCAT = dict((c['id'], c) for c in NT['cats'])
 NREG = dict((r['id'], r['name']) for r in NT.get('regions', []))
+# 공고 분야 → 관련 서비스 페이지(내부 링크, 검색최적화)
+NSVC = {'aeo': ('aeo/', 'AEO 공인 컨설팅'), 'iso': ('services/#svc-iso', 'ISO 인증 컨설팅'), 'esg': ('esg/', 'ESG 경영 컨설팅'),
+        'trace': ('services/#svc-trace', '공급망 Trace 대응'), 'cbam': ('cbam/', 'CBAM 신고 대응'),
+        'global': ('services/#svc-global', '해외인증 컨설팅'), 'trade': ('diagnosis/', '규제 영향 자가진단')}
+
+
+def nt_related(x, root):
+    href, name = NSVC.get(x['cat'], ('services/', '서비스 안내'))
+    out = ['<a href="%s%s">%s</a>' % (root, href, esc(name))]
+    q = next((q for q in QITEMS if q['cat'] == x['cat']), None) if x['cat'] in QCAT else None
+    if q:
+        out.append('<a href="%s%s">%s</a>' % (root, P['qna_' + q['id']]['path'], esc(q['q'])))
+    return '<p class="nrel"><b>관련</b>%s</p>' % ''.join(out)
 TODAY = datetime.date.today().isoformat()
 
 
@@ -211,13 +224,13 @@ def nt_card(x, root):
     return ('<article class="ncard%s" data-type="%s" data-cat="%s" data-region="%s" data-deadline="%s" data-text="%s" id="%s">'
             '<div class="ncard-top"><span class="ntag %s">%s</span>' + ('<span class="nreg">%s</span>' % esc(reg) if reg else '') + '<span class="ncat">%s</span><span class="dday" aria-live="off"></span></div>'
             '<h3>%s</h3><p class="nmeta">%s · %s 게시%s</p>'
-            '<p class="nsum">%s</p><div class="npoint"><b>실무 포인트</b><p>%s</p></div>'
+            '<p class="nsum">%s</p><div class="npoint"><b>실무 포인트</b><p>%s</p></div>%s'
             '<div class="nfoot"><a class="nsrc" href="%s" target="_blank" rel="noopener nofollow">원문 보기 ↗<small>%s</small></a>'
             '<a class="btn btn-navy btn-sm" href="%scontact/?%s">%s</a></div></article>') % (
         ' is-prog' if prog else '', x['type'], x['cat'], esc(x.get('region', '')), esc(dl), esc(' '.join([x['title'], x['org'], x['summary'], x['point'], c['name'], reg])), esc(x['id']),
         'prog' if prog else 'noti', '지원사업' if prog else '중요 공고', esc(c['name']),
         esc(x['title']), esc(x['org']), nt_dot(x['date']), (' · <b class="nwhen">%s</b>' % esc(when)) if when else '',
-        esc(x['summary']), esc(x['point']), esc(x['url']), esc(x['src']), root, cta_q, cta)
+        esc(x['summary']), esc(x['point']), nt_related(x, root), esc(x['url']), esc(x['src']), root, cta_q, cta)
 
 
 def nt_cats_html():
@@ -275,7 +288,10 @@ def nt_jsonld():
     return [{'@type': 'CollectionPage', '@id': SITE + 'notices/#page', 'url': SITE + 'notices/',
              'name': '수출입 기업 공고·지원사업', 'inLanguage': 'ko-KR', 'dateModified': NT['updated'],
              'mainEntity': {'@type': 'ItemList', 'itemListElement': [
-                 {'@type': 'ListItem', 'position': i + 1, 'name': x['title'], 'url': SITE + 'notices/#' + x['id']}
+                 {'@type': 'ListItem', 'position': i + 1, 'url': SITE + 'notices/#' + x['id'],
+                  'item': {'@type': 'Article', 'headline': x['title'], 'description': x['summary'], 'datePublished': x['date'],
+                           'url': SITE + 'notices/#' + x['id'], 'inLanguage': 'ko-KR', 'isBasedOn': x['url'],
+                           'about': NCAT[x['cat']]['name'], 'publisher': {'@id': SITE + '#org'}}}
                  for i, x in enumerate(NITEMS)]}}]
 
 
