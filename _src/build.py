@@ -994,7 +994,7 @@ def head(name, root):
             '<meta name="supported-color-schemes" content="light">\n'
             '<script>try{{if(/SamsungBrowser/.test(navigator.userAgent)&&matchMedia("(prefers-color-scheme: dark)").matches){{document.documentElement.classList.add("sb-dark");document.querySelector(\'meta[name=color-scheme]\').content="dark"}}}}catch(e){{}}</script>\n'
             '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
-            '<link rel="apple-touch-icon" sizes="180x180" href="{root}assets/img/apple-touch-icon.png">\n'
+            '<link rel="apple-touch-icon" sizes="180x180" href="{root}assets/img/apple-touch-icon.png?v=2">\n'
             '<link rel="manifest" href="{root}manifest.webmanifest">\n'
             '<meta name="mobile-web-app-capable" content="yes">\n'
             '<meta name="apple-mobile-web-app-capable" content="yes">\n'

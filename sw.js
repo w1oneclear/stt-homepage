@@ -1,7 +1,7 @@
 /* ST&T 홈페이지 서비스워커: 휴대폰 홈 화면 앱 설치 + 오프라인 기본 화면.
    페이지(HTML)는 항상 네트워크 우선이라 공고·글 업데이트가 캐시에 막히지 않습니다.
    다른 사이트(분석·폰트·상담폼 전송)와 POST 요청은 건드리지 않습니다. */
-var CACHE = 'stt-v1';
+var CACHE = 'stt-v2';
 var CORE = ['/', '/assets/img/icon-192.png', '/assets/img/logo.png'];
 
 self.addEventListener('install', function (e) {
