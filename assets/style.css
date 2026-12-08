@@ -927,6 +927,7 @@ td .rep-lv{margin-left:0}.rep-lv.hi{background:#FDECE4;color:#B23A0B}.rep-lv.opp
 .aeo-pts li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}.aeo-pts b{margin:1px 0 0}
 .hero h1 .h1-sub{display:block;font-size:.5em;line-height:1.4;font-weight:700;color:rgba(255,255,255,.82);letter-spacing:-.01em;margin-bottom:10px}
 .hero .lead{word-break:keep-all}
+.hero .lead-hook{color:#fff;font-weight:700}
 .hero .nw{white-space:nowrap}
 
 /* 인증 만료·심사 일정 알림 (/reminder/) */
