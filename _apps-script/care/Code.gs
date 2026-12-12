@@ -79,7 +79,7 @@ function route_(q) {
     'member.invite': memberInvite_, 'member.remove': memberRemove_,
     'cert.save': certSave_, 'cert.delete': certDelete_,
     'input.get': inputGet_, 'input.save': inputSave_,
-    'file.upload': fileUpload_, 'file.list': fileList_, 'file.get': fileGet_, 'file.delete': fileDelete_,
+    'cert.ocr': certOcr_, 'file.upload': fileUpload_, 'file.list': fileList_, 'file.get': fileGet_, 'file.delete': fileDelete_,
     'pack.save': packSave_, 'log.list': logList_,
     'apply.save': applySave_, 'apply.list': applyList_, 'doc.make': docMake_, 'doc.request': docRequest_, 'admin.apply': adminApply_, 'apply.paid': applyPaid_,
     'plan.request': planRequest_, 'pay.billing': payBilling_,
@@ -385,6 +385,39 @@ function inputSave_(me, q) {
 function folder_(me, year) {
   const root = DriveApp.getFolderById(me.co[12]), it = root.getFoldersByName(String(year));
   return it.hasNext() ? it.next() : root.createFolder(String(year));
+}
+// 인증서 자동 인식: 업로드한 PDF·사진을 구글 문서로 변환(OCR)해 글자를 읽고 CareCalc.parseCert 로 값을 찾습니다.
+// 원본 인증서는 고객 자료 폴더에 보관하고, 변환용 임시 문서는 바로 휴지통으로 보냅니다.
+function certOcr_(me, q) {
+  needActive_(me);
+  const name = str_(q.name, 120).replace(/[\\/:*?"<>|]/g, '_') || 'certificate';
+  const mime = str_(q.mime, 100);
+  if (!/^(application\/pdf|image\/(jpeg|png|gif|bmp|webp))$/.test(mime)) return { ok: false, message: 'PDF 또는 사진(JPG·PNG) 파일을 올려 주세요.' };
+  const bytes = Utilities.base64Decode(String(q.b64 || ''));
+  if (!bytes.length || bytes.length > CARE.MAX_FILE_MB * 1048576) return { ok: false, message: '파일 하나는 ' + CARE.MAX_FILE_MB + 'MB까지 올릴 수 있습니다.' };
+  const saved = storeFile_(me, '', String(new Date().getFullYear()), 'cert', '인증서_' + name, Utilities.newBlob(bytes, mime, name), '인증서 원본');
+  let text = '', tmpId = '';
+  try {
+    const boundary = 'stt' + rand_().slice(0, 12);
+    const meta = JSON.stringify({ name: 'OCR_' + name, mimeType: 'application/vnd.google-apps.document' });
+    const head = Utilities.newBlob('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + boundary + '\r\nContent-Type: ' + mime + '\r\n\r\n').getBytes();
+    const tail = Utilities.newBlob('\r\n--' + boundary + '--').getBytes();
+    const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=ko&fields=id', {
+      method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: head.concat(bytes).concat(tail),
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+    });
+    if (res.getResponseCode() >= 300) throw new Error('OCR ' + res.getResponseCode());
+    tmpId = JSON.parse(res.getContentText()).id;
+    text = DocumentApp.openById(tmpId).getBody().getText();
+  } catch (e) {
+    console.log('cert.ocr 실패: ' + e);
+    return { ok: true, fields: {}, fileId: saved.id, message: '인증서 글자를 읽지 못했습니다. 직접 입력해 주세요. (원본은 보관함에 저장했습니다)' };
+  } finally {
+    if (tmpId) try { DriveApp.getFileById(tmpId).setTrashed(true); } catch (e2) { /* 무시 */ }
+  }
+  const fields = CareCalc.parseCert(text);
+  log_(me.cid, me.email, '인증서 자동 인식', name, Object.keys(fields).filter(function (k) { return fields[k]; }).join(','));
+  return { ok: true, fields: fields, fileId: saved.id };
 }
 function fileUpload_(me, q) {
   needActive_(me);
@@ -753,7 +786,7 @@ function dailyCare() {
         const key = c[0] + '|' + t.id + '|' + t.due + '|' + t.dday;
         const due = [14, 3, 0].indexOf(t.dday) > -1, over = t.dday < 0 && t.dday >= -60 && dow === 1;
         if ((due || over) && !sent[key]) {
-          items.push('<li>' + esc_(std) + ' · ' + esc_(t.title) + ' <span style="color:' + (t.dday < 0 ? '#c62828' : '#2F568E') + '">' + (t.dday < 0 ? '기한 ' + (-t.dday) + '일 지남' : t.dday === 0 ? '오늘 마감' : 'D-' + t.dday) + '</span> (' + t.due + ', ' + esc_(t.form) + ')</li>');
+          items.push('<li>' + esc_(std) + ' · ' + esc_(t.title) + ' <span style="color:' + (t.dday < 0 ? '#c62828' : '#2F568E') + '">' + (t.dday < 0 ? '기한 ' + (-t.dday) + '일 지남' : t.dday === 0 ? '오늘 마감' : 'D-' + t.dday) + '</span> (' + t.due + ', ' + esc_(t.form) + ')' + (t.evReq ? ' · 실행 자료 ' + t.evGot + '/' + t.evReq + ' 제출' + (t.inputDone ? '' : ' · 기록 입력 전') : '') + '</li>');
           marks.push(key);
         }
       });
@@ -870,7 +903,10 @@ var CareCalc = (function () {
         else if (k.half != null) done = filled(((data && data.analysis) || {})[du[2]]);
         else if (k.sec) done = secDone(schema, k.sec, data);
         else done = false;
-        out.push({ phase: k.phase || '', id: k.id + (du[1] ? '-' + du[1] : ''), title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), done: !!done });
+        // 실행 자료(증빙) 업로드: 가이드의 필수 자료가 모두 올라와야 완료
+        var iid = k.id + (du[1] ? '-' + du[1] : ''), G = (schema.guide && k.g) ? schema.guide[k.g] : null, EV = (data && data._ev && data._ev[iid]) || {};
+        var evReq = G && G.ev ? G.ev.filter(function (e) { return e.req; }) : [], evGot = evReq.filter(function (e) { return EV[e.k] && EV[e.k].length; }).length;
+        out.push({ phase: k.phase || '', id: iid, g: k.g || '', title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), inputDone: !!done, evReq: evReq.length, evGot: evGot, done: !!done && evGot === evReq.length });
       });
     });
     out.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
@@ -882,5 +918,37 @@ var CareCalc = (function () {
     var r = std.sections.map(function (s) { return secRate(schema, s, data); });
     return Math.round(100 * r.reduce(function (a, b) { return a + b; }, 0) / r.length);
   }
-  return { docsFor: docsFor, d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
+  // 인증서 글자(OCR 결과)에서 규격·인증번호·인증일·만료일·범위·인증기관을 찾아 냅니다. 못 찾은 값은 비워 둡니다.
+  function parseCert(text) {
+    var T = String(text || '').replace(/\r/g, ''), one = T.replace(/\s+/g, ' '), out = {};
+    var stds = [['iso27701', /27701/], ['iso27001', /27001/], ['iso42001', /42001/], ['iso37001', /37001/], ['iso50001', /50001/], ['iso45001', /45001|OHSAS\s*18001/i], ['iso14001', /14001/], ['iso9001', /9001/]];
+    for (var i = 0; i < stds.length; i++) if (stds[i][1].test(one)) { out.std = stds[i][0]; break; }
+    var no = one.match(/(?:인증\s*번호|등록\s*번호|Certificate\s*(?:No\.?|Number)|Cert\.?\s*No\.?|Registration\s*(?:No\.?|Number))\s*[:：.]?\s*([A-Z0-9]{1,6}[\s\-]?[A-Z0-9][A-Z0-9\-\/\.]{2,30})/i);
+    if (no) out.certNo = no[1].replace(/[.\-\/]+$/, '');
+    var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    var pad = function (n) { return ('0' + n).slice(-2); }, dates = [];
+    var add = function (y, m, d, at) { y = +y; m = +m; d = +d; if (y > 1990 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) dates.push({ v: y + '-' + pad(m) + '-' + pad(d), at: at }); };
+    var re1 = /(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/g, m1;
+    while ((m1 = re1.exec(one))) add(m1[1], m1[2], m1[3], m1.index);
+    var re2 = /(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([A-Za-z]{3})[a-z]*\.?[\s\-,]+(\d{4})/g, m2;
+    while ((m2 = re2.exec(one))) if (MON[m2[2].toLowerCase()]) add(m2[3], MON[m2[2].toLowerCase()], m2[1], m2.index);
+    var re3 = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/g, m3;
+    while ((m3 = re3.exec(one))) if (MON[m3[1].toLowerCase()]) add(m3[3], MON[m3[1].toLowerCase()], m3[2], m3.index);
+    var near = function (re) { var best = null; one.replace(re, function (mm, a, b) { var p = typeof a === 'number' ? a : b; dates.forEach(function (x) { var dd = x.at - p; if (dd >= 0 && dd < 60 && (!best || dd < best.dd)) best = { v: x.v, dd: dd }; }); return mm; }); return best && best.v; };
+    out.expiry = near(/(?:만료|유효\s*기간|유효기한|Expir\w*|Valid\s*(?:until|to|through)|Valid\w*\s*Date)/gi) || '';
+    out.issue = near(/(?:인증일|최초\s*인증|발행일|발급일|등록일|Issue\s*Date|Date\s*of\s*(?:Issue|Certification)|Original\s*(?:Certification|Approval)|Certification\s*Date|Effective\s*Date|Initial\s*Certification)/gi) || '';
+    var vs = dates.map(function (x) { return x.v; }).sort();
+    if (!out.expiry && vs.length > 1) out.expiry = vs[vs.length - 1];
+    if (!out.issue && vs.length) {
+      var e = out.expiry ? d0(out.expiry) : null, cand = vs.filter(function (v) { return v !== out.expiry; });
+      if (e) { var three = iso(addD(addM(e, -36), 1)); cand.sort(function (a, b) { return Math.abs(d0(a) - d0(three)) - Math.abs(d0(b) - d0(three)); }); }
+      out.issue = cand[0] || '';
+    }
+    var sc = T.match(/(?:인증\s*범위|적용\s*범위|Scope(?:\s*of\s*(?:Certification|Registration|Supply))?)\s*[:：]?\s*([\s\S]{4,400}?)(?:\n\s*\n|인증\s*번호|Certificate\s*No|유효|Valid|인증일|Issue|$)/i);
+    if (sc) out.scope = sc[1].replace(/\s+/g, ' ').trim().slice(0, 300);
+    var bd = one.match(/([가-힣A-Za-z()]{2,20}(?:인증원|인증센터|품질원|표준협회|인증㈜|인증\(주\)))/) || one.match(/\b(KFQ|KSA|KMR|BSI|DNV|SGS|TÜV\s?\w*|TUV\s?\w*|Bureau Veritas|LRQA|Intertek|DQS|ICR|KAB|KTL|KTR|KCL|NQA)\b/i);
+    if (bd) out.body = bd[1];
+    return out;
+  }
+  return { parseCert: parseCert, docsFor: docsFor, d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
 })();
