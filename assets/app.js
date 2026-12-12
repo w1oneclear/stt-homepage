@@ -933,3 +933,23 @@
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
 }
+
+/* 인증 케어 로그인 상태: 모든 페이지 상단에 '마이페이지 · 로그아웃' 표시(모바일 메뉴 포함) */
+(function () {
+  var TK = 'stt_care_token';
+  function set(on) {
+    var a = document.querySelector('.gnb-login:not(.gnb-logout)'); if (!a) return;
+    var base = a.getAttribute('data-base') || a.getAttribute('href').replace(/#.*$/, '');
+    a.setAttribute('data-base', base);
+    a.textContent = on ? '마이페이지' : '로그인';
+    a.classList.toggle('is-in', !!on);
+    a.setAttribute('href', base + (on ? '#/home' : ''));
+    var out = document.querySelector('.gnb-logout');
+    if (on && !out) { out = document.createElement('a'); out.className = 'gnb-login gnb-logout'; out.rel = 'nofollow'; out.textContent = '로그아웃'; out.href = base + '#/logout'; a.parentNode.insertBefore(out, a.nextSibling); }
+    if (!on && out) out.parentNode.removeChild(out);
+  }
+  window.sttLoginHeader = set;
+  var t = ''; try { t = localStorage.getItem(TK) || ''; } catch (e) { /* 무시 */ }
+  set(!!t);
+  window.addEventListener('storage', function (e) { if (e.key === TK) set(!!e.newValue); });
+})();

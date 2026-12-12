@@ -36,8 +36,8 @@ const CARE = {
 const TABS = {
   company: ['회사ID', '회사명', '사업자등록번호', '업종', '대표전화', '요금제', '상태', '체험종료일', '이용종료일', '결제주기', '결제방식', '가입일', '폴더ID', '세금계산서 메일', '메모', '대표자명', '사업장 주소', '업태', '종목', '세금계산서 담당자'],
   user: ['이메일', '이름', '연락처', '회사ID', '역할', '상태', '가입일', '최근 로그인', '알림 수신', '약관 동의일', '광고 수신 동의'],
-  cert: ['인증ID', '회사ID', '규격', '인증번호', '인증기관', '인증일', '만료일', '다음 심사일(지정)', '심사 구분(지정)', '인증 범위', '등록일', '수정일', '단계(cert/build)', '목표 인증 심사일'],
-  apply: ['신청ID', '회사ID', '인증ID', '심사연도', '구분', '상태', '신청 내용(JSON)', '작성일', '수정일', '작성자', '확정 심사일', 'ST&T 메모', '심사비(원, 인증기관 청구)', '납부 안내(인증기관 계좌 등)', '납부 기한', '납부 상태', '세금계산서(인증기관 발행)'],
+  cert: ['인증ID', '회사ID', '규격', '인증번호', '인증기관', '인증일', '만료일', '다음 심사일(지정)', '심사 구분(지정)', '인증 범위', '등록일', '수정일', '단계(cert/build)', '목표 인증 심사일', '상시 인원', '사업장', '현재 문서 수준'],
+  apply: ['신청ID', '회사ID', '인증ID', '심사연도', '구분', '상태', '신청 내용(JSON)', '작성일', '수정일', '작성자', '확정 심사일', 'ST&T 메모', '심사비(원, 인증기관 청구)', '납부 안내(인증기관 계좌 등)', '납부 기한', '납부 상태', '세금계산서(인증기관 발행)', '인증기관(ST&T 지정)'],
   input: ['회사ID', '인증ID', '심사연도', '입력(JSON)', '수정일', '수정자'],
   file: ['파일ID', '회사ID', '인증ID', '심사연도', '분류', '파일명', '크기(byte)', '올린 사람', '올린 날', '종류'],
   log: ['일시', '회사ID', '이메일', '작업', '대상', '내용'],
@@ -246,7 +246,7 @@ function needOwner_(me) { if (me.role !== 'owner' && !me.admin) fail_('회사 �
 
 /* ===================== 내 정보·회사 ===================== */
 function certObj_(r) {
-  return { id: r[0], std: r[2], certNo: r[3], body: r[4], issue: ymd_(r[5]), expiry: ymd_(r[6]), nextAudit: ymd_(r[7]), nextType: r[8], scope: r[9], updated: ymd_(r[11]), mode: r[12] === 'build' ? 'build' : 'cert', target: ymd_(r[13]) };
+  return { id: r[0], std: r[2], certNo: r[3], body: r[4], issue: ymd_(r[5]), expiry: ymd_(r[6]), nextAudit: ymd_(r[7]), nextType: r[8], scope: r[9], updated: ymd_(r[11]), mode: r[12] === 'build' ? 'build' : 'cert', target: ymd_(r[13]), staff: r[14], sites: r[15], docLevel: r[16] };
 }
 function meGet_(me) {
   const co = me.co, users = rows_('user').filter(function (r) { return r[3] === me.cid && r[5] !== '삭제'; });
@@ -333,7 +333,7 @@ function certSave_(me, q) {
   if (build && !/^\d{4}-\d{2}-\d{2}$/.test(c.target || '')) return { ok: false, message: '목표 인증 심사일(희망 시기)을 입력해 주세요.' };
   return lock_(function () {
     const mine = rows_('cert').filter(function (r) { return r[1] === me.cid; });
-    const row = [c.id || '', me.cid, c.std, str_(c.certNo, 60), str_(c.body, 80), build ? '' : c.issue, build ? '' : (c.expiry || ''), c.nextAudit || '', str_(c.nextType, 30), str_(c.scope, 500), '', now_(), build ? 'build' : 'cert', build ? c.target : ''];
+    const row = [c.id || '', me.cid, c.std, str_(c.certNo, 60), str_(c.body, 80), build ? '' : c.issue, build ? '' : (c.expiry || ''), c.nextAudit || '', str_(c.nextType, 30), str_(c.scope, 500), '', now_(), build ? 'build' : 'cert', build ? c.target : '', build ? str_(c.staff, 20) : '', build ? str_(c.sites, 200) : '', build ? str_(c.docLevel, 60) : ''];
     const old = c.id && mine.filter(function (r) { return r[0] === c.id; })[0];
     if (old) { row[10] = old[10]; setRow_('cert', old._row, row); log_(me.cid, me.email, '인증 수정', c.std, ''); return { ok: true, id: c.id }; }
     if (mine.length >= plan_(me.co).stds) return { ok: false, message: '현재 요금제에서 관리할 수 있는 규격 수(' + plan_(me.co).stds + '종)를 넘었습니다. 요금제를 올려 주세요.' };
@@ -524,7 +524,7 @@ function extend_(co, planId, cycle, method) {
 /* ===================== 심사 신청(ST&T 접수 대행) ===================== */
 // 고객이 신청서를 작성 → "ST&T에 접수 대행 요청" → 관리자가 인증기관에 접수하고 상태·확정일을 바꾸면 고객 화면·일정이 따라 바뀝니다.
 function applyObj_(r) {
-  return { id: r[0], certId: r[2], year: String(r[3]), kind: r[4], status: r[5], data: safeJSON_(r[6]), created: ymd_(r[7]), updated: ymd_(r[8]), by: r[9], date: ymd_(r[10]), memo: r[11], fee: r[12], payInfo: r[13], payDue: ymd_(r[14]), paid: r[15], tax: r[16] };
+  return { id: r[0], certId: r[2], year: String(r[3]), kind: r[4], status: r[5], data: safeJSON_(r[6]), created: ymd_(r[7]), updated: ymd_(r[8]), by: r[9], date: ymd_(r[10]), memo: r[11], fee: r[12], payInfo: r[13], payDue: ymd_(r[14]), paid: r[15], tax: r[16], cb: r[17] };
 }
 // 인증기관에 전달할 세금계산서 발행 정보(공급받는자). 등록번호·수신 메일은 필수, 나머지는 인증기관 요청 시 필요.
 function taxInfo_(co) {
@@ -552,7 +552,7 @@ function applySave_(me, q) {
     if (old && ['작성 중', 'ST&T 제출 요청'].indexOf(old[5]) < 0) return { ok: false, message: '인증기관에 접수된 신청서는 고칠 수 없습니다. 변경은 ST&T에 연락해 주세요.' };
     const status = q.submit ? 'ST&T 제출 요청' : (old ? old[5] : '작성 중');
     const id = old ? old[0] : 'A' + Utilities.formatDate(now_(), 'Asia/Seoul', 'yyMMdd') + rand_().slice(0, 5).toUpperCase();
-    const row = [id, me.cid, cert[0], str_(q.year, 4), d.kind, status, body, old ? old[7] : now_(), now_(), me.email, old ? old[10] : '', old ? old[11] : '', old ? old[12] : '', old ? old[13] : '', old ? old[14] : '', old ? old[15] : '', old ? old[16] : ''];
+    const row = [id, me.cid, cert[0], str_(q.year, 4), d.kind, status, body, old ? old[7] : now_(), now_(), me.email, old ? old[10] : '', old ? old[11] : '', old ? old[12] : '', old ? old[13] : '', old ? old[14] : '', old ? old[15] : '', old ? old[16] : '', old ? old[17] : ''];
     if (old) setRow_('apply', old._row, row); else append_('apply', row);
     log_(me.cid, me.email, q.submit ? '심사 신청(접수 대행 요청)' : '신청서 저장', d.kind, id);
     if (q.submit) {
@@ -563,7 +563,7 @@ function applySave_(me, q) {
         '<p><b>세금계산서 발행 정보</b>(접수 시 인증기관에 전달)</p>' + taxHtml_(me.co) +
         '<p>인증기관에 접수한 뒤 마이페이지 관리자 탭에서 상태와 확정 심사일을 바꿔 주세요. 발행 정보를 인증기관에 전달했으면 세금계산서 칸을 "발행 요청함"으로 바꿔 주세요. 신청 ID ' + id + '</p>');
       mail_(me.email, '[ST&T 인증 케어] ' + std + ' ' + d.kind + ' 신청을 받았습니다',
-        '<p>' + esc_(me.co[1]) + '의 ' + esc_(std) + ' ' + esc_(d.kind) + ' 신청서를 받았습니다. ST&amp;T가 인증기관(' + esc_(d.cb || '추천 예정') + ')에 접수를 대행하고, 심사 일정이 확정되면 마이페이지와 메일로 알려 드립니다.</p><p>희망 심사일: ' + esc_(d.want || '-') + '</p>');
+        '<p>' + esc_(me.co[1]) + '의 ' + esc_(std) + ' ' + esc_(d.kind) + ' 신청서를 받았습니다. ST&amp;T가 심사비 견적과 심사 일정을 안내하고 접수를 대행합니다. 일정이 확정되면 마이페이지와 메일로 알려 드립니다.</p><p>희망 심사일: ' + esc_(d.want || '-') + '</p>');
     }
     return { ok: true, id: id, status: status };
   });
@@ -582,6 +582,7 @@ function adminApply_(me, q) {
     if (q.fee != null) setCell_('apply', r._row, 13, String(q.fee).replace(/[^0-9]/g, ''));
     if (q.payInfo != null) setCell_('apply', r._row, 14, str_(q.payInfo, 300));
     if (q.payDue != null) setCell_('apply', r._row, 15, q.payDue);
+    if (q.cb != null) setCell_('apply', r._row, 18, str_(q.cb, 80)); // 인증기관은 ST&T가 지정(고객에게 묻지 않음)
     if (q.fee && !r[15]) setCell_('apply', r._row, 16, '납부 대기');
     const taxSt = ['', '발행 요청함', '발행됨'].indexOf(q.tax) > -1 && String(r[16] || '').indexOf('수령 확인') !== 0 ? q.tax : null;
     if (taxSt != null && taxSt !== r[16]) setCell_('apply', r._row, 17, taxSt);
@@ -597,7 +598,7 @@ function adminApply_(me, q) {
     const to = rows_('user').filter(function (u) { return u[3] === r[1] && u[4] === 'owner' && u[5] === '사용'; })[0];
     if (to) mail_(to[0], '[ST&T 인증 케어] 심사 신청 진행 상황: ' + q.status,
       '<p>' + esc_(r[4]) + ' 신청이 <b>' + esc_(q.status) + '</b> 단계가 되었습니다.' + (q.date ? ' 심사일: <b>' + esc_(q.date) + '</b>' : '') + '</p>' + (q.memo ? '<p>' + esc_(q.memo) + '</p>' : '') +
-      (q.fee ? '<p><b>심사비 납부 안내</b>(인증기관에 직접 납부): ' + Number(String(q.fee).replace(/[^0-9]/g, '')).toLocaleString() + '원 · ' + esc_(q.payInfo || '') + (q.payDue ? ' · 기한 ' + esc_(q.payDue) : '') + '<br>입금자명은 회사 상호로 해 주세요. 납부 후 마이페이지에서 "납부 완료 알리기"를 눌러 주세요.</p>' +
+      (q.fee ? '<p><b>심사비 안내</b>(ST&amp;T 견적, 심사 기관에 직접 납부): ' + Number(String(q.fee).replace(/[^0-9]/g, '')).toLocaleString() + '원 · ' + esc_(q.payInfo || '') + (q.payDue ? ' · 기한 ' + esc_(q.payDue) : '') + '<br>입금자명은 회사 상호로 해 주세요. 납부 후 마이페이지에서 "납부 완료 알리기"를 눌러 주세요.</p>' +
        '<p><b>세금계산서</b>: 심사비 세금계산서는 인증기관(공급자)이 귀사(공급받는자) 앞으로 발행합니다. ST&amp;T가 접수 때 아래 발행 정보를 인증기관에 전달했습니다. 받으신 뒤 마이페이지 증빙 파일에 올리고 "세금계산서 받음"을 눌러 주세요. ST&amp;T 인증 케어 구독료 세금계산서(공급자 에스티앤티 주식회사)와는 별개입니다.</p>' + taxHtml_(rows_('company').filter(function (c) { return c[0] === r[1]; })[0] || []) : '') +
       (q.tax === '발행됨' && taxSt === '발행됨' ? '<p><b>인증기관이 심사비 세금계산서를 발행했다고 알려 왔습니다.</b> 받으신 메일함(' + esc_((rows_('company').filter(function (c) { return c[0] === r[1]; })[0] || [])[13] || '') + ')을 확인해 주세요.</p>' : '') +
       '<p><a href="' + site_() + 'my/">마이페이지에서 확인하기</a></p>');
