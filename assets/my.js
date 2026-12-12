@@ -211,7 +211,10 @@
           else if (k.half != null) done = filled(((data && data.analysis) || {})[du[2]]);
           else if (k.sec) done = secDone(schema, k.sec, data);
           else done = false;
-          out.push({ phase: k.phase || '', id: k.id + (du[1] ? '-' + du[1] : ''), title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), done: !!done });
+          // 실행 자료(증빙) 업로드: 가이드의 필수 자료가 모두 올라와야 완료
+          var iid = k.id + (du[1] ? '-' + du[1] : ''), G = (schema.guide && k.g) ? schema.guide[k.g] : null, EV = (data && data._ev && data._ev[iid]) || {};
+          var evReq = G && G.ev ? G.ev.filter(function (e) { return e.req; }) : [], evGot = evReq.filter(function (e) { return EV[e.k] && EV[e.k].length; }).length;
+          out.push({ phase: k.phase || '', id: iid, g: k.g || '', title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), inputDone: !!done, evReq: evReq.length, evGot: evGot, done: !!done && evGot === evReq.length });
         });
       });
       out.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
@@ -223,7 +226,39 @@
       var r = std.sections.map(function (s) { return secRate(schema, s, data); });
       return Math.round(100 * r.reduce(function (a, b) { return a + b; }, 0) / r.length);
     }
-    return { docsFor: docsFor, d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
+    // 인증서 글자(OCR 결과)에서 규격·인증번호·인증일·만료일·범위·인증기관을 찾아 냅니다. 못 찾은 값은 비워 둡니다.
+    function parseCert(text) {
+      var T = String(text || '').replace(/\r/g, ''), one = T.replace(/\s+/g, ' '), out = {};
+      var stds = [['iso27701', /27701/], ['iso27001', /27001/], ['iso42001', /42001/], ['iso37001', /37001/], ['iso50001', /50001/], ['iso45001', /45001|OHSAS\s*18001/i], ['iso14001', /14001/], ['iso9001', /9001/]];
+      for (var i = 0; i < stds.length; i++) if (stds[i][1].test(one)) { out.std = stds[i][0]; break; }
+      var no = one.match(/(?:인증\s*번호|등록\s*번호|Certificate\s*(?:No\.?|Number)|Cert\.?\s*No\.?|Registration\s*(?:No\.?|Number))\s*[:：.]?\s*([A-Z0-9]{1,6}[\s\-]?[A-Z0-9][A-Z0-9\-\/\.]{2,30})/i);
+      if (no) out.certNo = no[1].replace(/[.\-\/]+$/, '');
+      var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+      var pad = function (n) { return ('0' + n).slice(-2); }, dates = [];
+      var add = function (y, m, d, at) { y = +y; m = +m; d = +d; if (y > 1990 && y < 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) dates.push({ v: y + '-' + pad(m) + '-' + pad(d), at: at }); };
+      var re1 = /(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/g, m1;
+      while ((m1 = re1.exec(one))) add(m1[1], m1[2], m1[3], m1.index);
+      var re2 = /(\d{1,2})(?:st|nd|rd|th)?[\s\-]+([A-Za-z]{3})[a-z]*\.?[\s\-,]+(\d{4})/g, m2;
+      while ((m2 = re2.exec(one))) if (MON[m2[2].toLowerCase()]) add(m2[3], MON[m2[2].toLowerCase()], m2[1], m2.index);
+      var re3 = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/g, m3;
+      while ((m3 = re3.exec(one))) if (MON[m3[1].toLowerCase()]) add(m3[3], MON[m3[1].toLowerCase()], m3[2], m3.index);
+      var near = function (re) { var best = null; one.replace(re, function (mm, a, b) { var p = typeof a === 'number' ? a : b; dates.forEach(function (x) { var dd = x.at - p; if (dd >= 0 && dd < 60 && (!best || dd < best.dd)) best = { v: x.v, dd: dd }; }); return mm; }); return best && best.v; };
+      out.expiry = near(/(?:만료|유효\s*기간|유효기한|Expir\w*|Valid\s*(?:until|to|through)|Valid\w*\s*Date)/gi) || '';
+      out.issue = near(/(?:인증일|최초\s*인증|발행일|발급일|등록일|Issue\s*Date|Date\s*of\s*(?:Issue|Certification)|Original\s*(?:Certification|Approval)|Certification\s*Date|Effective\s*Date|Initial\s*Certification)/gi) || '';
+      var vs = dates.map(function (x) { return x.v; }).sort();
+      if (!out.expiry && vs.length > 1) out.expiry = vs[vs.length - 1];
+      if (!out.issue && vs.length) {
+        var e = out.expiry ? d0(out.expiry) : null, cand = vs.filter(function (v) { return v !== out.expiry; });
+        if (e) { var three = iso(addD(addM(e, -36), 1)); cand.sort(function (a, b) { return Math.abs(d0(a) - d0(three)) - Math.abs(d0(b) - d0(three)); }); }
+        out.issue = cand[0] || '';
+      }
+      var sc = T.match(/(?:인증\s*범위|적용\s*범위|Scope(?:\s*of\s*(?:Certification|Registration|Supply))?)\s*[:：]?\s*([\s\S]{4,400}?)(?:\n\s*\n|인증\s*번호|Certificate\s*No|유효|Valid|인증일|Issue|$)/i);
+      if (sc) out.scope = sc[1].replace(/\s+/g, ' ').trim().slice(0, 300);
+      var bd = one.match(/([가-힣A-Za-z()]{2,20}(?:인증원|인증센터|품질원|표준협회|인증㈜|인증\(주\)))/) || one.match(/\b(KFQ|KSA|KMR|BSI|DNV|SGS|TÜV\s?\w*|TUV\s?\w*|Bureau Veritas|LRQA|Intertek|DQS|ICR|KAB|KTL|KTR|KCL|NQA)\b/i);
+      if (bd) out.body = bd[1];
+      return out;
+    }
+    return { parseCert: parseCert, docsFor: docsFor, d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
   })();
 
   /* ---------- 대시보드 ---------- */
@@ -257,9 +292,9 @@
     if (!list.length) return '<p class="my-muted">지금 챙길 할 일이 없습니다.</p>';
     return '<ul class="my-tasks">' + list.map(function (t) {
       var c = t.cert || certOf(STATE.cert), y = t.year || STATE.year, base = '#/cert/' + c.id + '/' + y + '/';
-      var link = t.sec === '_apply' ? base + 'apply' : t.sec === '_docs' ? base + 'docs' : t.sec ? base + 'input/' + t.sec : base + 'pack';
+      var link = base + 'guide/' + encodeURIComponent(t.id);
       return '<li class="' + (t.done ? 'done' : t.dday < 0 ? 'over' : t.dday <= 14 ? 'soon' : '') + '"><span class="my-dd">' + (t.done ? '완료' : ddayTxt(t.dday)) + '</span>' +
-        '<a href="' + link + '"><b>' + h(t.title) + '</b><small>' + (withCert ? h(stdOf(c.std).name) + ' · ' : '') + h(t.due) + ' · ' + h(t.form) + ' · 근거 ' + h(t.basis) + '</small></a></li>';
+        '<a href="' + link + '"><b>' + h(t.title) + '</b><small>' + (withCert ? h(stdOf(c.std).name) + ' · ' : '') + h(t.due) + ' · 기록 ' + (t.inputDone ? '✓' : '–') + (t.evReq ? ' · 실행 자료 ' + t.evGot + '/' + t.evReq : '') + ' · 근거 ' + h(t.basis) + '</small></a></li>';
     }).join('') + '</ul>';
   }
 
@@ -269,7 +304,10 @@
     var opts = SCHEMA.standards.map(function (s) { return '<option value="' + s.id + '"' + (c.std === s.id ? ' selected' : '') + '>' + h(s.name + ' ' + s.full) + '</option>'; }).join('');
     var b = c.mode === 'build' || (!c.id && /cert-new\/build/.test(location.hash));
     return '<h1 class="my-h1">' + (c.id ? '인증 정보 수정' : '인증 등록') + '</h1><p class="my-muted">이미 인증이 있으면 <b>보유 인증</b>, 아직 없으면 <b>신규 구축</b>을 고르세요. 신규 구축은 목표 시기에서 거꾸로 문서 구축 → 요구사항 실행(운영 기록) → 내부심사·경영검토 → 인증 심사 일정을 만들어 드립니다.</p>' +
-      '<form id="fCert" class="my-card my-form"><div class="my-pm my-mode"><label><input type="radio" name="mode" value="cert"' + (b ? '' : ' checked') + '> 보유 인증(사후관리)</label><label><input type="radio" name="mode" value="build"' + (b ? ' checked' : '') + '> 신규 구축(인증 전)</label></div><div class="my-2col"><label>규격<select name="std" required' + (c.id ? ' disabled' : '') + '><option value="">선택</option>' + opts + '</select></label>' +
+      '<form id="fCert" class="my-card my-form"><div class="my-pm my-mode"><label><input type="radio" name="mode" value="cert"' + (b ? '' : ' checked') + '> 보유 인증(사후관리)</label><label><input type="radio" name="mode" value="build"' + (b ? ' checked' : '') + '> 신규 구축(인증 전)</label></div>' +
+      '<div class="my-ocr" data-for="cert"><div><b>인증서 파일만 올리세요</b><p class="my-sm my-muted">PDF나 사진을 올리면 규격, 인증번호, 인증일, 만료일, 인증 범위를 읽어 아래 칸에 채워 드립니다. 채워진 값을 인증서와 비교해 확인만 하고 저장하세요. 원본 인증서는 보관함에 함께 저장됩니다.</p><p class="my-ocr-msg" id="ocrMsg" hidden></p></div>' +
+      '<label class="btn btn-y">인증서 올리기<input type="file" class="sr" id="certOcr" accept="application/pdf,image/*"></label></div>' +
+      '<div class="my-2col"><label>규격<select name="std" required' + (c.id ? ' disabled' : '') + '><option value="">선택</option>' + opts + '</select></label>' +
       '<label data-for="cert">인증번호<input name="certNo" maxlength="60" value="' + h(c.certNo) + '"></label>' +
       '<label data-for="build">목표 인증 시기(희망)<input type="date" name="target" value="' + h(c.target) + '"></label></div>' +
       '<div class="my-2col" data-for="cert"><label>인증기관 <small class="my-muted">(인증서에 적힌 곳, 선택)</small><input name="body" maxlength="80" value="' + h(c.body) + '"></label><label>인증 범위<input name="scope" maxlength="500" value="' + h(c.scope) + '"></label></div>' +
@@ -286,6 +324,24 @@
     var f = $('#fCert'), id = STATE.view === 'cert-edit' ? location.hash.split('/')[2] : '';
     var sync = function () { var b = f.mode.value === 'build'; $$('[data-for]', f).forEach(function (x) { x.hidden = x.dataset.for !== (b ? 'build' : 'cert'); }); };
     $$('input[name=mode]', f).forEach(function (r) { r.addEventListener('change', sync); }); sync();
+    var oc = $('#certOcr', f);
+    if (oc) oc.addEventListener('change', function () {
+      var file = this.files && this.files[0], msg = $('#ocrMsg', f); if (!file) return;
+      if (file.size > 10 * 1048576) return toast('10MB 이하 파일을 올려 주세요.', 1);
+      msg.hidden = false; msg.className = 'my-ocr-msg'; msg.textContent = '인증서를 읽는 중입니다… (10~20초)';
+      var rd = new FileReader();
+      rd.onload = function () {
+        call('cert.ocr', { name: file.name, mime: file.type, b64: String(rd.result).split(',')[1] || '' }).then(function (r) {
+          if (!r || !r.ok) { msg.className = 'my-ocr-msg bad'; msg.textContent = (r && r.message) || '읽지 못했습니다. 직접 입력해 주세요.'; return; }
+          var F = r.fields || {}, got = [];
+          var put = function (name, v, label) { var el = f[name]; if (!el || !v || el.disabled) return; el.value = v; el.classList.add('my-auto'); got.push(label); };
+          put('std', F.std, '규격'); put('certNo', F.certNo, '인증번호'); put('issue', F.issue, '인증일'); put('expiry', F.expiry, '만료일'); put('scope', F.scope, '인증 범위'); put('body', F.body, '인증기관');
+          msg.className = 'my-ocr-msg ' + (got.length ? 'ok' : 'bad');
+          msg.textContent = (got.length ? got.join(', ') + '을(를) 채웠습니다. 노란 칸을 인증서와 비교해 확인한 뒤 저장해 주세요.' : '값을 찾지 못했습니다. 직접 입력해 주세요.') + (r.message ? ' ' + r.message : '');
+        });
+      };
+      rd.readAsDataURL(file);
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var btn = $('button[type=submit]', f); busy(btn, 1);
       var bm = f.mode.value === 'build';
@@ -304,13 +360,13 @@
   function certView() {
     var c = certOf(STATE.cert), s = certSummary(c), std = stdOf(c.std);
     if (!STATE.year) STATE.year = s.year;
-    if (!location.hash.split('/')[4] && c.mode === 'build') STATE.tab = 'road';
+    if (!location.hash.split('/')[4]) STATE.tab = 'guide';
     var years = {}; years[s.year] = 1; years[String(+s.year - 1)] = 1; years[String(+s.year + 1)] = 1;
     Object.keys(ME.inputs).forEach(function (k) { if (k.indexOf(c.id + '|') === 0) years[k.split('|')[1]] = 1; });
     var yopts = Object.keys(years).sort().map(function (y) { return '<a class="my-yr' + (y === STATE.year ? ' on" aria-current="true' : '') + '" href="#/cert/' + c.id + '/' + y + '/' + STATE.tab + '">' + y + '년' + (y === s.year ? '<small>' + (s.na ? h(s.na.type) : '심사') + '</small>' : +y < +s.year ? '<small>지난 기록</small>' : '<small>다음</small>') + '</a>'; }).join('');
     var ynote = STATE.year === s.year ? '<b>' + h(STATE.year) + '년</b> 자료를 보고 있습니다' + (s.na ? ' · 이번 심사: ' + h(s.na.type) + ' ' + h(s.na.date) : '') : +STATE.year < +s.year ? '<b>' + h(STATE.year) + '년</b> 지난 기록을 보고 있습니다 · 이번 심사 자료는 <a href="#/cert/' + c.id + '/' + s.year + '/' + STATE.tab + '">' + h(s.year) + '년</a>' : '<b>' + h(STATE.year) + '년</b> 다음 해 자료를 미리 보고 있습니다 · 이번 심사 자료는 <a href="#/cert/' + c.id + '/' + s.year + '/' + STATE.tab + '">' + h(s.year) + '년</a>';
-    var tabs = c.mode === 'build' ? [['road', '구축 로드맵'], ['docs', '문서 구축'], ['input', '운영 기록 입력'], ['apply', '심사 신청'], ['pack', '심사 대응 자료'], ['files', '증빙 파일']]
-      : [['input', '자료 입력'], ['tasks', '할 일·일정'], ['pack', '심사 대응 자료 편성'], ['apply', '심사 신청'], ['files', '증빙 파일']];
+    var tabs = c.mode === 'build' ? [['guide', '이번에 할 일'], ['road', '구축 로드맵'], ['docs', '문서 구축'], ['input', '운영 기록 입력'], ['apply', '심사 신청'], ['pack', '심사 대응 자료'], ['files', '증빙 파일']]
+      : [['guide', '이번에 할 일'], ['input', '자료 입력'], ['tasks', '전체 일정'], ['pack', '심사 대응 자료 편성'], ['apply', '심사 신청'], ['files', '증빙 파일']];
     if (!tabs.some(function (t) { return t[0] === STATE.tab; })) STATE.tab = tabs[0][0];
     var base = '#/cert/' + c.id + '/' + STATE.year + '/';
     return '<div class="my-ch"><div><p class="my-k">' + h(std.full) + (c.certNo ? ' · ' + h(c.certNo) : '') + (c.body ? ' · ' + h(c.body) : '') + '</p><h1 class="my-h1">' + h(std.name) + '</h1>' +
@@ -325,7 +381,8 @@
       DATA = (rs[0] && rs[0].data) || {}; FILES = (rs[1] && rs[1].files) || [];
       ME.inputs[c.id + '|' + STATE.year] = { data: DATA, updated: rs[0] && rs[0].updated };
       var b = $('#certBody'); b.className = '';
-      if (STATE.tab === 'tasks' || STATE.tab === 'road') b.innerHTML = c.mode === 'build' ? roadTab(c) : tasksTab(c);
+      if (STATE.tab === 'guide') { b.innerHTML = guideTab(c); bindGuide(c); }
+      else if (STATE.tab === 'tasks' || STATE.tab === 'road') b.innerHTML = c.mode === 'build' ? roadTab(c) : tasksTab(c);
       else if (STATE.tab === 'docs') { b.innerHTML = docsTab(c); bindDocs(c); }
       else if (STATE.tab === 'apply') { b.innerHTML = '<div class="my-loading">불러오는 중…</div>'; applyTab(c); }
       else if (STATE.tab === 'pack') { b.innerHTML = packTab(c); bindPack(c); }
@@ -336,7 +393,7 @@
   function tasksTab(c) {
     var na = CareCalc.nextAudit(c, today()), t = CareCalc.tasks(SCHEMA, c, DATA, today());
     if (na && na.date.slice(0, 4) !== STATE.year) return '<div class="my-card"><p class="my-muted">할 일은 다음 심사(' + h(na.date) + ') 기준으로 계산합니다. ' + h(na.date.slice(0, 4)) + '년을 선택해 주세요.</p></div>';
-    return '<div class="my-card"><h2 class="my-h2">' + (na ? h(na.type) + ' ' + h(na.date) + '까지의 할 일' : '할 일') + '</h2><p class="my-muted">ST&amp;T 표준 절차서(QP-01~04)의 작성 주기와 규격 요구사항을 기준으로, 심사일에서 거꾸로 계산했습니다. 해당 입력 항목을 채우면 자동으로 완료 처리됩니다.</p>' + taskList(t) + '</div>';
+    return '<div class="my-card"><h2 class="my-h2">' + (na ? h(na.type) + ' ' + h(na.date) + '까지의 할 일' : '할 일') + '</h2><p class="my-muted">ST&amp;T 표준 절차서(QP-01~04)의 작성 주기와 규격 요구사항을 기준으로, 심사일에서 거꾸로 계산했습니다. 항목을 누르면 할 일 안내가 열리고, 기록을 입력하고 실행 자료를 올리면 완료됩니다.</p>' + taskList(t) + '</div>';
   }
   function fieldHtml(sid, f, v) {
     var id = 'f_' + sid + '_' + f.k, req = f.req ? ' <em class="my-req">필수</em>' : '', hint = f.hint ? '<small class="my-hint">' + h(f.hint) + '</small>' : '';
@@ -464,7 +521,7 @@
   }
 
   /* ---------- 파일 ---------- */
-  function catName(cat) { return cat === 'pack' ? '자료 편성본' : SCHEMA.sections[cat] ? SCHEMA.sections[cat].title : '기타'; }
+  function catName(cat) { return cat === 'pack' ? '자료 편성본' : cat === 'cert' ? '인증서 원본' : SCHEMA.sections[cat] ? SCHEMA.sections[cat].title : '기타'; }
   function filesBlock(c, year, all) {
     var list = all ? FILES : FILES.filter(function (f) { return f.cat !== 'pack'; });
     var opts = '<option value="etc">기타</option>' + (c ? stdOf(c.std).sections.map(function (s) { return '<option value="' + s + '">' + h(SCHEMA.sections[s].title) + '</option>'; }).join('') : '');
@@ -657,7 +714,7 @@
     t.forEach(function (x) { if (ph.indexOf(x.phase) < 0) ph.push(x.phase); });
     var done = t.filter(function (x) { return x.done; }).length;
     return '<div class="my-card"><h2 class="my-h2">' + h(stdOf(c.std).name) + ' 인증 구축 로드맵 <small>목표 ' + (na ? h(na.date) + (na.set ? ' 확정' : ' 희망') : '-') + ' · ' + done + '/' + t.length + ' 완료</small></h2>' +
-      '<p class="my-muted">절차서를 만들고(문서 구축) 그 절차대로 실제로 운영한 기록을 쌓은 뒤(요구사항 실행) 내부심사·경영검토를 거쳐 심사 기관 심사를 받습니다. 각 단계의 입력 항목을 채우면 자동으로 완료됩니다.</p>' +
+      '<p class="my-muted">절차서를 만들고(문서 구축) 그 절차대로 실제로 운영한 기록을 쌓은 뒤(요구사항 실행) 내부심사·경영검토를 거쳐 심사 기관 심사를 받습니다. 항목을 누르면 왜·어떻게 하는지 안내가 열리고, 기록을 입력하고 실행 자료를 올리면 완료됩니다.</p>' +
       '<div class="my-road">' + ph.map(function (p) {
         var it = t.filter(function (x) { return x.phase === p; }), d = it.filter(function (x) { return x.done; }).length;
         return '<section><h3>' + h(p) + ' <small>' + d + '/' + it.length + '</small></h3><span class="my-bar"><i style="width:' + Math.round(100 * d / it.length) + '%"></i></span>' + taskList(it) + '</section>';
@@ -780,6 +837,74 @@
     }); });
   }
 
+  /* ---------- 이번에 할 일(가이드형): 할 일 → 왜·어떻게 → 실행 자료 업로드 ---------- */
+  function guideTab(c) {
+    var na = CareCalc.nextAudit(c, today()), t = CareCalc.tasks(SCHEMA, c, DATA, today());
+    if (na && na.date.slice(0, 4) !== STATE.year) return '<div class="my-card"><p>할 일은 ' + h(na.type) + '(' + h(na.date) + ') 기준으로 안내합니다. <a href="#/cert/' + c.id + '/' + na.date.slice(0, 4) + '/guide">' + h(na.date.slice(0, 4)) + '년 할 일 보기</a></p></div>';
+    var open = decodeURIComponent(STATE.sec || '');
+    var over = t.filter(function (x) { return !x.done && x.dday < 0; }), now = t.filter(function (x) { return !x.done && x.dday >= 0 && x.dday <= 45; }),
+      later = t.filter(function (x) { return !x.done && x.dday > 45; }), done = t.filter(function (x) { return x.done; });
+    var first = open || ((over[0] || now[0] || later[0] || {}).id || '');
+    var grp = function (title, cls, list, note) { return list.length ? '<section class="my-gg ' + cls + '"><h3>' + title + ' <small>' + list.length + '건' + (note ? ' · ' + note : '') + '</small></h3>' + list.map(function (x) { return guideCard(c, x, x.id === first); }).join('') + '</section>' : ''; };
+    return '<div class="my-card my-guide"><h2 class="my-h2">' + (na ? h(na.type) + ' ' + h(na.date) + '까지 이번에 할 일' : '이번에 할 일') + ' <small>' + done.length + '/' + t.length + ' 완료</small></h2>' +
+      '<p class="my-muted">무엇을 해야 할지 순서대로 안내합니다. 항목을 열어 <b>왜 하는지, 어떻게 하는지</b> 읽고 실제로 실행한 뒤, <b>기록을 입력하고 실행 자료를 올리면</b> 완료됩니다. 기한이 다가오면 메일로 알려 드립니다.</p>' +
+      '<p class="my-note">실제로 한 활동의 결과물만 올려 주세요. 하지 않은 활동을 꾸민 기록은 심사에서 부적합이나 인증 취소 사유가 됩니다. 일정상 못 한 항목은 ST&amp;T와 상의해 주세요.</p>' +
+      '<span class="my-bar my-bar-l"><i style="width:' + (t.length ? Math.round(100 * done.length / t.length) : 0) + '%"></i></span>' +
+      grp('기한 지남', 'over', over, '먼저 처리해 주세요') + grp('지금 할 일', 'now', now, '45일 안') + grp('다가오는 일', 'later', later) + grp('완료', 'done', done) + '</div>';
+  }
+  function guideCard(c, x, isOpen) {
+    var G = (SCHEMA.guide || {})[x.g] || {}, EV = ((DATA._ev || {})[x.id]) || {}, base = '#/cert/' + c.id + '/' + STATE.year + '/';
+    var st = x.done ? '<span class="my-chip ok">완료</span>' : '<span class="my-chip ' + (x.dday < 0 ? 'bad' : x.dday <= 14 ? 'warn' : '') + '">' + ddayTxt(x.dday) + '</span>';
+    var inLink = x.sec === '_apply' ? [base + 'apply', '심사 신청서 작성하기'] : x.sec === '_docs' ? [base + 'docs', '문서 구축 화면 열기'] : x.sec ? [base + 'input/' + x.sec, '기록 입력하기'] : [base + 'pack', '자료 편성 화면 열기'];
+    var evs = G.ev || [], evOk = x.evReq && x.evGot === x.evReq;
+    var inTxt = x.sec === '_apply' ? '신청서를 ST&amp;T에 보내면 완료됩니다.' : x.sec === '_docs' ? '필요한 문서를 모두 제정(승인)하면 완료됩니다.' : x.sec ? '필수 항목을 채우면 완료됩니다. 양식 ' + h(x.form) + ' 기준.' : '자료 묶음을 만들어 점검합니다.';
+    return '<details class="my-gd' + (x.done ? ' done' : '') + '" id="g-' + h(encodeURIComponent(x.id)) + '"' + (isOpen ? ' open' : '') + '><summary>' + st + '<b>' + h(x.title) + '</b><small>' + h(x.due) + ' 까지 · 기록 ' + (x.inputDone ? '✓' : '–') + (x.evReq ? ' · 실행 자료 ' + x.evGot + '/' + x.evReq : '') + '</small></summary><div class="my-gd-body">' +
+      (G.why ? '<div class="my-gd-why"><h4>왜 하나요?</h4><p>' + h(G.why) + '</p></div>' : '') +
+      (G.how ? '<div class="my-gd-how"><h4>어떻게 하나요?</h4><ol>' + G.how.map(function (s) { return '<li>' + h(s) + '</li>'; }).join('') + '</ol></div>' : '') +
+      (G.ex ? '<div class="my-gd-ex"><h4>예시</h4><p>' + h(G.ex) + '</p></div>' : '') +
+      '<div class="my-gd-steps"><div class="my-gd-step' + (x.inputDone ? ' ok' : '') + '"><h4>① 기록 입력 ' + (x.inputDone ? '✓' : '') + '</h4><p class="my-sm my-muted">' + inTxt + '</p><a class="btn btn-sm btn-navy" href="' + inLink[0] + '">' + inLink[1] + ' →</a></div>' +
+      (evs.length ? '<div class="my-gd-step' + (evOk ? ' ok' : '') + '"><h4>② 실행 자료 올리기 ' + (evOk ? '✓' : '') + '</h4><ul class="my-ev">' + evs.map(function (e) {
+        var got = EV[e.k] || [];
+        return '<li class="' + (got.length ? 'ok' : '') + '"><div><b>' + h(e.label) + '</b>' + (e.req ? ' <em class="my-req">필수</em>' : ' <small class="my-muted">선택</small>') +
+          (got.length ? '<div class="my-ev-files">' + got.map(function (f) { return '<span><button type="button" class="my-dl" data-id="' + h(f.id) + '">' + h(f.name) + '</button><button type="button" class="my-ev-x" title="목록에서 빼기(파일은 보관함에 남음)" data-t="' + h(x.id) + '" data-k="' + h(e.k) + '" data-id="' + h(f.id) + '">×</button></span>'; }).join('') + '</div>' : '') + '</div>' +
+          '<label class="btn btn-sm ' + (got.length ? 'btn-line-d' : 'btn-y') + '">' + (got.length ? '더 올리기' : '파일 올리기') + '<input type="file" class="sr" multiple data-evt="' + h(x.id) + '" data-evk="' + h(e.k) + '" data-sec="' + h(x.sec && x.sec.charAt(0) !== '_' ? x.sec : 'etc') + '"></label></li>';
+      }).join('') + '</ul><p class="my-sm my-muted">사진, 스캔본, 엑셀, PDF 모두 됩니다(파일 하나 10MB까지). 올린 파일은 증빙 파일함에도 저장됩니다.</p></div>' : '') + '</div>' +
+      '<p class="my-sm my-muted">근거: ' + h(x.basis) + '</p></div></details>';
+  }
+  function bindGuide(c) {
+    var b = $('#certBody');
+    var rerender = function (openId) { STATE.sec = encodeURIComponent(openId || ''); b.innerHTML = guideTab(c); bindGuide(c); };
+    var saveEv = function () { return call('input.save', { certId: c.id, year: STATE.year, data: DATA }).then(function (r) { ME.inputs[c.id + '|' + STATE.year] = { data: DATA }; return r; }); };
+    $$('input[data-evt]', b).forEach(function (inp) { inp.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(this.files || []), tid = inp.dataset.evt, k = inp.dataset.evk, sec = inp.dataset.sec, n = 0;
+      if (!files.length) return;
+      var next = function () {
+        var f = files[n++];
+        if (!f) { saveEv().then(function () { toast('실행 자료를 올렸습니다.'); rerender(tid); }); return; }
+        if (f.size > 10 * 1048576) { toast(f.name + ': 10MB를 넘어 올리지 못했습니다.', 1); next(); return; }
+        toast('올리는 중… ' + f.name);
+        var rd = new FileReader();
+        rd.onload = function () {
+          call('file.upload', { certId: c.id, year: STATE.year, cat: sec, name: f.name, mime: f.type, b64: String(rd.result).split(',')[1] || '' }).then(function (r) {
+            if (!r || !r.ok) { toast((r && r.message) || '올리지 못했습니다.', 1); next(); return; }
+            DATA._ev = DATA._ev || {}; DATA._ev[tid] = DATA._ev[tid] || {};
+            (DATA._ev[tid][k] = DATA._ev[tid][k] || []).push({ id: r.id || '', name: f.name, at: CareCalc.iso(new Date()) });
+            next();
+          });
+        };
+        rd.readAsDataURL(f);
+      };
+      next();
+    }); });
+    $$('.my-ev-x', b).forEach(function (x) { x.addEventListener('click', function () {
+      var L = ((DATA._ev || {})[x.dataset.t] || {})[x.dataset.k] || [];
+      DATA._ev[x.dataset.t][x.dataset.k] = L.filter(function (f) { return f.id !== x.dataset.id; });
+      saveEv().then(function () { toast('목록에서 뺐습니다. 파일은 증빙 파일함에 남아 있습니다.'); rerender(x.dataset.t); });
+    }); });
+    $$('.my-dl', b).forEach(function (x) { x.addEventListener('click', function () { if (x.dataset.id) download(x.dataset.id); }); });
+    var o = STATE.sec && document.getElementById('g-' + STATE.sec); if (o) o.scrollIntoView({ block: 'start' });
+  }
+
   /* ---------- 체험 저장소 (백엔드 연결 전 화면 확인용, 이 브라우저에만 저장) ---------- */
   var Demo = (function () {
     var K = 'stt_care_demo', db;
@@ -860,12 +985,19 @@
         case 'input.save':
           if ((r = needActive())) return r;
           db.inputs[q.certId + '|' + q.year] = { data: q.data, updated: CareCalc.iso(new Date()) }; if (q.section) log(cid, email, '입력 저장', q.year, q.section); S(); return { ok: true, updated: CareCalc.iso(new Date()) };
+        case 'cert.ocr':
+          if ((r = needActive())) return r;
+          var yy = new Date().getFullYear();
+          db.files.push({ id: id('F'), cid: cid, certId: '', year: String(yy), cat: 'cert', name: '인증서_' + q.name, size: Math.round((q.b64 || '').length * 0.75), by: email, at: now(), kind: '인증서 원본', mime: q.mime, b64: (q.b64 || '').length < 2800000 ? q.b64 : '' });
+          log(cid, email, '인증서 자동 인식(체험)', q.name); S();
+          return { ok: true, fields: { std: 'iso9001', certNo: 'Q-0000(예시)', issue: (yy - 1) + '-03-15', expiry: (yy + 2) + '-03-14', scope: '(예시) 자동차용 플라스틱 부품의 제조', body: '예시인증원' },
+            message: '체험 화면에서는 글자 인식 대신 예시 값으로 채웁니다. 실제 서비스에서는 올린 인증서를 읽어 채웁니다.' };
         case 'file.upload':
           if ((r = needActive())) return r;
           var size = Math.round((q.b64 || '').length * 0.75);
           if (size > 2 * 1048576) return { ok: false, message: '체험 화면에서는 2MB 이하 파일만 저장됩니다.' };
           db.files.push({ id: id('F'), cid: cid, certId: q.certId, year: String(q.year), cat: q.cat, name: q.name, size: size, by: email, at: now(), kind: '업로드', mime: q.mime, b64: q.b64 });
-          log(cid, email, '파일 올림', q.name); S(); return { ok: true };
+          log(cid, email, '파일 올림', q.name); S(); return { ok: true, id: db.files[db.files.length - 1].id };
         case 'file.list': return { ok: true, files: mine(db.files).filter(function (f) { return (!q.certId || f.certId === q.certId) && (!q.year || f.year === String(q.year)); }).map(function (f) { return { id: f.id, certId: f.certId, year: f.year, cat: f.cat, name: f.name, size: f.size, by: f.by, at: f.at, kind: f.kind }; }).reverse() };
         case 'file.get': var fg = mine(db.files).filter(function (f) { return f.id === q.id; })[0]; if (!fg) return { ok: false, message: '파일이 없습니다.' }; log(cid, email, '내려받기', fg.name); S(); return { ok: true, name: fg.name, mime: fg.mime, b64: fg.b64 };
         case 'file.delete': db.files = db.files.filter(function (f) { return !(f.id === q.id && f.cid === cid); }); log(cid, email, '파일 삭제'); S(); return { ok: true };

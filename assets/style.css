@@ -1227,3 +1227,37 @@ body[data-page="my"] .fbar{display:none}
 .my-ynote{margin:4px 0 10px;padding:8px 14px;border-radius:8px;background:#eef3fa;color:#2F568E;font-size:14px}
 .my-ynote.other{background:#FFF7D1;color:#6b5600}
 .my-ynote a{font-weight:700}
+/* 인증 케어: 이번에 할 일(가이드형) */
+.my-note{background:#FFF7D1;border-left:4px solid #FFD710;padding:10px 14px;border-radius:8px;font-size:14px;color:#5a4a00;margin:10px 0}
+.my-bar-l{display:block;height:8px;margin:6px 0 18px}
+.my-gg{margin-top:18px}.my-gg h3{font-size:16px;margin-bottom:10px}.my-gg h3 small{color:var(--ink-3);font-weight:500}
+.my-gg.over h3{color:#c62828}
+.my-gd{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden}
+.my-gd[open]{border-color:#2F568E;box-shadow:0 4px 14px rgba(20,20,33,.06)}
+.my-gd>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 18px}
+.my-gd>summary::-webkit-details-marker{display:none}
+.my-gd>summary b{font-size:16px}.my-gd>summary small{color:var(--ink-3);margin-left:auto}
+.my-gd.done>summary b{color:var(--ink-3)}
+.my-chip{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:#e8eef7;color:#2F568E;white-space:nowrap}
+.my-chip.warn{background:#FFF1C2;color:#7a5b00}.my-chip.bad{background:#fde4e4;color:#c62828}.my-chip.ok{background:#e3f4e8;color:#1e8a4c}
+.my-gd-body{padding:4px 18px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.my-gd-body h4{font-size:14px;margin-bottom:6px;color:#2F568E}
+.my-gd-body p,.my-gd-body ol{margin:0;line-height:1.65}.my-gd-body ol{padding-left:20px}
+.my-gd-ex{grid-column:1/-1;background:#f5f7fb;border-radius:10px;padding:10px 14px}
+.my-gd-steps{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.my-gd-step{border:1px dashed #c9d2e3;border-radius:10px;padding:12px 14px;display:grid;gap:8px;align-content:start;justify-items:start}
+.my-gd-step.ok{border-style:solid;border-color:#9fd3b0;background:#f4fbf6}
+.my-gd-body>p:last-child{grid-column:1/-1}
+.my-ev{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%}
+.my-ev li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.my-ev li.ok{border-color:#9fd3b0}
+.my-ev-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.my-ev-files span{display:inline-flex;align-items:center;gap:2px;background:#eef3fa;border-radius:6px;padding:2px 6px;font-size:12.5px}
+.my-ev-x{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+/* 인증서 자동 인식 */
+.my-ocr{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#FFFBEA;border:1px solid #F0DC7A;border-radius:12px;padding:14px 18px}
+.my-ocr p{margin:4px 0 0}
+.my-ocr-msg{font-size:13.5px;font-weight:600;color:#2F568E}.my-ocr-msg.ok{color:#1e8a4c}.my-ocr-msg.bad{color:#c62828}
+.my-form .my-auto,.my-auto{background:#FFF7D1 !important;border-color:#F0C800 !important}
+@media (max-width:1024px){.my-gd-body,.my-gd-steps{grid-template-columns:1fr}.my-ocr{flex-direction:column;align-items:flex-start}.my-gd>summary small{margin-left:0;width:100%}}
+.my-gd,.my-gd-body,.my-gd-body h4,.my-gd-body p,.my-gd-body ol{text-align:left}.my-gd-body ol li{padding-left:2px}.my-gd-step h4{margin:0}
