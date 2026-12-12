@@ -1213,5 +1213,17 @@ body[data-page="my"] .fbar{display:none}
 @media (max-width:820px){.my-start{grid-template-columns:1fr}.my-empty{padding:28px 18px}}
 .my-empty p.my-mt{margin:20px auto 0}.my-empty p .btn-text{display:inline;padding:0;margin:0 2px;font-size:inherit}
 .my-out-top{display:inline;padding:0;font-size:inherit;color:var(--ink-3);text-decoration:underline}
-.gnb a.gnb-logout{margin-left:-18px}@media (max-width:1024px){.gnb a.gnb-logout{margin:4px 0 0}}
+.gnb a.gnb-mypage{margin-right:-4px}@media (max-width:1024px){.gnb a.gnb-mypage{margin:10px 0 0}}
 .gnb a.gnb-login.is-in{color:var(--navy-t,#141421);font-weight:700}
+/* 인증 케어: 심사 연도 선택(버튼형) */
+.my-ch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.my-years{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.my-years>span{font-size:13px;font-weight:700;color:var(--ink-2);margin-right:4px}
+.my-yr{display:grid;justify-items:center;min-width:84px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink-2);font-weight:700;text-decoration:none;line-height:1.25}
+.my-yr small{font-size:11px;font-weight:600;color:var(--ink-3)}
+.my-yr:hover{border-color:#2F568E;color:#2F568E}
+.my-yr.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.my-yr.on small{color:var(--y)}
+.my-ynote{margin:4px 0 10px;padding:8px 14px;border-radius:8px;background:#eef3fa;color:#2F568E;font-size:14px}
+.my-ynote.other{background:#FFF7D1;color:#6b5600}
+.my-ynote a{font-weight:700}

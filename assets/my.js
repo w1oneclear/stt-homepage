@@ -307,19 +307,20 @@
     if (!location.hash.split('/')[4] && c.mode === 'build') STATE.tab = 'road';
     var years = {}; years[s.year] = 1; years[String(+s.year - 1)] = 1; years[String(+s.year + 1)] = 1;
     Object.keys(ME.inputs).forEach(function (k) { if (k.indexOf(c.id + '|') === 0) years[k.split('|')[1]] = 1; });
-    var yopts = Object.keys(years).sort().map(function (y) { return '<option' + (y === STATE.year ? ' selected' : '') + '>' + y + '</option>'; }).join('');
+    var yopts = Object.keys(years).sort().map(function (y) { return '<a class="my-yr' + (y === STATE.year ? ' on" aria-current="true' : '') + '" href="#/cert/' + c.id + '/' + y + '/' + STATE.tab + '">' + y + '년' + (y === s.year ? '<small>' + (s.na ? h(s.na.type) : '심사') + '</small>' : +y < +s.year ? '<small>지난 기록</small>' : '<small>다음</small>') + '</a>'; }).join('');
+    var ynote = STATE.year === s.year ? '<b>' + h(STATE.year) + '년</b> 자료를 보고 있습니다' + (s.na ? ' · 이번 심사: ' + h(s.na.type) + ' ' + h(s.na.date) : '') : +STATE.year < +s.year ? '<b>' + h(STATE.year) + '년</b> 지난 기록을 보고 있습니다 · 이번 심사 자료는 <a href="#/cert/' + c.id + '/' + s.year + '/' + STATE.tab + '">' + h(s.year) + '년</a>' : '<b>' + h(STATE.year) + '년</b> 다음 해 자료를 미리 보고 있습니다 · 이번 심사 자료는 <a href="#/cert/' + c.id + '/' + s.year + '/' + STATE.tab + '">' + h(s.year) + '년</a>';
     var tabs = c.mode === 'build' ? [['road', '구축 로드맵'], ['docs', '문서 구축'], ['input', '운영 기록 입력'], ['apply', '심사 신청'], ['pack', '심사 대응 자료'], ['files', '증빙 파일']]
       : [['input', '자료 입력'], ['tasks', '할 일·일정'], ['pack', '심사 대응 자료 편성'], ['apply', '심사 신청'], ['files', '증빙 파일']];
     if (!tabs.some(function (t) { return t[0] === STATE.tab; })) STATE.tab = tabs[0][0];
     var base = '#/cert/' + c.id + '/' + STATE.year + '/';
-    return '<div class="my-ch"><div><p class="my-k">' + h(std.full) + (c.certNo ? ' · ' + h(c.certNo) : '') + (c.body ? ' · ' + h(c.body) : '') + '</p><h1 class="my-h1">' + h(std.name) + ' <label class="my-year">심사 연도 <select id="yearSel">' + yopts + '</select></label></h1>' +
-      '<p class="my-muted">' + (c.mode === 'build' ? '<em class="my-tag-b">신규 구축</em> 목표 ' + h(c.target) : '인증일 ' + h(c.issue)) + (c.expiry ? ' · 만료 ' + h(c.expiry) : '') + (s.na ? ' · 다음 <b>' + h(s.na.type) + ' ' + h(s.na.date) + '</b>' + (s.na.set ? '(확정)' : '(예상)') : '') + ' · <a href="#/cert-edit/' + c.id + '">인증 정보 수정</a></p></div></div>' +
+    return '<div class="my-ch"><div><p class="my-k">' + h(std.full) + (c.certNo ? ' · ' + h(c.certNo) : '') + (c.body ? ' · ' + h(c.body) : '') + '</p><h1 class="my-h1">' + h(std.name) + '</h1>' +
+      '<p class="my-muted">' + (c.mode === 'build' ? '<em class="my-tag-b">신규 구축</em> 목표 ' + h(c.target) : '인증일 ' + h(c.issue)) + (c.expiry ? ' · 만료 ' + h(c.expiry) : '') + (s.na ? ' · 다음 <b>' + h(s.na.type) + ' ' + h(s.na.date) + '</b>' + (s.na.set ? '(확정)' : '(예상)') : '') + ' · <a href="#/cert-edit/' + c.id + '">인증 정보 수정</a></p></div><div class="my-years" role="group" aria-label="심사 연도 선택"><span>심사 연도</span>' + yopts + '</div></div>' +
+      '<p class="my-ynote' + (STATE.year === s.year ? '' : ' other') + '">' + ynote + '</p>' +
       '<div class="my-tabs" role="tablist">' + tabs.map(function (t) { return '<a role="tab" href="' + base + t[0] + '"' + (STATE.tab === t[0] ? ' class="on" aria-selected="true"' : '') + '>' + t[1] + '</a>'; }).join('') + '</div>' +
       '<div id="certBody" class="my-loading">불러오는 중…</div>';
   }
   bind.cert = function () {
     var c = certOf(STATE.cert);
-    $('#yearSel').addEventListener('change', function () { go('#/cert/' + c.id + '/' + this.value + '/' + STATE.tab); });
     Promise.all([call('input.get', { certId: c.id, year: STATE.year }), call('file.list', { certId: c.id, year: STATE.year })]).then(function (rs) {
       DATA = (rs[0] && rs[0].data) || {}; FILES = (rs[1] && rs[1].files) || [];
       ME.inputs[c.id + '|' + STATE.year] = { data: DATA, updated: rs[0] && rs[0].updated };
