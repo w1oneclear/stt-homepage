@@ -106,7 +106,7 @@
       call('auth.signup', { ticket: ticket, name: f.name.value, phone: f.phone.value, company: f.company.value, bizNo: f.bizNo.value, industry: f.industry.value,
         agreeTerms: f.agreeTerms.checked, agreePrivacy: f.agreePrivacy.checked, agreeMkt: f.agreeMkt.checked }).then(function (r) {
         busy(btn, 0); if (!r || !r.ok) return toast((r && r.message) || '등록하지 못했습니다.', 1);
-        TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } toast('가입을 마쳤습니다. 먼저 보유한 인증을 등록해 주세요.'); load();
+        TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } toast('가입을 마쳤습니다. 보유 인증을 등록하거나 신규 구축을 시작해 주세요.'); load();
       });
     });
   }
@@ -149,6 +149,7 @@
     document.title = '마이페이지 | ST&T 인증 케어';
     $('#logout').addEventListener('click', function () { call('auth.logout').then(logoutLocal); });
     bind[v] && bind[v]();
+    var ds = $('#demoSeed2'); if (ds) ds.addEventListener('click', function () { if (!window.confirm('예시 회사 계정으로 바꿔 둘러볼까요? 지금 회사에 입력한 내용은 이 브라우저에 그대로 남습니다.')) return; var r = Demo.seed(); TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (e) { /* 무시 */ } location.hash = '#/home'; load(); });
     window.scrollTo(0, 0);
   }
   var bind = {};
@@ -229,7 +230,10 @@
   }
   function homeView() {
     if (!ME.certs.length) return '<h1 class="my-h1">' + h(ME.company.name) + ' 인증 관리</h1>' +
-      '<div class="my-empty"><h2>먼저 보유한 ISO 인증을 등록해 주세요</h2><p>인증서에 적힌 인증일(발급일)과 만료일만 넣으면 다음 사후심사·갱신심사 날짜와, 절차서 기준으로 그 전에 해야 할 일을 자동으로 계산합니다.</p><a class="btn btn-y" href="#/cert-new">인증 등록하기</a></div>';
+      '<div class="my-empty"><h2>어떤 상황인지 골라 주세요</h2><p>ISO 인증이 이미 있는 회사와 아직 없는 회사 모두 여기서 시작합니다. 규격마다 따로 고를 수 있습니다(예: 9001은 보유, 27001은 신규 구축).</p>' +
+        '<div class="my-start"><a class="my-start-card" href="#/cert-new"><span class="my-tag">인증 있음</span><b>보유 인증 등록</b><span>인증서의 인증일·만료일만 넣으면 사후심사·갱신심사 날짜와 그 전에 해야 할 일을 절차서 기준으로 계산합니다.</span><em>보유 인증 등록하기 →</em></a>' +
+        '<a class="my-start-card build" href="#/cert-new/build"><span class="my-tag my-tag-b">인증 전</span><b>신규 구축 시작</b><span>목표 심사일만 정하면 진단 → 절차서 제정 → 요구사항 실행(운영 기록) → 내부심사·경영검토 → 최초 인증심사 신청까지 로드맵을 만들어 드립니다.</span><em>신규 구축 시작하기 →</em></a></div>' +
+        (DEMO ? '<p class="my-muted my-sm my-mt">먼저 예시로 보고 싶으시면 <button type="button" class="btn-text" id="demoSeed2">예시 회사로 둘러보기</button>(보유 인증 ISO 9001 + 신규 구축 ISO 27001)</p>' : '') + '</div>';
     var all = [];
     var cards = ME.certs.map(function (c) {
       var s = certSummary(c), std = stdOf(c.std), dd = s.na ? CareCalc.diff(CareCalc.d0(s.na.date), today()) : null;
@@ -259,7 +263,7 @@
   function certForm(c) {
     c = c || {};
     var opts = SCHEMA.standards.map(function (s) { return '<option value="' + s.id + '"' + (c.std === s.id ? ' selected' : '') + '>' + h(s.name + ' ' + s.full) + '</option>'; }).join('');
-    var b = c.mode === 'build' || (!c.id && /mode=build/.test(location.hash));
+    var b = c.mode === 'build' || (!c.id && /cert-new\/build/.test(location.hash));
     return '<h1 class="my-h1">' + (c.id ? '인증 정보 수정' : '인증 등록') + '</h1><p class="my-muted">이미 인증이 있으면 <b>보유 인증</b>, 아직 없으면 <b>신규 구축</b>을 고르세요. 신규 구축은 목표 심사일에서 거꾸로 문서 구축 → 요구사항 실행(운영 기록) → 내부심사·경영검토 → 인증 신청 일정을 만들어 드립니다.</p>' +
       '<form id="fCert" class="my-card my-form"><div class="my-pm my-mode"><label><input type="radio" name="mode" value="cert"' + (b ? '' : ' checked') + '> 보유 인증(사후관리)</label><label><input type="radio" name="mode" value="build"' + (b ? ' checked' : '') + '> 신규 구축(인증 전)</label></div><div class="my-2col"><label>규격<select name="std" required' + (c.id ? ' disabled' : '') + '><option value="">선택</option>' + opts + '</select></label>' +
       '<label>인증번호<input name="certNo" maxlength="60" value="' + h(c.certNo) + '"></label></div>' +
