@@ -2,6 +2,10 @@
   "site_url": "https://stnt.co.kr/",
   "studio_url": "https://script.google.com/macros/s/AKfycbw1G_VEeGw97vz3ppecsJ42VPCpmPsqS56rKuRwMkYIfks6yNc-04vasbnnsIWHrsGp/exec",
   "apps_script_url": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec",
+  "care_api_url": "",
+  "care_api_url_help": "인증 케어(마이페이지 /my/) 백엔드: _apps-script/care/Code.gs 를 별도 Apps Script 프로젝트로 배포한 웹 앱 URL. 비워 두면 /my/ 는 브라우저 안에서만 저장되는 체험 화면으로 동작합니다.",
+  "toss_client_key": "",
+  "toss_client_key_help": "토스페이먼츠 자동결제(빌링) 계약 후 받은 클라이언트 키. 시크릿 키는 여기에 넣지 말고 Apps Script 스크립트 속성 TOSS_SECRET_KEY 에 넣습니다. 비워 두면 카드 결제 버튼은 \"준비 중\"으로 보입니다.",
   "naver_verification": "",
   "ga4_id": "G-5YQ6GVC5DZ",
   "ga4_id_help": "구글 애널리틱스(GA4) Google 태그 ID(GTM-… 새 형식) 또는 측정 ID(G-…). 넣고 빌드하면 모든 공개 페이지에 GA4가 켜지고 상담·리포트·자료·구독 신청과 카카오톡 클릭이 이벤트로 전송되며, 개인정보처리방침에 분석도구 안내가 붙습니다. 비우면 꺼집니다.",
@@ -328,6 +332,32 @@
       "nav": "",
       "title": "개인정보처리방침 | ST&T",
       "description": "ST&T 주식회사 개인정보처리방침",
+      "priority": "0.2"
+    },
+    "care": {
+      "path": "care/",
+      "nav": "",
+      "crumb": "ISO 인증 사후관리 구독(인증 케어)",
+      "navOn": "services",
+      "parent": "services",
+      "title": "ISO 인증 사후관리 구독 | 사후심사·갱신심사 자료 자동 편성·알림 | ST&T 인증 케어",
+      "description": "ISO 인증 후 매년 받는 사후심사·갱신심사, 회사만 아는 사실만 입력하면 그 해 심사 대응 자료가 표준 양식으로 자동 편성됩니다. 내부심사·경영검토 등 절차서 기준 할 일 알림, 연도별 자료 보관·이력 관리. ISO 9001·14001·45001·27001·42001 등 8종, 월 9.9만 원부터, 14일 무료 체험.",
+      "priority": "0.9"
+    },
+    "my": {
+      "path": "my/",
+      "nav": "",
+      "crumb": "마이페이지",
+      "title": "마이페이지 로그인 | ST&T 인증 케어",
+      "description": "ST&T 인증 케어 마이페이지 로그인. 회사 정보와 ISO 인증, 연도별 심사 대응 자료를 관리합니다.",
+      "priority": "0.1"
+    },
+    "terms": {
+      "path": "terms/",
+      "nav": "",
+      "crumb": "이용약관",
+      "title": "인증 케어 이용약관 | ST&T",
+      "description": "ST&T 인증 케어(ISO 인증 사후관리 구독 서비스) 이용약관: 회원가입, 무료 체험, 요금·결제, 해지·환불, 자료 보관과 삭제.",
       "priority": "0.2"
     }
   },

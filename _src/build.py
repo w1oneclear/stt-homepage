@@ -18,11 +18,14 @@ def _hash(*fs):
         h.update(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), f), 'rb').read())
     return h.hexdigest()[:8]
 ASSET_VER = _hash('assets/style.css', 'assets/app.js')
+MY_VER = _hash('assets/my.js')
+CARE_VER = _hash('_src/care.json')
 
 cfg = json.load(open(os.path.join(SRC, 'site.json'), encoding='utf-8'))
 C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
-ORDER = ['home', 'about', 'services', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'reminder', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'privacy']
+ORDER = ['home', 'about', 'services', 'care', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'reminder', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'my', 'terms', 'privacy']
+NOINDEX = ('privacy', 'my')  # 검색 비노출(sitemap·llms.txt 제외)
 NAV = ['about', 'services', 'lp_aeo', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
@@ -884,6 +887,8 @@ def jsonld(name):
         graph += guar_jsonld()
     if name == 'public':
         graph += pub_jsonld()
+    if name == 'care':
+        graph += care_jsonld()
     graph += ind_jsonld(name)
     graph += lp_jsonld(name)
     if name == 'home':
@@ -894,6 +899,53 @@ def jsonld(name):
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]})
     data = json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, indent=1)
     return '<script type="application/ld+json">\n' + data.replace('</', '<\\/') + '\n</script>'
+
+
+# ---- 인증 케어(ISO 사후관리 구독) _src/care.json ----
+CARE = json.load(open(os.path.join(SRC, 'care.json'), encoding='utf-8'))
+CFAQ = [tuple(x) for x in CARE['faq']]
+
+
+def care_secs_html():
+    rows = []
+    for sid, sx in CARE['sections'].items():
+        stds = [x['name'] for x in CARE['standards'] if sid in x['sections']]
+        rows.append('<tr><td>%s</td><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            esc(sx['form']), esc(sx['title']), esc(sx['clause']), esc(', '.join(f['label'] for f in sx['fields'] if f.get('req')) or sx['fields'][0]['label']),
+            '공통' if len(stds) == len(CARE['standards']) else esc(', '.join(stds))))
+    return ''.join(rows)
+
+
+def care_tasks_html():
+    def when(t):
+        if 'rel' in t:
+            return '심사 %d일 전' % -t['rel']
+        if 'quarter' in t:
+            return '분기 마감 후 %d일' % t['quarter']
+        if 'half' in t:
+            return '반기 마감 후 %d일' % t['half']
+        return '매년 %d월 %d일' % tuple(t['cal'])
+    return ''.join('<li><span>%s</span><b>%s</b><small>%s · 근거 %s</small></li>' % (esc(when(t)), esc(t['title']), esc(t['form']), esc(t['basis'])) for t in CARE['tasks'])
+
+
+def care_plans_html(root):
+    return ''.join('<div class="care-plan%s">%s<h3>%s</h3><p class="care-price"><b>%s</b>원<small> / 월</small></p><p class="care-year">연간 %s원 (2개월 할인)</p><ul>%s</ul>'
+                   '<a class="btn %s btn-block" href="%smy/?signup=1">14일 무료 체험</a></div>' % (
+                       ' hot' if x.get('tag') else '', '<span class="care-tag">%s</span>' % esc(x['tag']) if x.get('tag') else '', esc(x['name']),
+                       '{:,}'.format(x['month']), '{:,}'.format(x['year']), ''.join('<li>%s</li>' % esc(t) for t in x['pts']),
+                       'btn-y' if x.get('tag') else 'btn-navy', root) for x in CARE['plans'])
+
+
+def care_jsonld():
+    return [{'@type': 'Service', '@id': SITE + 'care/#service', 'name': 'ST&T 인증 케어 - ISO 인증 사후관리 구독 서비스', 'url': SITE + 'care/',
+             'serviceType': ['ISO 인증 사후관리', 'ISO 사후심사·갱신심사 준비', '경영시스템 기록 관리'],
+             'description': P['care']['description'], 'provider': {'@id': SITE + '#org'}, 'areaServed': {'@type': 'Country', 'name': '대한민국'},
+             'audience': {'@type': 'BusinessAudience', 'audienceType': 'ISO 인증 보유 중소·중견기업'},
+             'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': '인증 케어 요금제', 'itemListElement': [
+                 {'@type': 'Offer', 'name': x['name'], 'description': ', '.join(x['pts']), 'url': SITE + 'care/#pricing',
+                  'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': x['month'], 'priceCurrency': 'KRW', 'unitText': '월', 'valueAddedTaxIncluded': False}}
+                 for x in CARE['plans']]}},
+            {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in CFAQ]}]
 
 
 TOOLS = [('reminder', '인증 만료·심사 일정 알림', 'ISO 사후심사·갱신, AEO 정기 자율 평가 기한 자동 계산·메일 알림'),
@@ -992,8 +1044,8 @@ def header(name, root):
 
 
 def studio_link(root):
-    # 인증 관리 프로그램 진입(검색 비노출: studio/ 는 noindex, sitemap·llms.txt 제외)
-    return '<a class="gnb-login" href="%sstudio/" rel="nofollow">로그인</a>' % root if cfg.get('studio_url') else ''
+    # 고객 로그인 → 마이페이지(/my/, 인증 케어). 직원용 /studio/ 는 마이페이지 로그인 화면 아래 작은 링크로 진입
+    return '<a class="gnb-login" href="%smy/" rel="nofollow">로그인</a>' % root
 
 
 def footer(name, root):
@@ -1003,17 +1055,17 @@ def footer(name, root):
     return ('<footer class="ft"><div class="wrap ft-in"><div>'
             '<img class="ft-logo" src="%sassets/img/logo-white.png" width="440" height="124" alt="ST&amp;T" loading="lazy">'
             '<p class="ft-info">%s(%s) | 사업자등록번호 %s<br>T. %s | E. %s | %s</p>' + social_html() + '</div>'
-            '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%s">견적 비교·성과 보장</a><a href="%s">상담신청</a></nav></div>'
+            '<nav class="ft-links" aria-label="하단 메뉴"><a href="%s"><b>개인정보처리방침</b></a><a href="%sterms/">이용약관</a><a href="%scare/">ISO 사후관리 구독(인증 케어)</a><a href="%s">견적 비교·성과 보장</a><a href="%s">상담신청</a></nav></div>'
             '<nav class="wrap ft-tools" aria-label="무료 도구"><b>무료 도구</b>' + ''.join('<a href="%s">%s</a>' % (link(n, root), esc(t)) for n, t, _ in TOOLS if n in P) + '</nav>'
             '<div class="wrap ft-copy">© %d ST&amp;T Co., Ltd. All rights reserved.</div></footer>%s') % (
         root, esc(C['name']), esc(C.get('legalName', '')), esc(C['bizNo']), esc(C['tel']), esc(C['email']),
-        esc(C['hours']), link('privacy', root), link('guarantee', root), link('contact', root), datetime.date.today().year, fbar)
+        esc(C['hours']), link('privacy', root), root, root, link('guarantee', root), link('contact', root), datetime.date.today().year, fbar)
 
 
 GA4 = (cfg.get('ga4_id') or '').strip()
 NWA = (cfg.get('naver_wa') or '').strip()
 NWA_PREMIUM = NWA.startswith('s_')
-NO_ANALYTICS = ('studio',)  # 내부 프로그램 진입 페이지는 분석 제외
+NO_ANALYTICS = ('studio', 'my')  # 내부 프로그램 진입 페이지는 분석 제외
 
 
 def privacy_analytics_html():
@@ -1067,7 +1119,7 @@ def head(name, root):
         v += '<meta name="naver-site-verification" content="%s">' % esc(cfg['naver_verification'])
     if cfg.get('google_verification'):
         v += '<meta name="google-site-verification" content="%s">' % esc(cfg['google_verification'])
-    robots = 'noindex,follow' if name == 'privacy' else 'index,follow,max-image-preview:large'
+    robots = 'noindex,nofollow' if name == 'my' else 'noindex,follow' if name == 'privacy' else 'index,follow,max-image-preview:large'
     return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>{t}</title>\n<meta name="description" content="{d}">\n<meta name="robots" content="{r}">\n'
@@ -1125,6 +1177,7 @@ def render(name, body=None):
                 rm_src=''.join('<li><a href="%s" target="_blank" rel="noopener nofollow">%s ↗</a></li>' % (esc(u), esc(t)) for t, u in RM['src']),
                 rm_data=json.dumps(rm_public(), ensure_ascii=False).replace('</', '<\\/'),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
+                care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
@@ -1132,12 +1185,17 @@ def render(name, body=None):
     if PREVIEW:  # 미리보기에서는 폴더 링크를 index.html로
         body = re.sub(r'href="((?:\.\./)?)([a-z]+)/((?:\?[^"#]*)?(?:#[^"]*)?)"', r'href="\1\2/index.html\3"', body)
         body = body.replace('href="../"', 'href="../index.html"')
-    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name,
+    cfgjs = json.dumps({'endpoint': cfg['apps_script_url'], 'tel': C['tel'], 'email': C['email'], 'page': name, 'root': root,
                         'nwa': NWA if (NWA_PREMIUM and name not in NO_ANALYTICS) else ''}, ensure_ascii=False)
     nwa_js = analytics_tail(name)
+    my_js = ''
+    if name == 'my':  # 마이페이지 전용 스크립트(인증 케어)
+        cfgjs = cfgjs[:-1] + ', "careApi": %s, "tossKey": %s, "careVer": "%s", "studio": %s}' % (
+            json.dumps(cfg.get('care_api_url', '')), json.dumps(cfg.get('toss_client_key', '')), CARE_VER, 'true' if cfg.get('studio_url') else 'false')
+        my_js = '\n<script src="%sassets/my.js?v=%s" defer></script>' % (root, MY_VER)
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
-           '\n<script>window.STT=%s;</script>%s\n<script src="%sassets/app.js?v=%s" defer></script>\n</body>\n</html>\n' % (cfgjs, nwa_js, root, ASSET_VER))
+           '\n<script>window.STT=%s;</script>%s\n<script src="%sassets/app.js?v=%s" defer></script>%s\n</body>\n</html>\n' % (cfgjs, nwa_js, root, ASSET_VER, my_js))
     out = os.path.join(OUT, P[name]['path'], 'index.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'w', encoding='utf-8').write(doc)
@@ -1148,7 +1206,7 @@ def extras():
     today = datetime.date.today().isoformat()
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for n in ACTIVE:
-        if n == 'privacy':
+        if n in NOINDEX:
             continue
         sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
     for x in IND['items']:
@@ -1172,7 +1230,13 @@ def extras():
              '## 서비스']
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
     lines += ['', '## 주요 페이지']
-    lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or (P[n].get('crumb') or P[n]['title'].split(' |')[0] if n != 'home' else '홈'), SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n != 'privacy']
+    lines += ['- [%s](%s%s): %s' % (P[n]['nav'] or (P[n].get('crumb') or P[n]['title'].split(' |')[0] if n != 'home' else '홈'), SITE, P[n]['path'], P[n]['description']) for n in ACTIVE if n not in NOINDEX]
+    lines += ['', '## ISO 인증 사후관리 구독: ST&T 인증 케어 (%scare/)' % SITE, P['care']['description'],
+              '로그인: %smy/ (회사 이메일 인증번호 로그인, 회사 구성원만 자기 회사 자료 열람). 원칙: 입력한 사실만 표준 양식에 정리하며, 하지 않은 활동을 기록으로 만들지 않음.' % SITE,
+              '편성되는 기록: ' + '; '.join('%s %s(%s)' % (x['form'], x['title'], x['clause']) for x in CARE['sections'].values()) + '.',
+              '절차서 기준 할 일(다음 심사일 기준 자동 계산, 기한 14·3·0일 전 메일 알림): ' + '; '.join(t['title'] for t in CARE['tasks']) + '.']
+    lines += ['- 요금제 %s: 월 %s원, 연 %s원(VAT 별도). %s' % (x['name'], '{:,}'.format(x['month']), '{:,}'.format(x['year']), ', '.join(x['pts'])) for x in CARE['plans']]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in CFAQ]
     lines += ['', '## 무료 도구 (회원가입 없음)']
     lines += ['- [%s](%s%s): %s' % (t, SITE, P[n]['path'], d) for n, t, d in TOOLS if n in P]
     lines += ['', '## 서비스 전용 페이지']
@@ -1223,6 +1287,7 @@ def extras():
     open(os.path.join(OUT, 'calendar.ics'), 'w', encoding='utf-8', newline='').write(ics_text())
     open(os.path.join(OUT, 'calendar.json'), 'w', encoding='utf-8').write(cal_json())
     open(os.path.join(OUT, 'reminder.json'), 'w', encoding='utf-8').write(json.dumps(rm_public(), ensure_ascii=False, indent=1))
+    open(os.path.join(OUT, 'care.json'), 'w', encoding='utf-8').write(json.dumps(CARE, ensure_ascii=False, separators=(',', ':')))  # 마이페이지·인증 케어 API가 읽음
     nf = render('home').replace('', '')  # ensure home exists
     h = open(nf, encoding='utf-8').read()
     m = re.search(r'<main id="main">.*?</main>', h, re.S)
@@ -1241,8 +1306,8 @@ def extras():
                               '<section class="sec"><div class="wrap studio-grid">'
                               '<a class="studio-card" href="%s" target="_blank" rel="noopener nofollow"><b>인증 스튜디오</b>'
                               '<em>열기 →</em></a>'
-                              '<div class="studio-card off"><b>고객 포털</b><em>준비 중</em></div>'
-                              '</div></section></main>') % esc(cfg['studio_url']) + h[m.end():]
+                              '<a class="studio-card" href="%smy/"><b>인증 케어 (고객 마이페이지)</b><em>열기 →</em></a>'
+                              '</div></section></main>') % (esc(cfg['studio_url']), SITE) + h[m.end():]
         st = re.sub(r'<title>.*?</title>', '<title>ST&amp;T 인증 관리 프로그램</title>', st, count=1, flags=re.S)
         st = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="ST&amp;T 인증 관리 프로그램 로그인">', st, count=1)
         st = re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex,nofollow">', st, count=1)
