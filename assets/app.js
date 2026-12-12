@@ -938,15 +938,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 (function () {
   var TK = 'stt_care_token';
   function set(on) {
-    var a = document.querySelector('.gnb-login:not(.gnb-logout)'); if (!a) return;
+    // '로그인' 자리는 로그인하면 '로그아웃'으로 바뀌고, 그 앞에 '마이페이지'가 붙습니다.
+    var a = document.querySelector('.gnb-login:not(.gnb-mypage)'); if (!a) return;
     var base = a.getAttribute('data-base') || a.getAttribute('href').replace(/#.*$/, '');
     a.setAttribute('data-base', base);
-    a.textContent = on ? '마이페이지' : '로그인';
-    a.classList.toggle('is-in', !!on);
-    a.setAttribute('href', base + (on ? '#/home' : ''));
-    var out = document.querySelector('.gnb-logout');
-    if (on && !out) { out = document.createElement('a'); out.className = 'gnb-login gnb-logout'; out.rel = 'nofollow'; out.textContent = '로그아웃'; out.href = base + '#/logout'; a.parentNode.insertBefore(out, a.nextSibling); }
-    if (!on && out) out.parentNode.removeChild(out);
+    a.textContent = on ? '로그아웃' : '로그인';
+    a.setAttribute('href', base + (on ? '#/logout' : ''));
+    var my = document.querySelector('.gnb-mypage');
+    if (on && !my) { my = document.createElement('a'); my.className = 'gnb-login gnb-mypage is-in'; my.rel = 'nofollow'; my.textContent = '마이페이지'; my.href = base + '#/home'; a.parentNode.insertBefore(my, a); }
+    if (!on && my) my.parentNode.removeChild(my);
   }
   window.sttLoginHeader = set;
   var t = ''; try { t = localStorage.getItem(TK) || ''; } catch (e) { /* 무시 */ }
