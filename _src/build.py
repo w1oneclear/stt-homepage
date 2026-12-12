@@ -26,7 +26,7 @@ C, P = cfg['company'], cfg['pages']
 SITE = cfg['site_url'].rstrip('/') + '/'
 ORDER = ['home', 'about', 'services', 'care', 'public', 'guarantee', 'certification', 'diagnosis', 'calculator', 'reminder', 'cases', 'qna', 'notices', 'calendar', 'industry', 'resources', 'faq', 'insights', 'contact', 'my', 'terms', 'privacy']
 NOINDEX = ('privacy', 'my')  # 검색 비노출(sitemap·llms.txt 제외)
-NAV = ['about', 'services', 'lp_aeo', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
+NAV = ['about', 'services', 'care', 'lp_aeo', 'public', 'certification', 'diagnosis', 'cases', 'qna', 'notices', 'insights']
 esc = lambda s: html.escape(str(s), quote=True)
 
 # ---- 서비스 노출 스위치 (site.json services[].enabled) ----
@@ -847,11 +847,11 @@ def jsonld(name):
         'url': SITE, 'logo': SITE + 'assets/img/logo.png', 'image': SITE + 'assets/img/og.png',
         'description': P['home']['description'],
         'slogan': C['nameEn'], 'areaServed': {'@type': 'Country', 'name': '대한민국'},
-        'knowsAbout': ['ISO 인증 컨설팅', '정보보안 ISO 27001', 'AI 경영시스템 ISO 42001', '공공기관 ESG 컨설팅', '부패방지경영시스템 ISO 37001', '수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
+        'knowsAbout': ['ISO 인증 컨설팅', 'ISO 인증 사후관리·사후심사 대응', '정보보안 ISO 27001', 'AI 경영시스템 ISO 42001', '공공기관 ESG 컨설팅', '부패방지경영시스템 ISO 37001', '수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
         'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'ST&T ' + cfg['positioning'], 'itemListElement': [
             {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': x['name'], 'description': x['summary'],
                                                'url': SITE + x['url']}}
-            for x in SVC if x['enabled']]},
+            for x in SVC if x['enabled']] + ([{'@type': 'Offer', 'itemOffered': {'@id': SITE + 'care/#service'}}] if 'care' in P else [])},
     }
     same = [u for _, _, u in CHANNELS]
     if C.get('kakao'):
@@ -1034,7 +1034,7 @@ def header(name, root):
     cur = P[name].get('navOn', name)
     tool_on = name in dict((n, 1) for n, _, _ in TOOLS) or P[name].get('parent') == 'industry'
     nav = ''.join(tools_menu(name, root, tool_on) if n == 'diagnosis' else
-                  '<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == cur and not tool_on else '', P[n]['nav'])
+                  '<a href="%s"%s>%s</a>' % (link(n, root), ' class="on" aria-current="page"' if n == cur and not tool_on else '', P[n]['nav'] + ('<i class="gnb-new">NEW</i>' if n == 'care' else ''))
                   for n in NAV if page_on(n))
     return ('<header class="hd" id="hd"><div class="wrap hd-in">'
             '<a class="logo" href="%s" aria-label="ST&amp;T 홈"><img src="%sassets/img/logo.png" width="440" height="124" alt="ST&amp;T Sustainable Trade &amp; Trace"></a>'

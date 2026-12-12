@@ -1261,3 +1261,43 @@ body[data-page="my"] .fbar{display:none}
 .my-form .my-auto,.my-auto{background:#FFF7D1 !important;border-color:#F0C800 !important}
 @media (max-width:1024px){.my-gd-body,.my-gd-steps{grid-template-columns:1fr}.my-ocr{flex-direction:column;align-items:flex-start}.my-gd>summary small{margin-left:0;width:100%}}
 .my-gd,.my-gd-body,.my-gd-body h4,.my-gd-body p,.my-gd-body ol{text-align:left}.my-gd-body ol li{padding-left:2px}.my-gd-step h4{margin:0}
+/* 홈: 인증 케어 띠 */
+.care-home{background:linear-gradient(135deg,#fffbe6 0%,#fff 55%,#eef3fa 100%);border-top:4px solid var(--y)}
+.care-home-in{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:center}
+.care-home h2{font-size:clamp(26px,2.6vw,38px);line-height:1.35;margin:6px 0 14px;color:var(--navy-t,#141421)}
+.care-home h2 em{font-style:normal;background:linear-gradient(transparent 60%,var(--y) 60%)}
+.care-home-pts{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:22px 0 26px;padding:0;list-style:none}
+.care-home-pts li{padding-left:16px;border-left:3px solid var(--y);color:var(--ink-2,#444);font-size:15px;line-height:1.55}
+.care-home-pts b{display:block;color:var(--navy-t,#141421);font-size:16px;margin-bottom:2px}
+.care-home-note{margin-top:12px;font-size:13px;color:var(--ink-3,#777)}
+.care-home-ui{background:#141421;border-radius:18px;padding:26px 24px;box-shadow:0 20px 50px rgba(20,20,33,.18)}
+.care-home-cap{color:#ffd710;font-size:13px;font-weight:700;margin-bottom:14px;letter-spacing:.02em}
+.care-home-row{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:center;background:#fff;border-radius:10px;padding:12px 14px;margin-top:8px;font-size:14px}
+.care-home-row span{font-size:12px;font-weight:700;border-radius:20px;padding:3px 8px;text-align:center;background:#eef3fa;color:#2f568e}
+.care-home-row.late span{background:#fde8e8;color:#c0392b}
+.care-home-row.now span{background:#fff4c2;color:#7a5d00}
+.care-home-row.done{opacity:.7}.care-home-row.done span{background:#e6f4ea;color:#1e7e34}
+.care-home-row small{color:#777;font-size:12px;white-space:nowrap}
+@media (max-width:1000px){.care-home-in{grid-template-columns:1fr;gap:32px}}
+@media (max-width:600px){.care-home-pts{grid-template-columns:1fr}.care-home-row{grid-template-columns:1fr auto}.care-home-row span{grid-column:1/-1;justify-self:start}}
+/* 로그인·회원가입 탭 */
+.my-atabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f3f7;border-radius:12px;padding:4px;margin-bottom:22px}
+.my-atabs button{border:0;background:transparent;padding:11px 0;font:inherit;font-weight:700;font-size:15px;color:var(--ink-3,#777);border-radius:9px;cursor:pointer}
+.my-atabs button.on{background:#fff;color:var(--navy-t,#141421);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.my-jsteps{display:flex;gap:6px;list-style:none;padding:0;margin:10px 0 14px;font-size:13px;color:var(--ink-3,#888)}
+.my-jsteps li{flex:1;display:flex;align-items:center;gap:6px;border-bottom:3px solid #e5e8ee;padding-bottom:7px}
+.my-jsteps li span{width:20px;height:20px;border-radius:50%;background:#e5e8ee;display:inline-grid;place-items:center;font-size:11px;font-weight:700}
+.my-jsteps li.js-on{color:var(--navy-t,#141421);font-weight:700;border-color:var(--y)}.my-jsteps li.js-on span{background:var(--y)}
+.my-jsteps li.js-done{border-color:#2f568e}.my-jsteps li.js-done span{background:#2f568e;color:#fff}
+.my-switch{margin-top:16px;text-align:center;font-size:14px;color:var(--ink-3,#777)}
+.my-switch .btn-text{font-weight:700;color:#2f568e}
+.my-agree-all{border-bottom:1px solid var(--line,#e5e8ee);padding-bottom:8px;margin-bottom:4px}
+/* 주 메뉴 항목이 늘어 1440px 이하에서 한 줄 유지 */
+.gnb a,.gnb-top{white-space:nowrap}
+.gnb-new{font-style:normal;font-size:9.5px;font-weight:800;background:var(--y);color:#141421;border-radius:6px;padding:1px 4px;margin-left:4px;vertical-align:3px}
+@media (min-width:1025px) and (max-width:1440px){.gnb{gap:16px;font-size:14px}.gnb .btn-sm{padding-left:14px;padding-right:14px}}
+@media (min-width:1025px) and (max-width:1200px){.gnb{gap:12px;font-size:13.5px}.gnb-new{display:none}}
+.care-home-row{text-align:left}
+.my-switch .btn-text{display:inline;width:auto;padding:0 2px;margin:0}
+.my-jsteps li{white-space:nowrap;background:none;border-radius:0;box-shadow:none;min-height:0}
+#fMe{align-content:start;align-self:start}

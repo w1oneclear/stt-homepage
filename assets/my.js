@@ -52,7 +52,7 @@
 
   /* ---------- 로그인·가입 ---------- */
   function loginView(hint) {
-    document.title = '로그인 | ST&T 인증 케어';
+    document.title = (hint === 'signup-hint' ? '회원가입' : '로그인') + ' | ST&T 인증 케어';
     root.innerHTML = '<div class="my-login">' +
       '<div class="my-login-side"><p class="eyebrow">ST&amp;T ISO CARE</p><h1>우리 회사 ISO 인증,<br>로그인해서 한곳에서 관리하세요</h1>' +
       '<ul class="my-login-pts"><li><b>입력만 하면 편성</b>회사만 아는 사실을 입력·업로드하면 그 해 사후심사·갱신심사 대응 자료가 표준 양식으로 묶입니다.</li>' +
@@ -63,53 +63,94 @@
     stepEmail(hint);
   }
   function demoNote() { return DEMO ? '<p class="my-demo">체험 화면입니다. 입력한 내용은 이 브라우저에만 저장되고 서버로 보내지 않습니다. 인증번호는 <b>000000</b> 입니다.</p>' : ''; }
-  function stepEmail(hint) {
+  // 로그인·회원가입 탭 (mode: 'login' | 'signup')
+  function authTabs(mode) {
+    return '<div class="my-atabs" role="tablist"><button type="button" role="tab" data-amode="login" class="' + (mode === 'login' ? 'on' : '') + '" aria-selected="' + (mode === 'login') + '">로그인</button>' +
+      '<button type="button" role="tab" data-amode="signup" class="' + (mode === 'signup' ? 'on' : '') + '" aria-selected="' + (mode === 'signup') + '">회원가입</button></div>';
+  }
+  function bindTabs() { $$('[data-amode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.amode === 'signup') stepJoin(); else stepEmail(); }); }); }
+  function joinSteps(n) {
+    return '<ol class="my-jsteps">' + ['정보 입력', '이메일 인증', '가입 완료'].map(function (t, i) { return '<li class="' + (i + 1 < n ? 'js-done' : i + 1 === n ? 'js-on' : '') + '"><span>' + (i + 1) + '</span>' + t + '</li>'; }).join('') + '</ol>';
+  }
+  function stepEmail(hint, email) {
+    if (hint === 'signup-hint') return stepJoin();
     var b = $('#loginBox');
-    b.innerHTML = '<h2>로그인 · 무료 체험 시작</h2><p class="my-muted">회사 이메일로 인증번호를 받아 로그인합니다. 처음이면 인증 후 바로 가입(14일 무료 체험, 자동 결제 없음)으로 이어집니다.</p>' + demoNote() +
-      '<form id="fEmail" class="my-form"><label>이메일<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr"></label>' +
+    b.innerHTML = authTabs('login') + '<h2>로그인</h2><p class="my-muted">가입한 이메일로 인증번호를 받아 로그인합니다. 비밀번호는 없습니다.</p>' + demoNote() +
+      '<form id="fEmail" class="my-form"><label>이메일<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr" value="' + h(email || '') + '"></label>' +
       '<button class="btn btn-navy btn-block" type="submit">인증번호 받기</button></form>' +
+      '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">회원가입 (14일 무료 체험)</button></p>' +
       (DEMO ? '<button class="btn btn-y btn-block my-mt" id="demoSeed" type="button">예시 회사로 바로 둘러보기</button>' : '') +
       (CFG.studio ? '<a class="my-staff" href="' + (CFG.root || '../') + 'studio/" rel="nofollow">ST&amp;T 직원용 인증 관리 프로그램</a>' : '');
+    bindTabs();
     $('#fEmail').addEventListener('submit', function (e) {
-      e.preventDefault(); var email = this.email.value.trim(), btn = $('button', this); busy(btn, 1, '보내는 중…');
-      call('auth.start', { email: email }).then(function (r) { busy(btn, 0); if (r && r.ok) stepCode(email); else toast((r && r.message) || '보내지 못했습니다.', 1); });
+      e.preventDefault(); var em = this.email.value.trim(), btn = $('button', this); busy(btn, 1, '보내는 중…');
+      call('auth.start', { email: em }).then(function (r) { busy(btn, 0); if (r && r.ok) stepCode(em, 'login'); else toast((r && r.message) || '보내지 못했습니다.', 1); });
     });
     if ($('#demoSeed')) $('#demoSeed').addEventListener('click', function () { var r = Demo.seed(); TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (e) { /* 무시 */ } load(); });
   }
-  function stepCode(email) {
-    var b = $('#loginBox');
-    b.innerHTML = '<h2>인증번호 입력</h2><p class="my-muted"><b>' + h(email) + '</b> 로 보낸 6자리 숫자를 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>' + demoNote() +
+  // 회원가입 1단계: 정보·약관 먼저 받고 이메일 인증으로 넘어감
+  var JOIN = null;
+  function stepJoin(email) {
+    var b = $('#loginBox'), R = CFG.root || '../', v = JOIN || {};
+    b.innerHTML = authTabs('signup') + '<h2>회원가입</h2>' + joinSteps(1) +
+      '<p class="my-muted">담당자 본인 이메일로 가입합니다. 회사를 처음 등록하면 가입한 분이 회사 관리자가 되고, 이미 등록된 회사(같은 사업자등록번호)면 그 회사 관리자에게 가입 신청이 가서 승인 후 함께 쓸 수 있습니다.</p>' + demoNote() +
+      '<form id="fJoin" class="my-form"><label>이메일 (로그인 아이디)<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr" value="' + h(email || v.email || '') + '"></label>' +
+      '<div class="my-2col"><label>이름<input name="name" required maxlength="40" autocomplete="name" value="' + h(v.name || '') + '"></label><label>휴대폰<input name="phone" maxlength="20" inputmode="tel" placeholder="010-0000-0000" value="' + h(v.phone || '') + '"></label></div>' +
+      '<label>회사명<input name="company" required maxlength="80" autocomplete="organization" value="' + h(v.company || '') + '"></label>' +
+      '<div class="my-2col"><label>사업자등록번호<input name="bizNo" required maxlength="12" placeholder="000-00-00000" value="' + h(v.bizNo || '') + '"><small class="my-hint">회사가 이미 가입돼 있으면 관리자 승인 후 함께 씁니다.</small></label><label>업종<input name="industry" maxlength="60" placeholder="예: 자동차 부품 제조" value="' + h(v.industry || '') + '"></label></div>' +
+      '<div class="my-agree"><label class="my-agree-all"><input type="checkbox" id="agAll"> <span><b>전체 동의</b></span></label>' +
+      '<label><input type="checkbox" name="agreeTerms" required' + (v.agreeTerms ? ' checked' : '') + '> <span>[필수] <a href="' + R + 'terms/" target="_blank">이용약관</a> 동의</span></label>' +
+      '<label><input type="checkbox" name="agreePrivacy" required' + (v.agreePrivacy ? ' checked' : '') + '> <span>[필수] 개인정보 수집·이용 동의 (이메일·이름·연락처·회사 정보, 탈퇴 시까지 보관) <a href="' + R + 'privacy/#care" target="_blank">자세히</a></span></label>' +
+      '<label><input type="checkbox" name="agreeMkt"' + (v.agreeMkt ? ' checked' : '') + '> <span>[선택] 인증·규제 소식과 상담 안내 메일 수신</span></label></div>' +
+      '<button class="btn btn-y btn-block" type="submit">이메일 인증번호 받기</button></form>' +
+      '<p class="my-switch">이미 회원이신가요? <button type="button" class="btn-text" data-amode="login">로그인</button></p>';
+    bindTabs();
+    var f = $('#fJoin'), boxes = $$('input[type=checkbox][name]', f);
+    $('#agAll').checked = boxes.every(function (x) { return x.checked; });
+    $('#agAll').addEventListener('change', function () { var on = this.checked; boxes.forEach(function (x) { x.checked = on; }); });
+    boxes.forEach(function (x) { x.addEventListener('change', function () { $('#agAll').checked = boxes.every(function (y) { return y.checked; }); }); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var btn = $('button[type=submit]', f);
+      if (String(f.bizNo.value).replace(/[^0-9]/g, '').length !== 10) return toast('사업자등록번호 10자리를 확인해 주세요.', 1);
+      JOIN = { email: f.email.value.trim(), name: f.name.value.trim(), phone: f.phone.value.trim(), company: f.company.value.trim(), bizNo: f.bizNo.value.trim(), industry: f.industry.value.trim(),
+        agreeTerms: f.agreeTerms.checked, agreePrivacy: f.agreePrivacy.checked, agreeMkt: f.agreeMkt.checked };
+      busy(btn, 1, '보내는 중…');
+      call('auth.start', { email: JOIN.email }).then(function (r) { busy(btn, 0); if (r && r.ok) stepCode(JOIN.email, 'signup'); else toast((r && r.message) || '보내지 못했습니다.', 1); });
+    });
+  }
+  function stepCode(email, mode) {
+    var b = $('#loginBox'), sign = mode === 'signup';
+    b.innerHTML = authTabs(sign ? 'signup' : 'login') + '<h2>' + (sign ? '이메일 인증' : '인증번호 입력') + '</h2>' + (sign ? joinSteps(2) : '') +
+      '<p class="my-muted"><b>' + h(email) + '</b> 로 보낸 6자리 숫자를 입력해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>' + demoNote() +
       '<form id="fCode" class="my-form"><label>인증번호<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" class="my-otp"></label>' +
-      '<button class="btn btn-navy btn-block" type="submit">확인</button><button class="btn-text" type="button" id="back">이메일 다시 입력</button></form>';
+      '<button class="btn btn-navy btn-block" type="submit">' + (sign ? '인증하고 가입하기' : '로그인') + '</button><button class="btn-text" type="button" id="back">' + (sign ? '입력한 정보 고치기' : '이메일 다시 입력') + '</button></form>';
+    bindTabs();
     $('#fCode').code.focus();
-    $('#back').addEventListener('click', function () { stepEmail(); });
+    $('#back').addEventListener('click', function () { if (sign) stepJoin(); else stepEmail('', email); });
     $('#fCode').addEventListener('submit', function (e) {
       e.preventDefault(); var btn = $('button[type=submit]', this); busy(btn, 1);
       call('auth.verify', { email: email, code: this.code.value.trim() }).then(function (r) {
+        if (!r || !r.ok) { busy(btn, 0); return toast((r && r.message) || '확인하지 못했습니다.', 1); }
+        if (r.signup) {
+          if (!sign || !JOIN) { busy(btn, 0); toast('가입된 계정이 없습니다. 회원가입을 진행해 주세요.', 1); return stepJoin(email); }
+          return doSignup(r.signup, btn);
+        }
         busy(btn, 0);
-        if (!r || !r.ok) return toast((r && r.message) || '확인하지 못했습니다.', 1);
-        if (r.signup) return stepSignup(r.signup, email);
-        TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } load();
+        if (sign) toast('이미 가입된 이메일이라 로그인했습니다.');
+        JOIN = null; TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } load();
       });
     });
   }
-  function stepSignup(ticket, email) {
-    var b = $('#loginBox'), R = CFG.root || '../';
-    b.innerHTML = '<h2>회사 등록</h2><p class="my-muted">' + h(email) + ' 계정으로 회사를 등록합니다. 등록한 분이 회사 관리자가 되고, 나중에 구성원을 초대할 수 있습니다.</p>' +
-      '<form id="fSign" class="my-form"><div class="my-2col"><label>이름<input name="name" required maxlength="40"></label><label>휴대폰<input name="phone" maxlength="20" inputmode="tel" placeholder="010-0000-0000"></label></div>' +
-      '<label>회사명<input name="company" required maxlength="80"></label>' +
-      '<div class="my-2col"><label>사업자등록번호<input name="bizNo" maxlength="12" placeholder="000-00-00000"></label><label>업종<input name="industry" maxlength="60" placeholder="예: 자동차 부품 제조"></label></div>' +
-      '<div class="my-agree"><label><input type="checkbox" name="agreeTerms" required> <span>[필수] <a href="' + R + 'terms/" target="_blank">이용약관</a> 동의</span></label>' +
-      '<label><input type="checkbox" name="agreePrivacy" required> <span>[필수] 개인정보 수집·이용 동의 (이메일·이름·연락처·회사 정보, 탈퇴 시까지 보관) <a href="' + R + 'privacy/#care" target="_blank">자세히</a></span></label>' +
-      '<label><input type="checkbox" name="agreeMkt"> <span>[선택] 인증·규제 소식과 상담 안내 메일 수신</span></label></div>' +
-      '<button class="btn btn-y btn-block" type="submit">14일 무료 체험 시작</button></form>';
-    $('#fSign').addEventListener('submit', function (e) {
-      e.preventDefault(); var f = this, btn = $('button', f); busy(btn, 1);
-      call('auth.signup', { ticket: ticket, name: f.name.value, phone: f.phone.value, company: f.company.value, bizNo: f.bizNo.value, industry: f.industry.value,
-        agreeTerms: f.agreeTerms.checked, agreePrivacy: f.agreePrivacy.checked, agreeMkt: f.agreeMkt.checked }).then(function (r) {
-        busy(btn, 0); if (!r || !r.ok) return toast((r && r.message) || '등록하지 못했습니다.', 1);
-        TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } toast('가입을 마쳤습니다. 보유 인증을 등록하거나 신규 구축을 시작해 주세요.'); load();
-      });
+  function doSignup(ticket, btn) {
+    var q = {}; Object.keys(JOIN).forEach(function (k) { q[k] = JOIN[k]; }); q.ticket = ticket;
+    call('auth.signup', q).then(function (r) {
+      busy(btn, 0); if (!r || !r.ok) { toast((r && r.message) || '가입하지 못했습니다.', 1); return stepJoin(); }
+      JOIN = null;
+      if (r.pending) {
+        $('#loginBox').innerHTML = authTabs('signup') + '<h2>가입 신청을 보냈습니다</h2>' + joinSteps(3) + '<div class="my-pending"><p><b>' + h(r.company) + '</b>은(는) 이미 가입된 회사입니다. 회사 관리자에게 가입 승인 요청 메일을 보냈습니다. 승인되면 메일로 알려 드리고, 그때부터 이 이메일로 로그인해 회사 자료를 함께 관리할 수 있습니다.</p><p class="my-muted my-sm">관리자가 누구인지 모르면 사내에 확인하거나 ST&amp;T(' + h(CFG.tel || '02-542-5444') + ')로 연락해 주세요.</p><button class="btn btn-navy" type="button" id="pendBack">처음 화면으로</button></div>';
+        bindTabs(); $('#pendBack').addEventListener('click', function () { stepEmail(); }); return;
+      }
+      TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ } toast('가입을 마쳤습니다. 보유 인증을 등록하거나 신규 구축을 시작해 주세요.'); load();
     });
   }
 
@@ -586,8 +627,8 @@
 
   /* ---------- 회사·구성원·내 정보 ---------- */
   function companyView() {
-    var co = ME.company, own = ME.user.role === 'owner', dis = own ? '' : ' disabled';
-    return '<h1 class="my-h1">회사·구성원</h1>' +
+    var co = ME.company, own = ME.user.role === 'owner', dis = own ? '' : ' disabled', pend = ME.members.filter(function (m) { return m.status === '승인 대기'; });
+    return '<h1 class="my-h1">회사·구성원</h1>' + (own && pend.length ? '<div class="my-warn">가입 신청 ' + pend.length + '건이 있습니다. 같은 회사 담당자가 맞는지 확인하고 아래 구성원 표에서 승인해 주세요.</div>' : '') +
       '<div class="my-grid2"><form id="fCo" class="my-card my-form"><h2 class="my-h2">회사 정보</h2>' + (own ? '' : '<p class="my-muted">회사 정보는 회사 관리자만 고칠 수 있습니다.</p>') +
       '<label>회사명<input name="name" maxlength="80" value="' + h(co.name) + '"' + dis + '></label><div class="my-2col"><label>사업자등록번호<input name="bizNo" value="' + h(co.bizNo) + '"' + dis + '></label><label>대표전화<input name="tel" value="' + h(co.tel) + '"' + dis + '></label></div>' +
       '<label>업종<input name="industry" value="' + h(co.industry) + '"' + dis + '></label>' +
@@ -599,9 +640,10 @@
       (own ? '<button class="btn btn-navy" type="submit">저장</button>' : '') + '</form>' +
       '<form id="fMe" class="my-card my-form"><h2 class="my-h2">내 정보</h2><p class="my-muted">' + h(ME.user.email) + '</p><label>이름<input name="name" value="' + h(ME.user.name) + '"></label><label>휴대폰<input name="phone" value="' + h(ME.user.phone) + '"></label>' +
       '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
-      '<div class="my-card"><h2 class="my-h2">구성원 <small>' + ME.members.length + ' / ' + (ME.plan.users > 90 ? '무제한' : ME.plan.users + '명') + '</small></h2><p class="my-muted">품질·환경·안전·보안 담당자를 초대하면 같은 회사 자료를 함께 입력하고 알림을 받습니다. 초대받은 분은 그 이메일로 로그인하면 됩니다.</p>' +
+      '<div class="my-card"><h2 class="my-h2">구성원 <small>' + ME.members.length + ' / ' + (ME.plan.users > 90 ? '무제한' : ME.plan.users + '명') + '</small></h2><p class="my-muted">담당자마다 본인 이메일로 로그인합니다. 초대하거나, 담당자가 같은 사업자등록번호로 가입 신청하면 승인해 주세요. 퇴사자는 삭제하면 바로 로그인이 막히고, 올린 자료와 이력은 회사에 그대로 남습니다. 회사 관리자가 바뀌면 "관리자 넘기기"를 써 주세요.</p>' +
       '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>상태</th><th>최근 로그인</th><th></th></tr></thead><tbody>' + ME.members.map(function (m) {
-        return '<tr><td>' + h(m.email) + '</td><td>' + h(m.name) + '</td><td>' + (m.role === 'owner' ? '회사 관리자' : '구성원') + '</td><td>' + h(m.status) + '</td><td>' + h(m.last || '-') + '</td><td>' + (own && m.role !== 'owner' ? '<button type="button" class="my-rm" data-email="' + h(m.email) + '">삭제</button>' : '') + '</td></tr>';
+        return '<tr><td>' + h(m.email) + '</td><td>' + h(m.name) + '</td><td>' + (m.role === 'owner' ? '회사 관리자' : '구성원') + '</td><td>' + h(m.status) + '</td><td>' + h(m.last || '-') + '</td><td>' + (own && m.status === '승인 대기' ? '<button type="button" class="btn btn-sm btn-navy" data-appr="' + h(m.email) + '">승인</button> <button type="button" class="btn-text" data-rej="' + h(m.email) + '">거절</button>' :
+          own && m.role !== 'owner' ? (m.status === '사용' ? '<button type="button" class="btn-text" data-own="' + h(m.email) + '">관리자 넘기기</button> ' : '') + '<button type="button" class="my-rm" data-email="' + h(m.email) + '">삭제</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       (own ? '<form id="fInv" class="my-row my-gap my-mt"><input type="email" name="email" required placeholder="초대할 이메일" class="my-inp"><input name="name" placeholder="이름" class="my-inp my-inp-s"><button class="btn btn-navy btn-sm" type="submit">초대 메일 보내기</button></form>' : '') + '</div>';
   }
@@ -611,6 +653,9 @@
     var m = $('#fMe');
     m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked }).then(done); });
     if ($('#fInv')) $('#fInv').addEventListener('submit', function (e) { e.preventDefault(); var t = this; call('member.invite', { email: t.email.value, name: t.name.value }).then(done); });
+    $$('[data-appr]').forEach(function (b) { b.addEventListener('click', function () { call('member.approve', { email: b.dataset.appr, ok: true }).then(done); }); });
+    $$('[data-rej]').forEach(function (b) { b.addEventListener('click', function () { if (window.confirm(b.dataset.rej + ' 가입 신청을 거절할까요?')) call('member.approve', { email: b.dataset.rej, ok: false }).then(done); }); });
+    $$('[data-own]').forEach(function (b) { b.addEventListener('click', function () { if (window.confirm(b.dataset.own + '님에게 회사 관리자를 넘길까요? 넘기면 나는 구성원이 됩니다.')) call('member.owner', { email: b.dataset.own }).then(done); }); });
     $$('.my-rm[data-email]').forEach(function (b) { b.addEventListener('click', function () { if (window.confirm(b.dataset.email + ' 구성원을 삭제할까요?')) call('member.remove', { email: b.dataset.email }).then(done); }); });
     function done(r) { if (!r || !r.ok) return toast((r && r.message) || '처리하지 못했습니다.', 1); toast('저장했습니다.'); load(1); }
   };
@@ -949,11 +994,14 @@
         if (q.code !== '000000') return { ok: false, message: '체험 화면의 인증번호는 000000 입니다.' };
         var em = q.email.toLowerCase();
         if (!db.users[em]) return { ok: true, signup: 'demo:' + em, email: em };
+        if (db.users[em].status === '승인 대기') return { ok: false, message: '회사 관리자의 가입 승인을 기다리고 있습니다. 승인되면 메일로 알려 드립니다.' };
         var t = id('T'); db.sessions[t] = em; db.users[em].status = '사용'; S(); return { ok: true, token: t };
       }
       if (a === 'auth.signup') {
         if (!q.name || !q.company) return { ok: false, message: '이름과 회사명을 입력해 주세요.' };
         if (!q.agreeTerms || !q.agreePrivacy) return { ok: false, message: '필수 동의에 체크해 주세요.' };
+        var bz = String(q.bizNo || '').replace(/[^0-9]/g, ''), sameCo = bz && Object.keys(db.cos).map(function (k) { return db.cos[k]; }).filter(function (x) { return String(x.bizNo || '').replace(/[^0-9]/g, '') === bz; })[0];
+        if (sameCo) { var em2 = q.ticket.slice(5); db.users[em2] = { email: em2, name: q.name, phone: q.phone || '', cid: sameCo.id, role: 'member', status: '승인 대기', last: '', notify: true }; log(sameCo.id, em2, '가입 신청', q.name); S(); return { ok: true, pending: true, company: sameCo.name }; }
         return { ok: true, token: newCo(q.ticket.slice(5), q) };
       }
       var email = db.sessions[q.token], u = email && db.users[email];
@@ -972,6 +1020,14 @@
         case 'member.invite':
           if (db.users[q.email]) return { ok: false, message: '이미 등록된 이메일입니다.' };
           db.users[q.email] = { email: q.email, name: q.name, cid: cid, role: 'member', status: '초대', last: '', notify: true }; log(cid, email, '구성원 초대', q.email); S(); return { ok: true };
+        case 'member.approve':
+          if (u.role !== 'owner') return { ok: false, message: '회사 관리자만 할 수 있습니다.' };
+          var ap2 = db.users[q.email]; if (!ap2 || ap2.cid !== cid || ap2.status !== '승인 대기') return { ok: false, message: '가입 신청을 찾지 못했습니다.' };
+          ap2.status = q.ok ? '사용' : '삭제'; log(cid, email, q.ok ? '가입 신청 승인' : '가입 신청 거절', q.email); S(); return { ok: true };
+        case 'member.owner':
+          if (u.role !== 'owner') return { ok: false, message: '회사 관리자만 할 수 있습니다.' };
+          var to2 = db.users[q.email]; if (!to2 || to2.cid !== cid || to2.status !== '사용') return { ok: false, message: '로그인한 적 있는 구성원에게만 넘길 수 있습니다.' };
+          to2.role = 'owner'; u.role = 'member'; log(cid, email, '회사 관리자 변경', q.email); S(); return { ok: true };
         case 'member.remove': if (db.users[q.email] && db.users[q.email].cid === cid) db.users[q.email].status = '삭제'; S(); return { ok: true };
         case 'cert.save':
           if ((r = needActive())) return r;

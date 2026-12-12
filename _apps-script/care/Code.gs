@@ -76,7 +76,7 @@ function route_(q) {
   if (!me) return { ok: false, auth: false, message: '로그인이 만료되었습니다. 다시 로그인해 주세요.' };
   const map = {
     'me': meGet_, 'auth.logout': logout_, 'apply.tax': applyTax_, 'company.save': companySave_, 'profile.save': profileSave_,
-    'member.invite': memberInvite_, 'member.remove': memberRemove_,
+    'member.invite': memberInvite_, 'member.remove': memberRemove_, 'member.approve': memberApprove_, 'member.owner': memberOwner_,
     'cert.save': certSave_, 'cert.delete': certDelete_,
     'input.get': inputGet_, 'input.save': inputSave_,
     'cert.ocr': certOcr_, 'file.upload': fileUpload_, 'file.list': fileList_, 'file.get': fileGet_, 'file.delete': fileDelete_,
@@ -162,6 +162,7 @@ function authVerify_(q) {
     c.put('signup_' + ticket, email, 1800);
     return { ok: true, signup: ticket, email: email };
   }
+  if (u[5] === '승인 대기') return { ok: false, message: '회사 관리자의 가입 승인을 기다리고 있습니다. 승인되면 메일로 알려 드립니다.' };
   return lock_(function () {
     if (u[5] === '초대') setCell_('user', u._row, 6, '사용');
     setCell_('user', u._row, 8, now_());
@@ -174,10 +175,22 @@ function authSignup_(q) {
   if (!email) return { ok: false, message: '인증 시간이 지났습니다. 처음부터 다시 진행해 주세요.' };
   const name = str_(q.name, 40), company = str_(q.company, 80), biz = str_(q.bizNo, 12).replace(/[^0-9]/g, '');
   if (!name || !company) return { ok: false, message: '이름과 회사명을 입력해 주세요.' };
-  if (biz && biz.length !== 10) return { ok: false, message: '사업자등록번호 10자리를 확인해 주세요.' };
+  if (biz.length !== 10) return { ok: false, message: '사업자등록번호 10자리를 확인해 주세요.' };
   if (!q.agreeTerms || !q.agreePrivacy) return { ok: false, message: '이용약관과 개인정보 수집·이용에 동의해 주세요.' };
   return lock_(function () {
     if (rows_('user').some(function (r) { return String(r[0]).toLowerCase() === email && r[5] !== '삭제'; })) return { ok: false, message: '이미 가입된 이메일입니다. 로그인해 주세요.' };
+    // 같은 사업자등록번호 회사가 이미 있으면 새 회사를 만들지 않고 그 회사에 가입 신청(회사 관리자 승인 후 사용)
+    const same = biz && rows_('company').filter(function (r) { return String(r[2]).replace(/[^0-9]/g, '') === biz; })[0];
+    if (same) {
+      append_('user', [email, name, str_(q.phone, 20), same[0], 'member', '승인 대기', now_(), '', 'Y', now_(), q.agreeMkt ? 'Y' : 'N']);
+      log_(same[0], email, '가입 신청', name, '');
+      rows_('user').filter(function (u) { return u[3] === same[0] && u[4] === 'owner' && u[5] === '사용'; }).forEach(function (o) {
+        mail_(o[0], '[ST&T 인증 케어] ' + name + '님이 ' + same[1] + ' 가입을 신청했습니다',
+          '<p>' + esc_(name) + ' (' + esc_(email) + ')님이 같은 사업자등록번호로 가입을 신청했습니다.</p><p>같은 회사 담당자가 맞으면 마이페이지 "회사·구성원"에서 승인해 주세요. 모르는 사람이면 거절하시면 됩니다.</p><p><a href="' + site_() + 'my/#/company">승인하러 가기</a></p>');
+      });
+      c.remove('signup_' + str_(q.ticket, 80));
+      return { ok: true, pending: true, company: same[1] };
+    }
     const cid = 'C' + Utilities.formatDate(now_(), 'Asia/Seoul', 'yyMMdd') + rand_().slice(0, 6).toUpperCase();
     const trialEnd = new Date(Date.now() + CARE.TRIAL_DAYS * 864e5);
     const folder = DriveApp.getFolderById(props_().getProperty('ROOT_FOLDER_ID')).createFolder(cid + '_' + company.replace(/[\\/:*?"<>|]/g, ''));
@@ -271,7 +284,7 @@ function companySave_(me, q) {
   return lock_(function () {
     const r = rows_('company').filter(function (x) { return x[0] === me.cid; })[0];
     const biz = str_(q.bizNo, 12).replace(/[^0-9]/g, '');
-    if (biz && biz.length !== 10) return { ok: false, message: '사업자등록번호 10자리를 확인해 주세요.' };
+    if (biz.length !== 10) return { ok: false, message: '사업자등록번호 10자리를 확인해 주세요.' };
     setCell_('company', r._row, 2, str_(q.name, 80) || r[1]);
     setCell_('company', r._row, 3, biz ? biz.replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3') : '');
     setCell_('company', r._row, 4, str_(q.industry, 60));
@@ -307,6 +320,39 @@ function memberInvite_(me, q) {
     mail_(email, '[ST&T 인증 케어] ' + me.co[1] + ' 인증 관리에 초대되었습니다',
       '<p>' + esc_(me.name) + '님이 ' + esc_(me.co[1]) + '의 ISO 인증 관리 공간에 초대했습니다.</p>' +
       '<p><a href="' + site_() + 'my/">' + site_() + 'my/</a> 에서 이 이메일로 로그인하면 바로 함께 쓸 수 있습니다.</p>');
+    return { ok: true };
+  });
+}
+// 가입 신청 승인·거절(회사 관리자)
+function memberApprove_(me, q) {
+  needOwner_(me);
+  const email = str_(q.email, 120).toLowerCase();
+  return lock_(function () {
+    const all = rows_('user'), r = all.filter(function (x) { return String(x[0]).toLowerCase() === email && x[3] === me.cid && x[5] === '승인 대기'; })[0];
+    if (!r) return { ok: false, message: '가입 신청을 찾지 못했습니다.' };
+    if (!q.ok) {
+      setCell_('user', r._row, 6, '삭제'); log_(me.cid, me.email, '가입 신청 거절', email, '');
+      mail_(email, '[ST&T 인증 케어] 가입 신청 결과', '<p>' + esc_(me.co[1]) + ' 관리자가 가입 신청을 승인하지 않았습니다. 회사 담당자가 맞다면 회사 관리자에게 문의해 주세요.</p>');
+      return { ok: true };
+    }
+    const active = all.filter(function (x) { return x[3] === me.cid && (x[5] === '사용' || x[5] === '초대'); }).length;
+    if (active >= plan_(me.co).users) return { ok: false, message: '현재 요금제의 사용자 수(' + plan_(me.co).users + '명)를 넘었습니다. 다른 구성원을 정리하거나 요금제를 올려 주세요.' };
+    setCell_('user', r._row, 6, '사용'); log_(me.cid, me.email, '가입 신청 승인', email, '');
+    mail_(email, '[ST&T 인증 케어] ' + me.co[1] + ' 가입이 승인되었습니다', '<p>이제 이메일 인증번호로 로그인해 회사 인증 자료를 함께 관리할 수 있습니다.</p><p><a href="' + site_() + 'my/">로그인하기</a></p>');
+    return { ok: true };
+  });
+}
+// 회사 관리자 넘기기(퇴사·담당 변경). 넘긴 사람은 구성원이 됩니다.
+function memberOwner_(me, q) {
+  needOwner_(me);
+  const email = str_(q.email, 120).toLowerCase();
+  if (email === me.email) return { ok: false, message: '이미 회사 관리자입니다.' };
+  return lock_(function () {
+    const r = rows_('user').filter(function (x) { return String(x[0]).toLowerCase() === email && x[3] === me.cid && x[5] === '사용'; })[0];
+    if (!r) return { ok: false, message: '로그인한 적 있는 구성원에게만 넘길 수 있습니다.' };
+    setCell_('user', r._row, 5, 'owner'); setCell_('user', me.userRow._row, 5, 'member');
+    log_(me.cid, me.email, '회사 관리자 변경', me.email + ' → ' + email, '');
+    mail_(email, '[ST&T 인증 케어] ' + me.co[1] + ' 회사 관리자가 되었습니다', '<p>' + esc_(me.name) + '님이 회사 관리자 권한을 넘겼습니다. 구성원 초대·승인·삭제와 회사 정보 수정을 할 수 있습니다.</p>');
     return { ok: true };
   });
 }
