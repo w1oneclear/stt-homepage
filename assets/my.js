@@ -163,6 +163,7 @@
     // 다음 심사: 지정일이 있으면 그 날, 없으면 인증일+12개월(1차 사후), +24개월(2차 사후), 만료 60일 전(갱신)
     function nextAudit(c, today) {
       var t = d0(today) || today;
+      if (c.mode === 'build') { var tg = d0(c.nextAudit) || d0(c.target); return tg ? { date: iso(tg), type: c.nextType || '최초 인증심사', set: !!d0(c.nextAudit), build: true } : null; }
       if (c.nextAudit && d0(c.nextAudit) && diff(d0(c.nextAudit), t) >= -30) return { date: iso(d0(c.nextAudit)), type: c.nextType || '지정 심사', set: true };
       var s = d0(c.issue), e = d0(c.expiry);
       if (!s) return null;
@@ -187,7 +188,8 @@
       if (!std) return [];
       if (t0 && t0 > from) from = t0;
       var out = [], stdSecs = std.sections.filter(function (x) { return schema.sections[x] && schema.sections[x].std; });
-      schema.tasks.forEach(function (k) {
+      var needDocs = docsFor(schema, cert.std), D = (data && data._docs) || {};
+      (cert.mode === 'build' ? schema.buildTasks : schema.tasks).forEach(function (k) {
         var dues = [];
         if (k.rel != null) dues.push([addD(A, k.rel), '']);
         if (k.cal) for (var y = from.getFullYear(); y <= A.getFullYear(); y++) dues.push([new Date(y, k.cal[0] - 1, k.cal[1]), y + '년']);
@@ -197,23 +199,26 @@
           var d = du[0]; if (d < from || d > A) return;
           if (k.sec === '*std' && !stdSecs.length) return;
           var done;
-          if (k.sec === '*std') done = stdSecs.every(function (s) { return secDone(schema, s, data); });
+          if (k.sec === '_apply') done = !!(data && data._apply && data._apply.status && data._apply.status !== '작성 중' && data._apply.status !== '취소');
+          else if (k.sec === '_docs') done = needDocs.length > 0 && needDocs.every(function (x) { return D[x.code] && D[x.code].st === '제정'; });
+          else if (k.sec === '*std') done = stdSecs.every(function (s) { return secDone(schema, s, data); });
           else if (k.quarter != null) done = ((data && data.objectives && data.objectives.rows) || []).some(function (r) { return r && String(r[1 + du[2]] || '').trim(); });
           else if (k.half != null) done = filled(((data && data.analysis) || {})[du[2]]);
           else if (k.sec) done = secDone(schema, k.sec, data);
           else done = false;
-          out.push({ id: k.id + (du[1] ? '-' + du[1] : ''), title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), done: !!done });
+          out.push({ phase: k.phase || '', id: k.id + (du[1] ? '-' + du[1] : ''), title: k.title + (du[1] ? ' (' + du[1] + ')' : ''), form: k.form, sec: k.sec === '*std' ? (stdSecs[0] || '') : k.sec, basis: k.basis, due: iso(d), dday: diff(d, t), done: !!done });
         });
       });
       out.sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
       return out;
     }
+    function docsFor(schema, std) { return (schema.docs || []).filter(function (x) { return x.std === 'all' || x.std.indexOf(std) > -1; }); }
     function progress(schema, cert, data) {
       var std = schema.standards.filter(function (x) { return x.id === cert.std; })[0]; if (!std) return 0;
       var r = std.sections.map(function (s) { return secRate(schema, s, data); });
       return Math.round(100 * r.reduce(function (a, b) { return a + b; }, 0) / r.length);
     }
-    return { d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
+    return { docsFor: docsFor, d0: d0, iso: iso, addM: addM, addD: addD, diff: diff, nextAudit: nextAudit, tasks: tasks, secDone: secDone, secRate: secRate, progress: progress, filled: filled };
   })();
 
   /* ---------- 대시보드 ---------- */
@@ -230,9 +235,9 @@
       var s = certSummary(c), std = stdOf(c.std), dd = s.na ? CareCalc.diff(CareCalc.d0(s.na.date), today()) : null;
       s.tasks.forEach(function (t) { if (!t.done) { t.cert = c; t.year = s.year; all.push(t); } });
       var open = s.tasks.filter(function (t) { return !t.done && t.dday <= 30; }).length;
-      return '<a class="my-cert" href="#/cert/' + c.id + '/' + s.year + '"><span class="my-cert-k">' + h(std.full) + '</span><b>' + h(std.name) + '</b>' +
+      return '<a class="my-cert" href="#/cert/' + c.id + '/' + s.year + '"><span class="my-cert-k">' + (c.mode === 'build' ? '<em class="my-tag-b">신규 구축</em> ' : '') + h(std.full) + '</span><b>' + h(std.name) + '</b>' +
         (s.na ? '<span class="my-cert-na">' + h(s.na.type) + ' <em class="' + (dd < 0 ? 'bad' : dd <= 30 ? 'warn' : '') + '">' + ddayTxt(dd) + '</em><small>' + h(s.na.date) + (s.na.set ? ' 확정' : ' 예상') + '</small></span>' : '') +
-        '<span class="my-bar"><i style="width:' + s.pct + '%"></i></span><span class="my-cert-f"><span>' + s.year + '년 심사 자료 ' + s.pct + '%</span><span>' + (open ? '30일 내 할 일 ' + open + '건' : '임박한 할 일 없음') + '</span></span></a>';
+        '<span class="my-bar"><i style="width:' + s.pct + '%"></i></span><span class="my-cert-f"><span>' + (c.mode === 'build' ? '구축 기록 ' : s.year + '년 심사 자료 ') + s.pct + '%</span><span>' + (open ? '30일 내 할 일 ' + open + '건' : '임박한 할 일 없음') + '</span></span></a>';
     }).join('');
     all.sort(function (a, b) { return a.due < b.due ? -1 : 1; });
     var near = all.filter(function (t) { return t.dday <= 45; }).slice(0, 12);
@@ -243,7 +248,8 @@
   function taskList(list, withCert) {
     if (!list.length) return '<p class="my-muted">지금 챙길 할 일이 없습니다.</p>';
     return '<ul class="my-tasks">' + list.map(function (t) {
-      var c = t.cert || certOf(STATE.cert), y = t.year || STATE.year, link = t.sec ? '#/cert/' + c.id + '/' + y + '/input/' + t.sec : '#/cert/' + c.id + '/' + y + '/pack';
+      var c = t.cert || certOf(STATE.cert), y = t.year || STATE.year, base = '#/cert/' + c.id + '/' + y + '/';
+      var link = t.sec === '_apply' ? base + 'apply' : t.sec === '_docs' ? base + 'docs' : t.sec ? base + 'input/' + t.sec : base + 'pack';
       return '<li class="' + (t.done ? 'done' : t.dday < 0 ? 'over' : t.dday <= 14 ? 'soon' : '') + '"><span class="my-dd">' + (t.done ? '완료' : ddayTxt(t.dday)) + '</span>' +
         '<a href="' + link + '"><b>' + h(t.title) + '</b><small>' + (withCert ? h(stdOf(c.std).name) + ' · ' : '') + h(t.due) + ' · ' + h(t.form) + ' · 근거 ' + h(t.basis) + '</small></a></li>';
     }).join('') + '</ul>';
@@ -253,20 +259,24 @@
   function certForm(c) {
     c = c || {};
     var opts = SCHEMA.standards.map(function (s) { return '<option value="' + s.id + '"' + (c.std === s.id ? ' selected' : '') + '>' + h(s.name + ' ' + s.full) + '</option>'; }).join('');
-    return '<h1 class="my-h1">' + (c.id ? '인증 정보 수정' : '인증 등록') + '</h1><p class="my-muted">인증서를 보고 입력해 주세요. 인증일은 현재 인증서의 발급(인증 결정)일입니다. 인증기관에서 심사 날짜를 받았다면 "다음 심사일"에 넣으면 그 날짜 기준으로 할 일을 다시 계산합니다.</p>' +
-      '<form id="fCert" class="my-card my-form"><div class="my-2col"><label>규격<select name="std" required' + (c.id ? ' disabled' : '') + '><option value="">선택</option>' + opts + '</select></label>' +
+    var b = c.mode === 'build' || (!c.id && /mode=build/.test(location.hash));
+    return '<h1 class="my-h1">' + (c.id ? '인증 정보 수정' : '인증 등록') + '</h1><p class="my-muted">이미 인증이 있으면 <b>보유 인증</b>, 아직 없으면 <b>신규 구축</b>을 고르세요. 신규 구축은 목표 심사일에서 거꾸로 문서 구축 → 요구사항 실행(운영 기록) → 내부심사·경영검토 → 인증 신청 일정을 만들어 드립니다.</p>' +
+      '<form id="fCert" class="my-card my-form"><div class="my-pm my-mode"><label><input type="radio" name="mode" value="cert"' + (b ? '' : ' checked') + '> 보유 인증(사후관리)</label><label><input type="radio" name="mode" value="build"' + (b ? ' checked' : '') + '> 신규 구축(인증 전)</label></div><div class="my-2col"><label>규격<select name="std" required' + (c.id ? ' disabled' : '') + '><option value="">선택</option>' + opts + '</select></label>' +
       '<label>인증번호<input name="certNo" maxlength="60" value="' + h(c.certNo) + '"></label></div>' +
       '<div class="my-2col"><label>인증기관<input name="body" maxlength="80" value="' + h(c.body) + '" placeholder="예: OO인증원"></label><label>인증 범위<input name="scope" maxlength="500" value="' + h(c.scope) + '"></label></div>' +
-      '<div class="my-3col"><label>인증일(발급일)<input type="date" name="issue" required value="' + h(c.issue) + '"></label><label>만료일<input type="date" name="expiry" value="' + h(c.expiry) + '"></label>' +
+      '<div class="my-3col" data-for="cert"><label>인증일(발급일)<input type="date" name="issue" value="' + h(c.issue) + '"></label><label>만료일<input type="date" name="expiry" value="' + h(c.expiry) + '"></label>' +
       '<label>다음 심사일(확정 시)<input type="date" name="nextAudit" value="' + h(c.nextAudit) + '"></label></div>' +
+      '<div class="my-2col" data-for="build"><label>목표 인증 심사일(2단계 희망)<input type="date" name="target" value="' + h(c.target) + '"></label><p class="my-hint">보통 착수부터 4~6개월. 운영 기록이 최소 2~3개월 쌓인 뒤 2단계 심사를 받습니다.</p></div>' +
       '<label>심사 구분(확정 시)<select name="nextType"><option value="">자동 계산</option>' + ['1차 사후심사', '2차 사후심사', '갱신심사', '특별심사'].map(function (x) { return '<option' + (c.nextType === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<div class="my-row"><button class="btn btn-navy" type="submit">저장</button>' + (c.id && ME.user.role === 'owner' ? '<button class="btn-text my-del" type="button" id="certDel">이 인증 삭제</button>' : '') + '</div></form>';
   }
   bind['cert-new'] = bind['cert-edit'] = function () {
     var f = $('#fCert'), id = STATE.view === 'cert-edit' ? location.hash.split('/')[2] : '';
+    var sync = function () { var b = f.mode.value === 'build'; $$('[data-for]', f).forEach(function (x) { x.hidden = x.dataset.for !== (b ? 'build' : 'cert'); }); };
+    $$('input[name=mode]', f).forEach(function (r) { r.addEventListener('change', sync); }); sync();
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var btn = $('button[type=submit]', f); busy(btn, 1);
-      var c = { id: id, std: id ? certOf(id).std : f.std.value, certNo: f.certNo.value, body: f.body.value, scope: f.scope.value, issue: f.issue.value, expiry: f.expiry.value, nextAudit: f.nextAudit.value, nextType: f.nextType.value };
+      var c = { id: id, std: id ? certOf(id).std : f.std.value, certNo: f.certNo.value, body: f.body.value, scope: f.scope.value, issue: f.issue.value, expiry: f.expiry.value, nextAudit: f.nextAudit.value, nextType: f.nextType.value, mode: f.mode.value, target: f.target.value };
       call('cert.save', { cert: c }).then(function (r) { busy(btn, 0); if (!r || !r.ok) return toast((r && r.message) || '저장하지 못했습니다.', 1); toast('저장했습니다.'); load(1).then(function () { go('#/cert/' + r.id); }); });
     });
     if ($('#certDel')) $('#certDel').addEventListener('click', function () {
@@ -280,13 +290,16 @@
   function certView() {
     var c = certOf(STATE.cert), s = certSummary(c), std = stdOf(c.std);
     if (!STATE.year) STATE.year = s.year;
+    if (!location.hash.split('/')[4] && c.mode === 'build') STATE.tab = 'road';
     var years = {}; years[s.year] = 1; years[String(+s.year - 1)] = 1; years[String(+s.year + 1)] = 1;
     Object.keys(ME.inputs).forEach(function (k) { if (k.indexOf(c.id + '|') === 0) years[k.split('|')[1]] = 1; });
     var yopts = Object.keys(years).sort().map(function (y) { return '<option' + (y === STATE.year ? ' selected' : '') + '>' + y + '</option>'; }).join('');
-    var tabs = [['input', '자료 입력'], ['tasks', '할 일·일정'], ['pack', '심사 대응 자료 편성'], ['files', '증빙 파일']];
+    var tabs = c.mode === 'build' ? [['road', '구축 로드맵'], ['docs', '문서 구축'], ['input', '운영 기록 입력'], ['apply', '심사 신청'], ['pack', '심사 대응 자료'], ['files', '증빙 파일']]
+      : [['input', '자료 입력'], ['tasks', '할 일·일정'], ['pack', '심사 대응 자료 편성'], ['apply', '심사 신청'], ['files', '증빙 파일']];
+    if (!tabs.some(function (t) { return t[0] === STATE.tab; })) STATE.tab = tabs[0][0];
     var base = '#/cert/' + c.id + '/' + STATE.year + '/';
     return '<div class="my-ch"><div><p class="my-k">' + h(std.full) + (c.certNo ? ' · ' + h(c.certNo) : '') + (c.body ? ' · ' + h(c.body) : '') + '</p><h1 class="my-h1">' + h(std.name) + ' <label class="my-year">심사 연도 <select id="yearSel">' + yopts + '</select></label></h1>' +
-      '<p class="my-muted">인증일 ' + h(c.issue) + (c.expiry ? ' · 만료 ' + h(c.expiry) : '') + (s.na ? ' · 다음 <b>' + h(s.na.type) + ' ' + h(s.na.date) + '</b>' + (s.na.set ? '(확정)' : '(예상)') : '') + ' · <a href="#/cert-edit/' + c.id + '">인증 정보 수정</a></p></div></div>' +
+      '<p class="my-muted">' + (c.mode === 'build' ? '<em class="my-tag-b">신규 구축</em> 목표 ' + h(c.target) : '인증일 ' + h(c.issue)) + (c.expiry ? ' · 만료 ' + h(c.expiry) : '') + (s.na ? ' · 다음 <b>' + h(s.na.type) + ' ' + h(s.na.date) + '</b>' + (s.na.set ? '(확정)' : '(예상)') : '') + ' · <a href="#/cert-edit/' + c.id + '">인증 정보 수정</a></p></div></div>' +
       '<div class="my-tabs" role="tablist">' + tabs.map(function (t) { return '<a role="tab" href="' + base + t[0] + '"' + (STATE.tab === t[0] ? ' class="on" aria-selected="true"' : '') + '>' + t[1] + '</a>'; }).join('') + '</div>' +
       '<div id="certBody" class="my-loading">불러오는 중…</div>';
   }
@@ -297,7 +310,9 @@
       DATA = (rs[0] && rs[0].data) || {}; FILES = (rs[1] && rs[1].files) || [];
       ME.inputs[c.id + '|' + STATE.year] = { data: DATA, updated: rs[0] && rs[0].updated };
       var b = $('#certBody'); b.className = '';
-      if (STATE.tab === 'tasks') b.innerHTML = tasksTab(c);
+      if (STATE.tab === 'tasks' || STATE.tab === 'road') b.innerHTML = c.mode === 'build' ? roadTab(c) : tasksTab(c);
+      else if (STATE.tab === 'docs') { b.innerHTML = docsTab(c); bindDocs(c); }
+      else if (STATE.tab === 'apply') { b.innerHTML = '<div class="my-loading">불러오는 중…</div>'; applyTab(c); }
       else if (STATE.tab === 'pack') { b.innerHTML = packTab(c); bindPack(c); }
       else if (STATE.tab === 'files') { b.innerHTML = filesBlock(c, STATE.year, ''); bindFiles(c, STATE.year); }
       else { b.innerHTML = inputTab(c, rs[0]); bindInput(c); }
@@ -503,7 +518,12 @@
     return '<h1 class="my-h1">회사·구성원</h1>' +
       '<div class="my-grid2"><form id="fCo" class="my-card my-form"><h2 class="my-h2">회사 정보</h2>' + (own ? '' : '<p class="my-muted">회사 정보는 회사 관리자만 고칠 수 있습니다.</p>') +
       '<label>회사명<input name="name" maxlength="80" value="' + h(co.name) + '"' + dis + '></label><div class="my-2col"><label>사업자등록번호<input name="bizNo" value="' + h(co.bizNo) + '"' + dis + '></label><label>대표전화<input name="tel" value="' + h(co.tel) + '"' + dis + '></label></div>' +
-      '<label>업종<input name="industry" value="' + h(co.industry) + '"' + dis + '></label><label>세금계산서 받을 메일<input type="email" name="taxEmail" value="' + h(co.taxEmail) + '"' + dis + '></label>' +
+      '<label>업종<input name="industry" value="' + h(co.industry) + '"' + dis + '></label>' +
+      '<h3 class="my-h3" id="taxinfo">세금계산서 발행 정보</h3><p class="my-help">심사비 세금계산서는 인증기관이, 인증 케어 구독료 세금계산서는 ST&amp;T(에스티앤티 주식회사)가 이 정보로 발행합니다. 심사 신청을 접수할 때 ST&amp;T가 인증기관에 그대로 전달합니다. 사업자등록증과 같게 적어 주세요.</p>' +
+      '<div class="my-2col"><label>대표자명<input name="ceo" maxlength="40" value="' + h(co.ceo) + '"' + dis + '></label><label>세금계산서 받을 메일 <b class="my-req">필수</b><input type="email" name="taxEmail" value="' + h(co.taxEmail) + '"' + dis + '></label></div>' +
+      '<label>사업장 주소<input name="addr" maxlength="200" value="' + h(co.addr) + '"' + dis + '></label>' +
+      '<div class="my-2col"><label>업태<input name="bizType" maxlength="60" placeholder="예: 제조업" value="' + h(co.bizType) + '"' + dis + '></label><label>종목<input name="bizItem" maxlength="100" placeholder="예: 자동차 부품" value="' + h(co.bizItem) + '"' + dis + '></label></div>' +
+      '<label>세금계산서 담당자(이름·연락처)<input name="taxContact" maxlength="80" placeholder="예: 재무팀 김회계 02-000-0000" value="' + h(co.taxContact) + '"' + dis + '></label>' +
       (own ? '<button class="btn btn-navy" type="submit">저장</button>' : '') + '</form>' +
       '<form id="fMe" class="my-card my-form"><h2 class="my-h2">내 정보</h2><p class="my-muted">' + h(ME.user.email) + '</p><label>이름<input name="name" value="' + h(ME.user.name) + '"></label><label>휴대폰<input name="phone" value="' + h(ME.user.phone) + '"></label>' +
       '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
@@ -515,7 +535,7 @@
   }
   bind.company = function () {
     var f = $('#fCo');
-    f.addEventListener('submit', function (e) { e.preventDefault(); call('company.save', { name: f.name.value, bizNo: f.bizNo.value, tel: f.tel.value, industry: f.industry.value, taxEmail: f.taxEmail.value }).then(done); });
+    f.addEventListener('submit', function (e) { e.preventDefault(); call('company.save', { name: f.name.value, bizNo: f.bizNo.value, tel: f.tel.value, industry: f.industry.value, taxEmail: f.taxEmail.value, ceo: f.ceo.value, addr: f.addr.value, bizType: f.bizType.value, bizItem: f.bizItem.value, taxContact: f.taxContact.value }).then(done); });
     var m = $('#fMe');
     m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked }).then(done); });
     if ($('#fInv')) $('#fInv').addEventListener('submit', function (e) { e.preventDefault(); var t = this; call('member.invite', { email: t.email.value, name: t.name.value }).then(done); });
@@ -538,7 +558,7 @@
       '<div class="my-muted">규격 ' + ME.certs.length + ' / ' + (p.stds > 8 ? '무제한' : p.stds + '종') + ' · 구성원 ' + ME.members.length + ' / ' + (p.users > 90 ? '무제한' : p.users + '명') + ' · 보관 ' + mb(ME.used || 0) + ' / ' + p.gb + 'GB</div></div>' +
       '<div class="my-cyc" role="group" aria-label="결제 주기"><button type="button" data-c="year"' + (CYCLE === 'year' ? ' class="on"' : '') + '>연간(2개월 할인)</button><button type="button" data-c="month"' + (CYCLE === 'month' ? ' class="on"' : '') + '>월간</button></div>' +
       '<div class="my-plans">' + cards + '</div>' +
-      '<p class="my-muted my-sm">연간 요금제는 세금계산서 발행 후 계좌이체로 결제합니다. 카드 자동결제는 ' + (ME.card && CFG.tossKey ? '등록한 카드로 매 주기 자동 결제되며 언제든 해지할 수 있습니다.' : 'PG 계약 후 열립니다.') + ' 인증기관 심사비는 포함되지 않습니다. 해지·환불 기준은 <a href="' + (CFG.root || '../') + 'terms/">이용약관</a>을 따릅니다.</p>' +
+      '<p class="my-muted my-sm">연간 요금제는 세금계산서 발행 후 계좌이체로 결제합니다. 카드 자동결제는 ' + (ME.card && CFG.tossKey ? '등록한 카드로 매 주기 자동 결제되며 언제든 해지할 수 있습니다.' : 'PG 계약 후 열립니다.') + ' 인증기관 심사비는 포함되지 않으며, 심사비 세금계산서는 인증기관이 따로 발행합니다(이 화면의 세금계산서는 ST&amp;T 구독료 건입니다). 해지·환불 기준은 <a href="' + (CFG.root || '../') + 'terms/">이용약관</a>을 따릅니다.</p>' +
       '<div id="payBox"></div>';
   }
   bind.plan = function () {
@@ -591,12 +611,159 @@
         '<div class="my-card"><h2 class="my-h2">가입 회사 <small>' + r.companies.length + '곳</small></h2><div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>회사</th><th>관리자</th><th>규격</th><th>요금제·상태</th><th>기간</th><th>변경</th></tr></thead><tbody>' +
         r.companies.map(function (c) { return '<tr><td>' + h(c.name) + '<br><small>' + h(c.bizNo) + ' · 가입 ' + h(c.joined) + '</small></td><td>' + h(c.owner) + '</td><td>' + h(c.certs) + '</td><td>' + h(c.plan) + ' · ' + h(c.status) + '</td><td>' + h(c.plan === 'trial' ? '체험 ' + c.trialEnd : c.end) + '</td>' +
           '<td><select data-p="' + h(c.id) + '">' + popts + '</select> <select data-cy="' + h(c.id) + '"><option value="year">연간</option><option value="month">월간</option></select> <button class="btn btn-sm btn-navy" data-set="' + h(c.id) + '">연장</button> <button class="btn-text" data-stop="' + h(c.id) + '">정지</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      var ast = SCHEMA.apply.status.map(function (s) { return '<option>' + h(s) + '</option>'; }).join('');
+      b.insertAdjacentHTML('afterbegin', '<div class="my-card"><h2 class="my-h2">심사 신청 접수 대행 <small>' + (r.applies || []).length + '건 진행 중</small></h2><p class="my-muted">인증기관에 접수한 뒤 상태·확정 심사일·인증기관 청구 심사비(고객 직접 납부)를 넣고 저장하면 고객 화면과 메일에 반영됩니다. "일정 확정"이면 고객 인증의 다음 심사일이 확정일로 바뀝니다.</p>' +
+        ((r.applies || []).length ? '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>회사·규격</th><th>구분·희망일</th><th>상태</th><th>확정 심사일</th><th>심사비(원)·납부 안내·기한</th><th>세금계산서(인증기관 발행)</th><th>ST&amp;T 메모</th><th></th></tr></thead><tbody>' +
+        r.applies.map(function (a) { var co = r.companies.filter(function (c) { return c.id === a.cid; })[0] || {}; return '<tr data-ap="' + h(a.id) + '"><td>' + h(co.name) + '<br><small>' + h(stdOf(a.std).name) + ' · ' + h(a.created) + '</small></td><td>' + h(a.kind) + '<br><small>희망 ' + h(a.data.want || '-') + ' · ' + h(a.data.cb || '') + '</small></td>' +
+          '<td><select data-f="status">' + ast.replace('<option>' + h(a.status) + '</option>', '<option selected>' + h(a.status) + '</option>') + '</select></td><td><input type="date" data-f="date" value="' + h(a.date) + '"></td>' +
+          '<td><input data-f="fee" placeholder="금액" value="' + h(a.fee || '') + '"><input data-f="payInfo" placeholder="은행·계좌·예금주" value="' + h(a.payInfo || '') + '"><input type="date" data-f="payDue" value="' + h(a.payDue || '') + '"><small>' + h(a.paid || '') + '</small></td>' +
+          '<td>' + (/^(수령 확인|확인 요청)/.test(a.tax || '') ? '<small class="' + (/^확인 요청/.test(a.tax) ? 'my-no' : 'my-ok') + '">' + h(a.tax) + '</small><input type="hidden" data-f="tax" value="">' : '<select data-f="tax">' + ['', '발행 요청함', '발행됨'].map(function (t) { return '<option value="' + t + '"' + ((a.tax || '') === t ? ' selected' : '') + '>' + (t || '미요청') + '</option>'; }).join('') + '</select>') +
+          '<button type="button" class="btn-text" data-taxcopy="' + h(a.id) + '">발행 정보 복사</button></td>' +
+          '<td><input data-f="memo" value="' + h(a.memo || '') + '"></td><td><button class="btn btn-sm btn-navy" data-apsave="' + h(a.id) + '">저장</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="my-muted">진행 중인 신청이 없습니다.</p>') + '</div>');
+      $$('[data-taxcopy]', b).forEach(function (x) { x.addEventListener('click', function () {
+        var a = r.applies.filter(function (y) { return y.id === x.dataset.taxcopy; })[0], co = r.companies.filter(function (c) { return c.id === a.cid; })[0] || {};
+        var t = taxRows(co).map(function (z) { return z[0] + ': ' + (z[1] || '(미입력)'); }).join('\n');
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('발행 정보를 복사했습니다. 인증기관 메일·신청서에 붙여 넣으세요.'); }, function () { window.prompt('복사해 쓰세요', t); });
+      }); });
+      $$('[data-apsave]', b).forEach(function (x) { x.addEventListener('click', function () {
+        var tr = x.closest('tr'), o = { id: x.dataset.apsave }; $$('[data-f]', tr).forEach(function (i) { o[i.dataset.f] = i.value; }); if ($('input[type=hidden][data-f=tax]', tr)) delete o.tax;
+        call('admin.apply', o).then(function (rr) { toast(rr && rr.ok ? '반영했습니다.' : (rr && rr.message) || '실패', !(rr && rr.ok)); load(1); });
+      }); });
       var act = function (o) { call('admin.plan', o).then(function (x) { toast(x && x.ok ? '반영했습니다.' : (x && x.message) || '실패', !(x && x.ok)); bind.admin(); }); };
       $$('[data-ok]', b).forEach(function (x) { x.addEventListener('click', function () { act({ cid: x.dataset.ok, plan: x.dataset.plan, cycle: x.dataset.cycle, payRow: x.dataset.row }); }); });
       $$('[data-set]', b).forEach(function (x) { x.addEventListener('click', function () { var id = x.dataset.set; act({ cid: id, plan: $('[data-p="' + id + '"]', b).value, cycle: $('[data-cy="' + id + '"]', b).value }); }); });
       $$('[data-stop]', b).forEach(function (x) { x.addEventListener('click', function () { if (window.confirm('이 회사 이용을 정지할까요?')) act({ cid: x.dataset.stop, op: 'stop' }); }); });
     });
   };
+
+  /* ---------- 신규 구축: 로드맵·문서 구축 ---------- */
+  function roadTab(c) {
+    var na = CareCalc.nextAudit(c, today()), t = CareCalc.tasks(SCHEMA, c, DATA, today()), ph = [];
+    t.forEach(function (x) { if (ph.indexOf(x.phase) < 0) ph.push(x.phase); });
+    var done = t.filter(function (x) { return x.done; }).length;
+    return '<div class="my-card"><h2 class="my-h2">' + h(stdOf(c.std).name) + ' 인증 구축 로드맵 <small>목표 ' + (na ? h(na.date) + (na.set ? ' 확정' : ' 희망') : '-') + ' · ' + done + '/' + t.length + ' 완료</small></h2>' +
+      '<p class="my-muted">절차서를 만들고(문서 구축) 그 절차대로 실제로 운영한 기록을 쌓은 뒤(요구사항 실행) 내부심사·경영검토를 거쳐 인증기관 심사를 받습니다. 각 단계의 입력 항목을 채우면 자동으로 완료됩니다.</p>' +
+      '<div class="my-road">' + ph.map(function (p) {
+        var it = t.filter(function (x) { return x.phase === p; }), d = it.filter(function (x) { return x.done; }).length;
+        return '<section><h3>' + h(p) + ' <small>' + d + '/' + it.length + '</small></h3><span class="my-bar"><i style="width:' + Math.round(100 * d / it.length) + '%"></i></span>' + taskList(it) + '</section>';
+      }).join('') + '</div></div>';
+  }
+  function docsTab(c) {
+    var docs = CareCalc.docsFor(SCHEMA, c.std), D = DATA._docs || {}, files = FILES.filter(function (f) { return f.cat === '_docs'; });
+    return '<div class="my-card"><h2 class="my-h2">문서 구축 <small>' + docs.filter(function (d) { return (D[d.code] || {}).st === '제정'; }).length + '/' + docs.length + ' 제정</small></h2>' +
+      '<p class="my-muted"><b>맞춤 초안 받기</b>를 누르면 ST&amp;T 표준 절차서에 회사명·인증 범위·책임자(운영 기록 입력의 "기본 정보")가 들어간 Word 파일이 증빙 파일함에 저장됩니다. 회사 실정에 맞게 고친 뒤 대표이사 승인을 받고 <b>제정 완료</b>를 표시하세요. 표준 원본이 없는 문서는 <b>작성 지원 요청</b>으로 ST&amp;T 컨설턴트가 돕습니다.</p>' +
+      '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>문서번호</th><th>문서</th><th>상태</th><th>작업</th><th>제정(승인)일</th></tr></thead><tbody>' + docs.map(function (d) {
+        var s = D[d.code] || {}, st = s.st === '제정' ? '<span class="my-ok">제정 완료</span>' : s.st === '초안' ? '<span class="my-mid">초안 생성</span>' : s.st === '요청' ? '<span class="my-mid">작성 지원 요청</span>' : '<span class="my-no">미착수</span>';
+        return '<tr><td>' + h(d.code) + '</td><td>' + h(d.name) + '</td><td>' + st + '</td><td>' + (d.tpl ? '<button type="button" class="btn btn-sm btn-navy" data-make="' + h(d.code) + '">맞춤 초안 받기</button>' : '<button type="button" class="btn btn-sm btn-line-d" data-req="' + h(d.code) + '">작성 지원 요청</button>') + '</td>' +
+          '<td><input type="date" class="my-dt" data-done="' + h(d.code) + '" value="' + h(s.date || '') + '" aria-label="' + h(d.name) + ' 제정일"></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (files.length ? '<h3 class="my-h3">생성된 초안</h3><ul class="my-files-mini">' + files.map(function (f) { return '<li><button type="button" class="my-dl" data-id="' + h(f.id) + '">' + h(f.name) + '</button> <small>' + h(f.at) + '</small></li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+  function saveDocs(c, code, patch, msg) {
+    DATA._docs = DATA._docs || {}; DATA._docs[code] = Object.assign({}, DATA._docs[code] || {}, patch);
+    return call('input.save', { certId: c.id, year: STATE.year, data: DATA, section: msg }).then(function (r) { if (!r || !r.ok) toast((r && r.message) || '저장하지 못했습니다.', 1); else { ME.inputs[c.id + '|' + STATE.year] = { data: DATA, updated: r.updated }; bind.cert(); } });
+  }
+  function bindDocs(c) {
+    var box = $('#certBody');
+    $$('[data-make]', box).forEach(function (b) { b.addEventListener('click', function () {
+      busy(b, 1, '만드는 중…');
+      call('doc.make', { certId: c.id, year: STATE.year, code: b.dataset.make }).then(function (r) { busy(b, 0); if (!r || !r.ok) return toast((r && r.message) || '만들지 못했습니다.', 1); toast('초안을 증빙 파일함에 저장했습니다.'); saveDocs(c, b.dataset.make, { st: (DATA._docs && DATA._docs[b.dataset.make] && DATA._docs[b.dataset.make].st === '제정') ? '제정' : '초안' }, b.dataset.make + ' 초안 생성'); });
+    }); });
+    $$('[data-req]', box).forEach(function (b) { b.addEventListener('click', function () {
+      call('doc.request', { certId: c.id, code: b.dataset.req }).then(function (r) { if (!r || !r.ok) return toast((r && r.message) || '요청하지 못했습니다.', 1); toast('ST&T에 작성 지원을 요청했습니다.'); saveDocs(c, b.dataset.req, { st: '요청' }); });
+    }); });
+    $$('[data-done]', box).forEach(function (i) { i.addEventListener('change', function () { saveDocs(c, i.dataset.done, i.value ? { st: '제정', date: i.value } : { st: '초안', date: '' }, i.dataset.done + ' 제정일 ' + (i.value || '삭제')); }); });
+    $$('.my-dl', box).forEach(function (b) { b.addEventListener('click', function () { download(b.dataset.id); }); });
+  }
+
+  /* ---------- 심사 신청(ST&T 접수 대행) ---------- */
+  var APPLY = [];
+  function kindFor(c) { var na = CareCalc.nextAudit(c, today()); if (c.mode === 'build' || !na) return SCHEMA.apply.kinds[0]; return SCHEMA.apply.kinds.filter(function (k) { return k.indexOf(na.type) === 0; })[0] || SCHEMA.apply.kinds[1]; }
+  // 세금계산서 발행 정보(공급받는자). 인증기관에 전달하는 항목
+  function taxRows(co) { return [['상호(법인명)', co.name], ['사업자등록번호', co.bizNo], ['대표자명', co.ceo], ['사업장 주소', co.addr], ['업태', co.bizType], ['종목', co.bizItem], ['세금계산서 받을 메일', co.taxEmail], ['세금계산서 담당자', co.taxContact]]; }
+  function taxMiss(co) { return taxRows(co).filter(function (x, i) { return [0, 1, 6].indexOf(i) > -1 && !x[1]; }).map(function (x) { return x[0]; }); }
+  function taxBox() {
+    var co = ME.company, miss = taxMiss(co), opt = taxRows(co).filter(function (x, i) { return [2, 3, 4, 5].indexOf(i) > -1 && !x[1]; }).map(function (x) { return x[0]; });
+    return '<div class="my-tax' + (miss.length ? ' warn' : '') + '"><div class="my-row"><b>세금계산서 발행 정보</b><a class="btn-text" href="#/company">회사 정보에서 고치기</a></div>' +
+      '<p class="my-sm">' + taxRows(co).map(function (x) { return '<span>' + h(x[0]) + ' <b>' + h(x[1] || '미입력') + '</b></span>'; }).join('') + '</p>' +
+      (miss.length ? '<p class="my-no my-sm">' + h(miss.join(', ')) + '을(를) 입력해야 신청할 수 있습니다. 인증기관이 심사비 세금계산서를 발행할 때 필요합니다.</p>' : opt.length ? '<p class="my-muted my-sm">' + h(opt.join(', ')) + '도 채워 두면 인증기관이 다시 묻지 않습니다. 사업자등록증 사본을 요구하는 인증기관이 많으니 증빙 파일에 올려 두세요.</p>' : '<p class="my-muted my-sm">접수 때 ST&amp;T가 이 정보를 인증기관에 전달해 세금계산서 발행을 요청합니다.</p>') + '</div>';
+  }
+  function applyTab(c) {
+    call('apply.list', { certId: c.id }).then(function (r) {
+      APPLY = (r && r.list) || [];
+      var b = $('#certBody'); b.className = '';
+      var cur = APPLY.filter(function (a) { return a.status === '작성 중'; })[0];
+      b.innerHTML = '<div class="my-card"><h2 class="my-h2">심사 신청 <small>ST&amp;T 접수 대행</small></h2><p class="my-muted">최초 인증심사, 매년 사후심사, 3년차 갱신심사 신청서를 여기서 작성하면 ST&amp;T가 인증기관에 접수를 대행합니다. 진행 상태와 확정 심사일이 이 화면과 메일로 안내되고, 확정일 기준으로 할 일·알림이 다시 계산됩니다. <b>심사비는 인증기관이 청구하며 고객이 인증기관에 직접 납부</b>하고, 심사비 세금계산서도 인증기관이 귀사 앞으로 발행합니다. ST&amp;T는 심사비를 받지 않으며, 인증 케어 구독료 세금계산서(공급자 에스티앤티 주식회사)와는 별개입니다.</p>' + taxBox() +
+        (APPLY.filter(function (a) { return a.status !== '작성 중'; }).map(applyCard).join('') || '') + '</div>' + applyForm(c, cur);
+      bindApply(c, cur);
+    });
+  }
+  function applyCard(a) {
+    var st = SCHEMA.apply.status, i = st.indexOf(a.status);
+    return '<div class="my-apl"><div class="my-row"><b>' + h(a.kind) + '</b><span class="my-muted my-sm">신청 ' + h(a.created) + ' · ' + h(a.by) + '</span></div>' +
+      '<ol class="my-step">' + st.slice(0, 5).map(function (s, k) { return '<li class="' + (a.status === '취소' ? '' : k < i ? 'ok' : k === i ? 'on' : '') + '">' + h(s) + '</li>'; }).join('') + '</ol>' +
+      (a.status === '취소' ? '<p class="my-no">취소됨</p>' : '') + (a.date ? '<p>확정 심사일 <b>' + h(a.date) + '</b></p>' : '') + (a.memo ? '<p class="my-muted">ST&amp;T 안내: ' + h(a.memo) + '</p>' : '') +
+      (a.fee ? feeBox(a) : '') +
+      '<button type="button" class="btn-text my-left" data-print="' + h(a.id) + '">신청서 보기·인쇄</button></div>';
+  }
+  // 심사비 직접 납부 + 세금계산서 3단계 안내
+  function feeBox(a) {
+    var paid = String(a.paid || '').indexOf('납부 완료') === 0, tax = a.tax || '', got = /^수령 확인/.test(tax), asked = /^확인 요청/.test(tax);
+    var s1 = tax ? 'ok' : 'on', s2 = paid ? 'ok' : 'on', s3 = got ? 'ok' : (paid || tax === '발행됨') ? 'on' : '';
+    var taxNow = got ? h(tax) : asked ? h(tax) + ' · ST&amp;T가 인증기관에 확인 중입니다' : tax === '발행됨' ? '인증기관이 발행했다고 알려 왔습니다. ' + h(ME.company.taxEmail || '세금계산서 메일') + ' 받은편지함을 확인해 주세요' : tax === '발행 요청함' ? 'ST&amp;T가 발행 정보를 인증기관에 전달했습니다' : '접수 때 ST&amp;T가 발행 정보를 인증기관에 전달합니다';
+    return '<div class="my-fee"><div class="my-row"><b>심사비 납부·세금계산서 안내</b><span>인증기관에 직접 납부 · 세금계산서 인증기관 발행</span></div><ol class="my-feestep">' +
+      '<li class="' + s1 + '"><b>① 발행 정보 전달</b><p>상호 ' + h(ME.company.name) + ' · 사업자등록번호 ' + h(ME.company.bizNo || '미입력') + ' · 받을 메일 ' + h(ME.company.taxEmail || '미입력') + '</p><p class="my-muted my-sm">' + (tax ? 'ST&amp;T가 인증기관에 전달했습니다.' : '접수 때 ST&amp;T가 인증기관에 전달합니다. 바뀐 정보는 <a href="#/company">회사 정보</a>에서 고쳐 주세요.') + '</p></li>' +
+      '<li class="' + s2 + '"><b>② 심사비 납부</b><p><b>' + won(a.fee) + '원</b> (인증기관 청구액) · ' + h(a.payInfo) + (a.payDue ? ' · 기한 <b>' + h(a.payDue) + '</b>' : '') + '</p>' +
+        (paid ? '<p class="my-ok my-sm">' + h(a.paid) + '</p>' : '<p class="my-muted my-sm">입금자명은 회사 상호로 해 주세요. 납부 후 이체확인증을 증빙 파일에 올리고 버튼을 눌러 주세요.</p><button type="button" class="btn btn-sm btn-navy" data-paid="' + h(a.id) + '">납부 완료 알리기</button>') + '</li>' +
+      '<li class="' + s3 + '"><b>③ 세금계산서 수령</b><p class="my-sm">' + taxNow + '</p>' +
+        (got ? '' : '<p class="my-muted my-sm">공급자는 인증기관, 공급받는자는 ' + h(ME.company.name) + '입니다. 발행 시점(입금 확인 후 또는 심사 완료 후)은 인증기관마다 다릅니다. 받으면 증빙 파일에 올리고 "받음"을 눌러 주세요. 납부 후 14일이 지나도 오지 않으면 확인 요청을 눌러 주세요.</p>' +
+          '<span class="my-row my-gap"><button type="button" class="btn btn-sm btn-navy" data-tax="ok" data-id="' + h(a.id) + '">세금계산서 받음</button>' + (asked ? '' : '<button type="button" class="btn btn-sm btn-line-d" data-tax="ask" data-id="' + h(a.id) + '">ST&amp;T에 확인 요청</button>') + '</span>') + '</li></ol></div>';
+  }
+  function applyForm(c, cur) {
+    var d = cur ? cur.data : {}, basic = DATA.basic || {}, F = SCHEMA.apply.fields;
+    var def = { kind: kindFor(c), cb: c.body || '', staff: basic.staff || '', sites: basic.sites || '', scope: basic.scope || c.scope || '', prev: c.certNo ? c.certNo + ' · ' + (c.body || '') + (c.expiry ? ' · 만료 ' + c.expiry : '') : '', contact: ME.user.name + ' ' + (ME.user.phone || ME.user.email) };
+    Object.keys(def).forEach(function (k) { if (d[k] == null || d[k] === '') d[k] = def[k]; });
+    return '<form class="my-card my-sec-form" id="fApply"><h2 class="my-h2">' + (cur ? '작성 중인 신청서' : '새 신청서') + '</h2><p class="my-help">회사 정보와 운영 기록의 "기본 정보"를 미리 채웠습니다. 인증기관은 상시 인원·사업장·교대근무·범위로 심사 일수(IAF MD 5)와 견적을 정하므로 정확히 적어 주세요.</p>' +
+      F.map(function (f) { return f.k === 'kind' ? fieldHtml('ap', { k: 'kind', label: f.label, t: 'select', req: 1, options: SCHEMA.apply.kinds }, d.kind) : fieldHtml('ap', f, d[f.k]); }).join('') +
+      '<div class="my-row my-save"><span class="my-muted">임시 저장해 두고 나중에 이어서 쓸 수 있습니다.</span><span class="my-row my-gap"><button class="btn btn-line-d" type="button" id="apSave">임시 저장</button><button class="btn btn-y" type="submit">ST&amp;T에 접수 대행 요청</button></span></div></form>';
+  }
+  function applyDoc(c, a) {
+    var std = stdOf(c.std);
+    return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + h(std.name + ' ' + a.kind + ' 신청서') + '</title><style>body{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:32px;font-size:13px;color:#141421}h1{font-size:22px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d7d9e0;padding:8px;text-align:left;vertical-align:top}th{background:#f5f6f9;width:28%}</style></head><body>' +
+      '<p style="color:#2F568E;font-weight:700">' + h(std.name) + ' ' + h(std.full) + '</p><h1>' + h(a.kind) + ' 신청서</h1><table><tr><th>신청 회사</th><td>' + h(ME.company.name) + ' (사업자등록번호 ' + h(ME.company.bizNo || '-') + ')</td></tr>' +
+      SCHEMA.apply.fields.map(function (f) { return '<tr><th>' + h(f.label) + '</th><td>' + h(a.data[f.k] || '-').replace(/\n/g, '<br>') + '</td></tr>'; }).join('') +
+      '<tr><th>접수 대행</th><td>ST&amp;T 인증 케어 (신청 ID ' + h(a.id || '-') + ', 작성 ' + h(a.created || CareCalc.iso(new Date())) + ')</td></tr></table>' +
+      '<h2 style="font-size:16px;margin-top:24px">심사비 세금계산서 발행 정보 (공급받는자)</h2><table>' + taxRows(ME.company).map(function (x) { return '<tr><th>' + h(x[0]) + '</th><td>' + h(x[1] || '-') + '</td></tr>'; }).join('') + '</table>' +
+      '<p style="color:#7a7c8c;font-size:11px;margin-top:16px">심사비는 인증기관이 청구하며 신청 회사가 인증기관에 직접 납부합니다. 심사비 세금계산서는 인증기관이 위 정보로 신청 회사 앞으로 발행합니다.</p></body></html>';
+  }
+  function bindApply(c, cur) {
+    var f = $('#fApply'), id = cur ? cur.id : '';
+    var data = function () { var o = {}; SCHEMA.apply.fields.forEach(function (x) { var el = $('[data-k="' + x.k + '"]', f); o[x.k] = el ? el.value.trim() : ''; }); return o; };
+    var send = function (submit, btn) {
+      busy(btn, 1);
+      var d = data();
+      call('apply.save', { certId: c.id, year: STATE.year, id: id, data: d, submit: submit }).then(function (r) {
+        busy(btn, 0); if (!r || !r.ok) return toast((r && r.message) || '저장하지 못했습니다.', 1);
+        id = r.id;
+        DATA._apply = { id: r.id, kind: d.kind, status: r.status };
+        call('input.save', { certId: c.id, year: STATE.year, data: DATA }).then(function () { ME.inputs[c.id + '|' + STATE.year] = { data: DATA }; });
+        toast(submit ? 'ST&T에 접수 대행을 요청했습니다. 진행 상황은 메일로도 알려 드립니다.' : '임시 저장했습니다.');
+        if (submit) applyTab(c);
+      });
+    };
+    f.addEventListener('submit', function (e) { e.preventDefault(); var tm = taxMiss(ME.company); if (tm.length) { toast('세금계산서 발행 정보(' + tm.join(', ') + ')를 회사 정보에 먼저 입력해 주세요.', 1); return; } if (window.confirm('이 내용으로 ST&T에 인증기관 접수 대행을 요청할까요?')) send(true, $('button[type=submit]', f)); });
+    $('#apSave').addEventListener('click', function () { send(false, this); });
+    $$('[data-paid]').forEach(function (b) { b.addEventListener('click', function () { call('apply.paid', { id: b.dataset.paid }).then(function (r) { toast(r && r.ok ? 'ST&T에 납부 완료를 알렸습니다.' : (r && r.message) || '실패', !(r && r.ok)); applyTab(c); }); }); });
+    $$('[data-tax]').forEach(function (b) { b.addEventListener('click', function () {
+      var memo = b.dataset.tax === 'ask' ? window.prompt('ST&T에 남길 말(선택). 예: 납부 3주 지났는데 세금계산서가 안 왔어요', '') : '';
+      if (memo === null) return;
+      call('apply.tax', { id: b.dataset.id, op: b.dataset.tax, memo: memo }).then(function (r) { toast(r && r.ok ? (b.dataset.tax === 'ok' ? '세금계산서 수령을 기록했습니다.' : 'ST&T에 확인을 요청했습니다. 인증기관에 확인해 알려 드립니다.') : (r && r.message) || '실패', !(r && r.ok)); applyTab(c); });
+    }); });
+    $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () {
+      var a = APPLY.filter(function (x) { return x.id === b.dataset.print; })[0], w = window.open('', '_blank'); if (!w) return toast('팝업을 허용해 주세요.', 1);
+      w.document.open(); w.document.write(applyDoc(c, a)); w.document.close();
+    }); });
+  }
 
   /* ---------- 체험 저장소 (백엔드 연결 전 화면 확인용, 이 브라우저에만 저장) ---------- */
   var Demo = (function () {
@@ -623,13 +790,15 @@
       if (!db.users[email]) {
         newCo(email, { company: '예시산업(가상)', name: '김품질', bizNo: '000-00-00000', industry: '자동차 부품 제조' });
         var cid = db.users[email].cid, y = new Date().getFullYear(), k = id('K');
+        Object.assign(db.cos[cid], { ceo: '홍길동(가상)', addr: '경기도 화성시 (예시 주소)', bizType: '제조업', bizItem: '자동차 부품', taxContact: '재무팀 이회계 (예시)' });
         db.certs.push({ id: k, cid: cid, std: 'iso9001', certNo: 'Q-0000(예시)', body: '예시인증원', issue: (y - 1) + '-03-15', expiry: (y + 2) + '-03-14', nextAudit: '', nextType: '', scope: '자동차용 플라스틱 사출 부품의 제조', updated: CareCalc.iso(new Date()) });
         var na = CareCalc.nextAudit(db.certs[db.certs.length - 1], new Date());
         db.inputs[k + '|' + na.date.slice(0, 4)] = { updated: CareCalc.iso(new Date()), data: {
           basic: { staff: '48', sites: '본사·공장(경기 화성)', scope: '자동차용 플라스틱 사출 부품의 제조', changes: '사출기 2대 추가, 품질팀장 변경', mr: '김품질 품질팀장' },
           objectives: { rows: [['출하 불량률 감소', '불량률 0.3% 이하', '0.35%', '0.31%', '', '', ''], ['납기 준수율', '98% 이상', '97.5%', '98.4%', '', '', '']] },
           competence: { evalDate: '', rows: [[CareCalc.iso(new Date(y, 1, 20)), '신입 품질 기초 교육', '생산팀 신입', '6', '사내 강사']] } } };
-        log(cid, email, '인증 등록', 'iso9001', '예시 데이터');
+        db.certs.push({ id: id('K'), cid: cid, std: 'iso27001', mode: 'build', target: CareCalc.iso(CareCalc.addM(new Date(), 6)), certNo: '', body: '', issue: '', expiry: '', nextAudit: '', nextType: '', scope: '설계 데이터·고객 도면 관리', updated: CareCalc.iso(new Date()) });
+        log(cid, email, '인증 등록', 'iso9001·iso27001(신규 구축)', '예시 데이터');
       }
       var t = id('T'); db.sessions[t] = email; S(); return { token: t };
     }
@@ -658,7 +827,7 @@
           return { ok: true, user: { email: u.email, name: u.name, phone: u.phone, role: u.role, admin: u.role === 'owner', notify: u.notify }, company: co, plan: p, used: used,
             members: Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) { return x.cid === cid && x.status !== '삭제'; }), certs: mine(db.certs), inputs: inputs, card: false };
         case 'auth.logout': delete db.sessions[q.token]; S(); return { ok: true };
-        case 'company.save': ['name', 'bizNo', 'tel', 'industry', 'taxEmail'].forEach(function (k) { co[k] = q[k] || co[k]; }); log(cid, email, '회사 정보 수정'); S(); return { ok: true };
+        case 'company.save': ['name', 'bizNo', 'tel', 'industry', 'taxEmail', 'ceo', 'addr', 'bizType', 'bizItem', 'taxContact'].forEach(function (k) { co[k] = q[k] || co[k]; }); log(cid, email, '회사 정보 수정'); S(); return { ok: true };
         case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; S(); return { ok: true };
         case 'member.invite':
           if (db.users[q.email]) return { ok: false, message: '이미 등록된 이메일입니다.' };
@@ -690,13 +859,39 @@
           var b64 = btoa(unescape(encodeURIComponent(q.html)));
           db.files.push({ id: id('F'), cid: cid, certId: q.certId, year: String(q.year), cat: 'pack', name: q.name + '.html', size: q.html.length, by: email, at: now(), kind: '자동 편성', mime: 'text/html', b64: b64 });
           log(cid, email, '자료 편성', q.name, '체험 화면은 HTML로 저장(실서비스는 PDF)'); S(); return { ok: true };
+        case 'apply.list': return { ok: true, list: (db.applies || []).filter(function (x) { return x.cid === cid && (!q.certId || x.certId === q.certId); }).slice().reverse() };
+        case 'apply.save':
+          if ((r = needActive())) return r;
+          db.applies = db.applies || [];
+          if (q.submit && (!co.bizNo || !co.taxEmail)) return { ok: false, message: '세금계산서 발행 정보(사업자등록번호·받을 메일)를 회사 정보에 먼저 입력해 주세요.' };
+          if (q.submit) { var miss = SCHEMA.apply.fields.filter(function (f) { return f.req && !String(q.data[f.k] || '').trim(); }).map(function (f) { return f.label; }); if (miss.length) return { ok: false, message: '필수 항목을 채워 주세요: ' + miss.join(', ') }; }
+          var ap = db.applies.filter(function (x) { return x.id === q.id && x.cid === cid; })[0];
+          if (!ap) { ap = { id: id('A'), cid: cid, certId: q.certId, year: String(q.year), created: CareCalc.iso(new Date()), by: email, status: '작성 중' }; db.applies.push(ap); }
+          ap.kind = q.data.kind; ap.data = q.data; ap.updated = CareCalc.iso(new Date()); if (q.submit) ap.status = 'ST&T 제출 요청';
+          log(cid, email, q.submit ? '심사 신청(접수 대행 요청)' : '신청서 저장', ap.kind); S(); return { ok: true, id: ap.id, status: ap.status };
+        case 'apply.tax': (db.applies || []).forEach(function (x) { if (x.id === q.id && x.cid === cid) x.tax = (q.op === 'ok' ? '수령 확인(고객 ' : '확인 요청(고객 ') + CareCalc.iso(new Date()) + ')'; }); log(cid, email, q.op === 'ok' ? '심사비 세금계산서 수령 확인' : '심사비 세금계산서 확인 요청'); S(); return { ok: true };
+        case 'apply.paid': (db.applies || []).forEach(function (x) { if (x.id === q.id && x.cid === cid) x.paid = '납부 완료(고객 확인 ' + CareCalc.iso(new Date()) + ')'; }); log(cid, email, '심사비 납부 완료 표시'); S(); return { ok: true };
+        case 'admin.apply':
+          var aa = (db.applies || []).filter(function (x) { return x.id === q.id; })[0]; if (!aa) return { ok: false, message: '없음' };
+          ['status', 'date', 'memo', 'payInfo', 'payDue'].forEach(function (k) { if (q[k] != null) aa[k] = q[k]; }); if (q.tax != null && !/^(수령 확인|확인 요청)/.test(aa.tax || '')) aa.tax = q.tax; if (q.fee != null) aa.fee = String(q.fee).replace(/[^0-9]/g, ''); if (aa.fee && !aa.paid) aa.paid = '납부 대기';
+          if (aa.status === '일정 확정' && aa.date) db.certs.forEach(function (c) { if (c.id === aa.certId) { c.nextAudit = aa.date; c.nextType = aa.kind.replace(/\(.*\)/, ''); } });
+          var ik = aa.certId + '|' + aa.year; if (db.inputs[ik]) db.inputs[ik].data._apply = { id: aa.id, kind: aa.kind, status: aa.status };
+          log(aa.cid, email, '심사 신청 상태 변경', aa.kind, aa.status); S(); return { ok: true };
+        case 'doc.make':
+          if ((r = needActive())) return r;
+          var dc = SCHEMA.docs.filter(function (x) { return x.code === q.code; })[0], bs = ((db.inputs[q.certId + '|' + q.year] || {}).data || {}).basic || {};
+          var dh = '<!doctype html><html lang="ko"><meta charset="utf-8"><body style="font-family:Malgun Gothic,sans-serif;padding:32px"><p style="color:#2F568E">' + h(co.name) + '</p><h1>' + h(dc.code + ' ' + dc.name) + '</h1><p>적용 범위: ' + h(bs.scope || '【작성 필요】') + '<br>책임자: ' + h(bs.mr || '【작성 필요】') + '</p><p style="background:#FFF7D1;padding:12px">체험 화면 예시입니다. 실서비스에서는 ST&amp;T 표준 절차서 원본(목적·적용 범위·책임과 권한·절차·관련 양식·기록 보존)에 회사명·범위·책임자가 반영된 Word(.docx) 파일이 생성됩니다.</p></body></html>';
+          db.files.push({ id: id('F'), cid: cid, certId: q.certId, year: String(q.year), cat: '_docs', name: co.name + '_' + dc.code + '_' + dc.name + '_초안(체험).html', size: dh.length, by: email, at: now(), kind: '절차서 초안', mime: 'text/html', b64: btoa(unescape(encodeURIComponent(dh))) });
+          log(cid, email, '절차서 초안 생성', dc.code); S(); return { ok: true };
+        case 'doc.request': log(cid, email, '문서 작성 지원 요청', q.code); S(); return { ok: true };
         case 'log.list': return { ok: true, logs: mine(db.logs).slice().reverse() };
         case 'plan.request':
           db.pays.push({ cid: cid, at: CareCalc.iso(new Date()), plan: q.plan, cycle: q.cycle, amount: Math.round(SCHEMA.plans.filter(function (x) { return x.id === q.plan; })[0][q.cycle] * 1.1), row: db.pays.length + 1, st: '신청' });
           log(cid, email, '요금제 신청', q.plan, q.cycle); S(); return { ok: true };
         case 'admin.list':
           return { ok: true, requests: db.pays.filter(function (x) { return x.st === '신청'; }),
-            companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
+            applies: (db.applies || []).filter(function (x) { return ['작성 중', '취소'].indexOf(x.status) < 0 && (x.status !== '심사 완료' || (x.fee && !/^수령 확인/.test(x.tax || ''))); }).map(function (x) { var c3 = db.certs.filter(function (k) { return k.id === x.certId; })[0]; return Object.assign({ std: c3 ? c3.std : '' }, x); }),
+            companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', taxEmail: c2.taxEmail, ceo: c2.ceo, addr: c2.addr, bizType: c2.bizType, bizItem: c2.bizItem, taxContact: c2.taxContact, certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
         case 'admin.plan':
           var tc = db.cos[q.cid]; if (!tc) return { ok: false, message: '회사 없음' };
           if (q.op === 'stop') tc.status = '정지';
