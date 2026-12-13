@@ -1301,3 +1301,19 @@ body[data-page="my"] .fbar{display:none}
 .my-switch .btn-text{display:inline;width:auto;padding:0 2px;margin:0}
 .my-jsteps li{white-space:nowrap;background:none;border-radius:0;box-shadow:none;min-height:0}
 #fMe{align-content:start;align-self:start}
+/* 핵심 답변 박스 + 근거·기한 표 (GEO: AI 답변 인용용) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sec.ans-sec{padding:56px 0}
+.ans-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,48px);align-items:start}
+.ans-box{margin:0}
+.ans-box .ans-q{font-size:clamp(20px,1.6vw,26px);line-height:1.4;margin:0 0 12px;color:var(--ink)}
+.ans-facts{overflow-x:auto}
+.ans-facts .gt-table th[scope=row]{font-weight:700;white-space:nowrap;background:none;color:var(--ink)}
+.ans-facts .gt-table td:first-child{font-weight:500;white-space:normal}
+.ans-facts .gt-table td:last-child{color:var(--ink-3);font-size:13.5px;white-space:nowrap}
+.ans-facts .note{margin:12px 0 0}
+@media (max-width:1024px){.ans-grid{grid-template-columns:1fr}.ans-facts .gt-table td:last-child{white-space:normal}}
+@media (max-width:600px){.ans-facts thead{display:none}.ans-facts tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}.ans-facts .gt-table th,.ans-facts .gt-table td{display:block;border:0;padding:2px 4px}.ans-facts .gt-table td:last-child{font-size:12.5px}}
+.q-svc{margin-top:24px;padding:18px 22px;border:1px solid var(--line);border-radius:var(--r);font-size:15.5px;line-height:1.7}
+.q-svc a{color:var(--blue-t,var(--blue));font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.about-links a{color:var(--blue-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}

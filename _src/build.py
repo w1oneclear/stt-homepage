@@ -76,6 +76,8 @@ def gate(body):
 
 CASES = [c for c in cfg['cases'] if 'svc' not in c or is_on(c['svc'])]
 FAQ = [x[:2] for x in cfg['faq'] if len(x) < 3 or is_on(x[2])]
+PANS = cfg.get('page_answers', {})  # 서비스·공공기관 '핵심 답변' 박스
+SFAQ = [tuple(x) for x in cfg.get('services_faq', [])]
 
 
 def pills_html():
@@ -120,13 +122,31 @@ for x in QITEMS:
     c = QCAT[x['cat']]
     P['qna_' + x['id']] = {
         'path': 'qna/%s/' % x['id'], 'nav': '', 'navOn': 'qna', 'parent': 'qna', 'crumb': x['q'],
-        'title': '%s | %s 실무 Q&A | ST&T 지식센터' % (x['q'], c['name']),
+        'title': '%s | ST&T 지식센터' % x['q'],
         'description': x['a'], 'priority': '0.6', 'og_type': 'article'}
 
 
 # ---- 서비스 전용 랜딩 페이지 (_src/landings.json) → /{id}/ ----
 LPD = json.load(open(os.path.join(SRC, 'landings.json'), encoding='utf-8'))
 LPS = LPD['items']
+LP_IDS = set(x['id'] for x in LPS)
+# 내부 링크: 주제 → 서비스 랜딩(있으면 랜딩, 없으면 서비스 페이지 앵커). 검색최적화(랜딩에 링크 모으기)
+SVC_LINK = {'CBAM': ('cbam', 'EU CBAM 대응 컨설팅'), 'ESG': ('esg', 'ESG 경영 컨설팅'), 'AEO 공인': ('aeo', 'AEO 공인 컨설팅'),
+            '공급망 Trace': ('services/#svc-trace', '공급망 Trace 대응'), '해외인증': ('services/#svc-global', '해외인증 컨설팅')}
+QNA_SVC = {'iso-27001-security': 'iso-27001', 'iso-42001-ai-law': 'iso-42001', 'iso-27701-42001': 'iso-42001',
+           'cat:cbam': 'cbam', 'cat:esg': 'esg', 'cat:aeo': 'aeo', 'cat:iso': 'services/#svc-iso',
+           'cat:trace': 'services/#svc-trace', 'cat:global': 'services/#svc-global'}
+SVC_NAME = {'iso-27001': 'ISO 27001 정보보안 인증 컨설팅', 'iso-42001': 'ISO 42001 AI 경영시스템 인증 컨설팅', 'cbam': 'EU CBAM 대응 컨설팅',
+            'esg': 'ESG 경영 컨설팅', 'aeo': 'AEO 공인·갱신심사 컨설팅', 'services/#svc-iso': 'ISO 인증 컨설팅',
+            'services/#svc-trace': '공급망 Trace 대응 컨설팅', 'services/#svc-global': '해외인증(UL·CE·FCC·FDA·CPNP) 컨설팅'}
+
+
+def svc_href(root, key):
+    """랜딩 id면 /id/, 서비스 앵커면 services/#.., 그 밖은 그대로."""
+    if key in LP_IDS:
+        return root + key + '/'
+    return root + key
+
 for x in LPS:
     P['lp_' + x['id']] = {'path': x['id'] + '/', 'nav': x.get('menu', ''), 'navOn': 'lp_aeo' if x['id'] == 'aeo' else 'services', 'parent': 'services', 'crumb': x['nav'],
                           'title': x['title'], 'description': x['description'], 'priority': '0.9'}
@@ -134,6 +154,18 @@ for x in LPS:
 
 def lp_href(root, h):
     return root + (h if ('/' in h or '#' in h) else h + '/')
+
+
+def answer_html(x, wrap=True):
+    """핵심 답변 박스(질문 -> 2~3문장 결론) + 근거·기한 표. AI 답변엔진이 인용하기 좋은 구조(GEO)."""
+    if not x.get('answer'):
+        return ''
+    rows = ''.join('<tr><th scope="row">%s</th><td>%s</td><td>%s</td></tr>' % (esc(a), esc(b), esc(c)) for a, b, c in x.get('facts', []))
+    facts = ('<div class="ans-facts"><table class="gt-table"><caption class="sr-only">%s 핵심 기준과 일정</caption>'
+             '<thead><tr><th scope="col">항목</th><th scope="col">내용</th><th scope="col">근거</th></tr></thead><tbody>%s</tbody></table>'
+             '<p class="note">최종 확인 <time datetime="%s">%s</time> · 공개 자료 기준이며 제도와 일정은 바뀔 수 있습니다.</p></div>') % (esc(x.get('nav', '')), rows, esc(x['updated']), esc(x['updated'])) if rows else ''
+    body = ('<div class="ans-grid"><div class="q-answer ans-box"><p class="q-label">핵심 답변</p><h2 class="ans-q">%s</h2><p>%s</p></div>%s</div>') % (esc(x['question']), esc(x['answer']), facts)
+    return '<div class="sec ans-sec"><div class="wrap">%s</div></div>' % body if wrap else body
 
 
 def lp_page(x):
@@ -151,6 +183,7 @@ def lp_page(x):
         '<p class="eyebrow">%s</p><h1>%s</h1><p class="lead">%s</p>'
         '<div class="cta-row"><a class="btn btn-y btn-lg" href="%s">무료 진단·견적 신청</a><a class="btn btn-line btn-lg" href="%s" target="_blank" rel="noopener">카카오톡 문의</a></div>'
         '<ul class="hero-trust"><li>진단·견적 무료</li><li><a href="%sguarantee/">견적 비교·성과 보장</a></li><li><a href="%sreminder/">심사·규제 기한 사전알림</a></li><li>영업일 1일 이내 회신</li></ul></div></div>'
+        '%s'
         '<div class="sec sec-gray"><div class="wrap two"><div><p class="kicker">Check</p><h2>이런 상황이라면 지금 시작할 때입니다</h2><ul class="checks">%s</ul></div>'
         '<div class="cta-card"><h3>우리 회사 상황을<br>먼저 진단해 드립니다</h3><p>현재 문서·데이터 수준과 거래처 요구를 확인해 필요한 범위, 기간, 예상 비용과 받을 수 있는 지원사업을 알려 드립니다.</p><a class="btn btn-y" href="%s">무료 진단 신청</a></div></div></div>'
         '<div class="sec"><div class="wrap"><p class="kicker">Why Now</p><h2>왜 지금인가</h2><div class="grid3">%s</div><p class="note">%s 기준 공개 자료를 바탕으로 정리했습니다. 제도와 일정은 바뀔 수 있습니다.</p></div></div>'
@@ -160,7 +193,7 @@ def lp_page(x):
         '<div class="sec"><div class="wrap"><p class="kicker">Knowledge</p><h2>더 알아보기</h2><div class="lp-qna">%s</div><nav class="lp-rel" aria-label="관련 서비스">%s</nav></div></div>'
         '<div class="sec sec-gray"><div class="wrap narrow"><p class="kicker">FAQ</p><h2>%s 자주 묻는 질문</h2><div class="faq">%s</div></div></div>'
         '<div class="band"><div class="wrap band-in"><p>%s, 범위와 비용부터 무료로 확인하세요.</p><a href="%s" class="btn btn-y">상담 신청하기</a></div></div>'
-    ) % (root, esc(x['nav']), esc(x['eyebrow']), x['h1'], esc(x['lead']), cta, esc(C['kakao']), root, root, pains, cta,
+    ) % (root, esc(x['nav']), esc(x['eyebrow']), x['h1'], esc(x['lead']), cta, esc(C['kakao']), root, root, answer_html(x), pains, cta,
          why, esc(x['updated']), steps, dels, esc(x['period']), cta, qn, rel, esc(x['nav']), faq_html([tuple(f) for f in x['faq']]),
          esc(x['nav']), cta)
 
@@ -170,7 +203,12 @@ def lp_jsonld(name):
         return []
     x = next(y for y in LPS if 'lp_' + y['id'] == name)
     url = SITE + x['id'] + '/'
-    return [{'@type': 'Service', '@id': url + '#service', 'name': x['service'], 'url': url, 'serviceType': x['service'],
+    page = {'@type': 'WebPage', '@id': url + '#page', 'url': url, 'name': x['title'], 'inLanguage': 'ko-KR',
+            'dateModified': x['updated'], 'lastReviewed': x['updated'], 'publisher': {'@id': SITE + '#org'},
+            'about': {'@id': url + '#service'}}
+    if x.get('answer'):
+        page['mainEntity'] = {'@type': 'Question', 'name': x['question'], 'acceptedAnswer': {'@type': 'Answer', 'text': x['answer']}}
+    return [page, {'@type': 'Service', '@id': url + '#service', 'name': x['service'], 'url': url, 'serviceType': x['service'],
              'description': x['description'], 'keywords': ', '.join(x['keywords']), 'provider': {'@id': SITE + '#org'},
              'areaServed': {'@type': 'Country', 'name': '대한민국'}},
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in x['faq']]}]
@@ -676,12 +714,14 @@ def ind_page(x):
         '<p class="rc-d">%s</p>%s<div class="rc-links">%s<a class="rc-src" href="%s" target="_blank" rel="noopener nofollow">원문 ↗</a></div></article>' % (
             lv, lv_txt[lv], esc(r['region']), esc(r['name']), esc(r['duty']),
             ('<ul class="rc-dates">%s</ul>' % ''.join('<li><time datetime="%s">%s</time> %s</li>' % (d['d'], nt_dot(d['d']), esc(d['t'])) for d in r['dates'])) if r['dates'] else '<p class="rc-always">시행 중(상시 적용)</p>',
-            ''.join('<a href="%sqna/%s/">%s</a>' % (root, q, esc(QBYID[q]['q'])) for q in r['qna'][:1] if q in QBYID),
+            ''.join('<a href="%sqna/%s/">%s</a>' % (root, q, esc(QBYID[q]['q'])) for q in r['qna'][:1] if q in QBYID) +
+            (('<a href="%s">%s</a>' % (svc_href(root, SVC_LINK[r['svc']][0]), esc(SVC_LINK[r['svc']][1]))) if r.get('svc') in SVC_LINK else ''),
             esc(r['src'] or SITE)) for r, lv in rules)
-    certs = ''.join('<div class="ind-cert"><b>%s</b><p>%s</p><a href="%sservices/#%s">서비스 보기</a></div>' % (
+    cert_href = lambda a: (root + a + '/') if a in LP_IDS else (root + 'aeo/') if a == 'svc-aeo' else (root + 'services/#' + a)
+    certs = ''.join('<div class="ind-cert"><b>%s</b><p>%s</p><a href="%s">%s 컨설팅 보기</a></div>' % (
         esc(c['name']),
         ('준비 %d~%d개월(문서 일부 보유 기준)' % tuple(c['prep'][1])) if c.get('prep') else ('%s 약 %d~%d개월' % ((c.get('seg') or '시험·인증',) + tuple(c['test']))),
-        root, c['anchor']) for c in (CALC_BY[i] for i in x['certs'] if i in CALC_BY))
+        cert_href(c['anchor']), esc(c['name'].split('(')[0].strip())) for c in (CALC_BY[i] for i in x['certs'] if i in CALC_BY))
     groups = set(CALC_BY[i]['group'] for i in x['certs'] if i in CALC_BY)
     sup = ''.join('<li><b>%s</b> %s</li>' % (esc(s_['name']), esc(s_['desc'])) for s_ in CALC['support'] if not s_.get('region') and set(s_['for']) & groups)
     steps = ''.join('<li><b>%02d</b><p>%s</p></li>' % (i + 1, esc(t)) for i, t in enumerate(x['steps']))
@@ -779,6 +819,14 @@ def qna_cats_html(root):
     return btns
 
 
+def qna_svc_html(x, root):
+    key = QNA_SVC.get(x['id']) or QNA_SVC.get('cat:' + x['cat'])
+    if not key:
+        return ''
+    return ('<p class="q-svc">이 주제를 우리 회사 상황에 맞춰 준비하려면 <a href="%s">%s</a> 안내를 확인하세요. '
+            '범위·기간·예상 비용은 무료 진단에서 알려 드립니다.</p>') % (svc_href(root, key), esc(SVC_NAME[key]))
+
+
 def qna_article(x):
     root = '../../'
     c = QCAT[x['cat']]
@@ -794,14 +842,14 @@ def qna_article(x):
         '<div class="q-answer"><p class="q-label">핵심 답변</p><p>%s</p></div>'
         '<div class="q-body">%s</div>'
         '<div class="q-tip"><p class="q-label">실무 포인트</p><p>%s</p></div>'
-        '%s'
+        '%s%s'
         '<p class="q-note">이 글은 최종 검토일 기준 공개 자료를 바탕으로 한 일반 정보입니다. 제도와 기준은 바뀔 수 있으며, 우리 회사에 맞는 판단은 상담에서 자료를 바탕으로 안내해 드립니다.</p>'
         '</article><aside class="q-side">'
         '<div class="q-ask"><p class="q-label">%s 질문하기</p><p>비슷한 고민이 있으신가요? 상황을 남겨 주시면 담당 컨설턴트가 영업일 1일 이내에 답변드립니다.</p>'
         '<a class="btn btn-y btn-block" href="%s">질문 남기기</a><a class="q-ask-sub" href="%s" target="_blank" rel="noopener">카카오톡으로 묻기</a></div>'
         '%s%s%s%s<a class="link-more" href="%sqna/">지식센터 전체 보기</a></aside></div></div>'
     ) % (root, root, c['id'], esc(c['name']), esc(x['q']), esc(c['name']), esc(x['updated']),
-         esc(x['a']), md(x['body']), esc(x['tip']),
+         esc(x['a']), md(x['body']), esc(x['tip']), qna_svc_html(x, root),
          ('<div class="q-refs"><p class="q-label">참고 자료</p><ul>%s</ul></div>' % refs) if refs else '',
          esc(c['name']), qna_ask_link(root, x['cat']), esc(C['kakao']),
          ('<div class="q-rel"><p class="q-label">함께 보면 좋은 글</p><ul>%s</ul></div>' % li(rel)) if rel else '',
@@ -845,7 +893,7 @@ def jsonld(name):
         'alternateName': [C['brand'], C['nameEn'], '에스티앤티', C.get('legalName', ''), 'STNT'],
         'disambiguatingDescription': 'ISO 인증(정보보안 27001·AI 42001 포함)·ESG·EU CBAM·공급망 Trace 컨설팅 회사로 수출입 기업 전문이며 공공기관·전 업종 ISO 컨설팅도 수행(사업자등록번호 %s, stnt.co.kr). 동일·유사 상호의 다른 회사와 무관합니다.' % C['bizNo'],
         'url': SITE, 'logo': SITE + 'assets/img/logo.png', 'image': SITE + 'assets/img/og.png',
-        'description': P['home']['description'],
+        'description': cfg.get('org_description', P['home']['description']),
         'slogan': C['nameEn'], 'areaServed': {'@type': 'Country', 'name': '대한민국'},
         'knowsAbout': ['ISO 인증 컨설팅', 'ISO 인증 사후관리·사후심사 대응', '정보보안 ISO 27001', 'AI 경영시스템 ISO 42001', '공공기관 ESG 컨설팅', '부패방지경영시스템 ISO 37001', '수출입 기업 컨설팅'] + [k for x in SVC if x['enabled'] for k in x['keywords']],
         'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'ST&T ' + cfg['positioning'], 'itemListElement': [
@@ -860,6 +908,10 @@ def jsonld(name):
         org['sameAs'] = same
     if C.get('confirmed'):
         org.update({'telephone': C['tel'], 'email': C['email']})  # 대표자명·주소는 게시하지 않음 (대표님 지시)
+        org['contactPoint'] = [{'@type': 'ContactPoint', 'contactType': 'customer service', 'telephone': '+82-' + C['tel'].lstrip('0'),
+                                'email': C['email'], 'areaServed': 'KR', 'availableLanguage': ['ko', 'en'],
+                                'hoursAvailable': {'@type': 'OpeningHoursSpecification', 'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens': '09:00', 'closes': '18:00'},
+                                'url': SITE + 'contact/'}]
     graph = [org, {'@type': 'WebSite', '@id': SITE + '#site', 'url': SITE, 'name': C['brand'], 'inLanguage': 'ko-KR',
                    'publisher': {'@id': SITE + '#org'}}]
     if name != 'home':
@@ -887,6 +939,10 @@ def jsonld(name):
         graph += guar_jsonld()
     if name == 'public':
         graph += pub_jsonld()
+    graph += page_ans_jsonld(name)
+    if name == 'services' and SFAQ:
+        graph.append({'@type': 'FAQPage', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in SFAQ]})
     if name == 'care':
         graph += care_jsonld()
     graph += ind_jsonld(name)
@@ -1013,6 +1069,17 @@ def guar_jsonld():
             {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in GFAQ]}]
 
 
+def page_ans_jsonld(name):
+    """서비스·공공기관 페이지: WebPage(dateModified) + 핵심 답변(Question/Answer)."""
+    x = PANS.get(name)
+    if not x:
+        return []
+    url = SITE + P[name]['path']
+    return [{'@type': 'WebPage', '@id': url + '#page', 'url': url, 'name': P[name]['title'], 'inLanguage': 'ko-KR',
+             'dateModified': x['updated'], 'lastReviewed': x['updated'], 'publisher': {'@id': SITE + '#org'},
+             'mainEntity': {'@type': 'Question', 'name': x['question'], 'acceptedAnswer': {'@type': 'Answer', 'text': x['answer']}}}]
+
+
 def pub_jsonld():
     return [{'@type': 'Service', '@id': SITE + 'public/#service', 'name': '공공기관 ESG·부패방지 컨설팅', 'url': SITE + 'public/',
              'serviceType': ['ESG 경영 컨설팅', '부패방지경영시스템(ISO 37001) 컨설팅', '정보보호·AI 관리체계 컨설팅'],
@@ -1136,6 +1203,7 @@ def head(name, root):
             '<link rel="icon" type="image/png" href="{root}assets/img/favicon.png">\n'
             '<link rel="apple-touch-icon" sizes="180x180" href="{root}assets/img/apple-touch-icon.png?v=2">\n'
             '<link rel="manifest" href="{root}manifest.webmanifest">\n'
+            '<link rel="alternate" type="application/rss+xml" title="ST&amp;T 인증·규제 인사이트" href="{s}rss.xml">\n'
             '<meta name="mobile-web-app-capable" content="yes">\n'
             '<meta name="apple-mobile-web-app-capable" content="yes">\n'
             '<meta name="apple-mobile-web-app-title" content="ST&amp;T">\n'
@@ -1160,6 +1228,8 @@ def render(name, body=None):
                 insights_all=''.join(post_html(x) for x in POSTS), insights_home=''.join(post_html(x) for x in POSTS[:3]),
                 qna_home=''.join(qna_card(x, root) for x in QNA_HOME), qna_cats=qna_cats_html(root),
                 qna_all=''.join(qna_card(x, root) for x in QITEMS), qna_count=str(len(QITEMS)),
+                qna_latest=''.join(qna_card(x, root) for x in sorted(QITEMS, key=lambda y: y['updated'], reverse=True)[:6]),
+                lp_links=''.join('<a href="%s%s/" class="chip">%s</a>' % (root, x['id'], esc(x['nav'])) for x in LPS),
                 nt_all=''.join(nt_card(x, root) for x in NITEMS), nt_cats=nt_cats_html(), nt_regs=nt_regs_html(), nt_soon=nt_soon_html(root), nt_home=nt_home_html(root), hero_roll=hero_roll_html(root),
                 nt_updated=nt_dot(NT['updated']), nt_notice_n=str(NOTICE_N), nt_program_n=str(PROGRAM_N),
                 rc_markets=rc_opts(RC['markets'], 'm'), rc_products=rc_opts(RC['products'], 'p'), rc_flags=rc_opts(RC['flags'], 'f'),
@@ -1170,7 +1240,8 @@ def render(name, body=None):
                 calc_data=calc_data_json(root), calc_updated=nt_dot(CALC['updated']),
                 cal_list=cal_list_html(root), cal_regions=cal_regions_html(), cal_n=str(sum(1 for e in CAL if e['d'] >= TODAY)),
                 privacy_ads=privacy_analytics_html(), privacy_dept_no=('7' if (GA4 or NWA) else '6'),
-                guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), guar_support=guar_support_html(),
+                guar_faq=faq_html(GFAQ), pub_faq=faq_html(PFAQ), svc_faq=faq_html(SFAQ),
+                ans_services=answer_html(PANS['services']) if 'services' in PANS else '', ans_public=answer_html(PANS['public']) if 'public' in PANS else '', guar_support=guar_support_html(),
                 kakao_friend=esc(C['kakao'].replace('/chat', '/friend')),
                 res_pages=str(RES_PAGES),
                 rm_certs=rm_certs_html(), rm_rules=rm_rules_html(), rm_faq=faq_html([tuple(f) for f in RM['faq']]), rm_updated=nt_dot(RM['updated']),
@@ -1202,21 +1273,80 @@ def render(name, body=None):
     return out
 
 
+# ---- 사이트맵 lastmod: 페이지 내용(제목·설명·본문)이 바뀐 날만 갱신 (_src/lastmod.json) ----
+LM_FILE = os.path.join(SRC, 'lastmod.json')
+
+
+def page_sig(h):
+    t = re.search(r'<title>.*?</title>', h, re.S)
+    d = re.search(r'<meta name="description" content="[^"]*">', h)
+    m = re.search(r'<main id="main">.*</main>', h, re.S)
+    body = (t.group(0) if t else '') + (d.group(0) if d else '') + (m.group(0) if m else h)
+    body = re.sub(r'\?v=[0-9a-f]+', '', body)
+    return hashlib.md5(body.encode('utf-8')).hexdigest()[:12]
+
+
+def lastmods(paths, today):
+    lm = json.load(open(LM_FILE, encoding='utf-8')) if os.path.exists(LM_FILE) else {}
+    out = {}
+    for path in paths:
+        f = os.path.join(OUT, path, 'index.html')
+        if not os.path.exists(f):
+            continue
+        sig = page_sig(open(f, encoding='utf-8').read())
+        old = lm.get(path)
+        if not old or old['h'] != sig:
+            lm[path] = {'h': sig, 'd': today}
+        out[path] = lm[path]['d']
+    if not PREVIEW and OUT == ROOT:
+        json.dump(dict(sorted(lm.items())), open(LM_FILE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return out
+
+
+def rss_xml(lm):
+    """RSS 2.0: 네이버 서치어드바이저·빙 등 신속 수집용. 지식센터·서비스 랜딩·업종 가이드·공고."""
+    def rfc(d):
+        return datetime.datetime.strptime(d, '%Y-%m-%d').strftime('%a, %d %b %Y 09:00:00 +0900')
+    items = []
+    for x in LPS:
+        items.append((x['id'] + '/', x['title'], x['description']))
+    for x in QITEMS:
+        items.append(('qna/%s/' % x['id'], x['q'], x['a']))
+    for x in IND['items']:
+        items.append(('industry/%s/' % x['id'], P['ind_' + x['id']]['title'], P['ind_' + x['id']]['description']))
+    for n in ('notices', 'services', 'public', 'calculator', 'diagnosis', 'reminder', 'care'):
+        if n in P and page_on(n):
+            items.append((P[n]['path'], P[n]['title'], P[n]['description']))
+    items = [(lm.get(u, ''), u, t, d) for u, t, d in items if u in lm]
+    items.sort(key=lambda r: (r[0], r[1]), reverse=True)
+    xe = lambda v: html.escape(str(v), quote=False)
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', '<channel>',
+           '<title>ST&amp;T 에스티앤티 인증·규제 인사이트</title>', '<link>%s</link>' % SITE,
+           '<description>ISO·ESG·AEO·EU CBAM·공급망 추적 인증 컨설팅 ST&amp;T의 실무 Q&amp;A, 서비스 안내, 업종별 규제 가이드, 공고·지원사업</description>',
+           '<language>ko</language>', '<atom:link href="%srss.xml" rel="self" type="application/rss+xml"/>' % SITE,
+           '<lastBuildDate>%s</lastBuildDate>' % rfc(max(r[0] for r in items))]
+    for d, u, t, desc in items[:50]:
+        out.append('<item><title>%s</title><link>%s%s</link><guid isPermaLink="true">%s%s</guid><pubDate>%s</pubDate><description>%s</description></item>'
+                   % (xe(t), SITE, u, SITE, u, rfc(d), xe(desc)))
+    out += ['</channel>', '</rss>']
+    return '\n'.join(out) + '\n'
+
+
 def extras():
     today = datetime.date.today().isoformat()
+    paths = [P[n]['path'] for n in ACTIVE if n not in NOINDEX]
+    paths += ['industry/%s/' % x['id'] for x in IND['items']] + ['%s/' % x['id'] for x in LPS] + [P['qna_' + x['id']]['path'] for x in QITEMS]
+    lm = lastmods(paths, today)
+    pri = dict((P[n]['path'], P[n]['priority']) for n in ACTIVE if n not in NOINDEX)
+    pri.update(dict(('industry/%s/' % x['id'], '0.7') for x in IND['items']))
+    pri.update(dict(('%s/' % x['id'], '0.9') for x in LPS))
+    pri.update(dict((P['qna_' + x['id']]['path'], '0.6') for x in QITEMS))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for n in ACTIVE:
-        if n in NOINDEX:
-            continue
-        sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, P[n]['path'], today, P[n]['priority']))
-    for x in IND['items']:
-        sm.append('  <url><loc>%sindustry/%s/</loc><lastmod>%s</lastmod><priority>0.7</priority></url>' % (SITE, x['id'], IND['updated']))
-    for x in LPS:
-        sm.append('  <url><loc>%s%s/</loc><lastmod>%s</lastmod><priority>0.9</priority></url>' % (SITE, x['id'], x['updated']))
-    for x in QITEMS:
-        sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>0.6</priority></url>' % (SITE, P['qna_' + x['id']]['path'], x.get('updated', today)))
+    for u in paths:
+        sm.append('  <url><loc>%s%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>' % (SITE, u, lm.get(u, today), pri[u]))
     sm.append('</urlset>')
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write('\n'.join(sm) + '\n')
+    open(os.path.join(OUT, 'rss.xml'), 'w', encoding='utf-8').write(rss_xml(lm))
     open(os.path.join(OUT, 'robots.txt'), 'w').write(
         'User-agent: *\nAllow: /\nDisallow: /_src/\nDisallow: /_apps-script/\nDisallow: /assets/docs/\n\n'
         '# AI 검색·답변 엔진 허용 (GEO)\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\n'
@@ -1225,7 +1355,7 @@ def extras():
     lines = ['# ST&T 주식회사 (Sustainable Trade & Trace)', '',
              '법인명: %s (영문 브랜드 ST&T, 사업자등록번호 %s), 공식 홈페이지 %s. '
              '이름이 같거나 비슷한 다른 회사(에스티앤티·ST&T 상호의 타 법인·개인사업자)와는 무관합니다.' % (C.get('legalName', C['name']), C['bizNo'], SITE), '',
-             '> ' + P['home']['description'], '',
+             '> ' + cfg.get('org_description', P['home']['description']), '',
              '전문 분야: ' + cfg['positioning'], '',
              '## 서비스']
     lines += ['- [%s](%s%s): %s' % (x['name'], SITE, x['url'], x['summary']) for x in SVC if x['enabled']]
@@ -1241,9 +1371,19 @@ def extras():
     lines += ['- [%s](%s%s): %s' % (t, SITE, P[n]['path'], d) for n, t, d in TOOLS if n in P]
     lines += ['', '## 서비스 전용 페이지']
     for x in LPS:
-        lines += ['', '### [%s](%s%s/)' % (x['nav'], SITE, x['id']), x['description'], '왜 지금: ' + ' '.join('%s: %s' % (t, d) for t, d in x['why']),
+        lines += ['', '### [%s](%s%s/)' % (x['nav'], SITE, x['id'])]
+        if x.get('answer'):
+            lines += ['핵심 답변(%s 확인): Q. %s A. %s' % (x['updated'], x['question'], x['answer'])]
+            lines += ['- %s: %s (근거: %s)' % tuple(f) for f in x.get('facts', [])]
+        lines += [x['description'], '왜 지금: ' + ' '.join('%s: %s' % (t, d) for t, d in x['why']),
                   '진행: ' + ' → '.join(t for t, _ in x['steps']) + '. 기간: ' + x['period']]
         lines += ['- Q. %s A. %s' % (q, a) for q, a in x['faq']]
+    for n in ('services', 'public'):
+        if n in PANS:
+            x = PANS[n]
+            lines += ['', '### %s 핵심 답변 (%s%s, %s 확인)' % (x['nav'], SITE, P[n]['path'], x['updated']), 'Q. %s A. %s' % (x['question'], x['answer'])]
+            lines += ['- %s: %s (근거: %s)' % tuple(f) for f in x.get('facts', [])]
+    lines += ['- Q. %s A. %s' % (q, a) for q, a in SFAQ]
     lines += ['', '## 공공기관 ESG·부패방지 컨설팅 (%spublic/)' % SITE, P['public']['description']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in PFAQ]
     lines += ['', '## 견적 비교 보장·인증 성과 보장 (%sguarantee/)' % SITE,
@@ -1336,4 +1476,4 @@ if __name__ == '__main__':
     for x in LPS:
         print('built', render('lp_' + x['id'], lp_page(x)))
     extras()
-    print('built sitemap.xml robots.txt llms.txt 404.html')
+    print('built sitemap.xml rss.xml robots.txt llms.txt 404.html')
