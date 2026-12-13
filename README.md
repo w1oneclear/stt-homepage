@@ -158,3 +158,10 @@ python3 _src/build.py
 - 상담 메일 발송 한도: 개인 Gmail 하루 약 100통, Google Workspace 약 1,500통 (상담 1건당 2통)
 - 폼 보안: 숨김 필드로 봇 차단, 같은 이메일 1분 내 재전송 차단, 시트 수식 주입 방지, 서버 재검증
 - 개인정보처리방침은 기본 골격입니다. 시행일과 보유기간을 확정한 뒤 게시하세요.
+
+## 검색 신속 수집 (사이트맵·RSS·IndexNow)
+
+- `sitemap.xml`의 `lastmod`는 빌드할 때 페이지 내용(제목·설명·본문)이 실제로 바뀐 날만 갱신됩니다. 기록은 `_src/lastmod.json`에 남으므로 빌드 후 함께 커밋하세요.
+- `rss.xml`은 서비스 랜딩·지식센터·업종 가이드·공고 등 주요 페이지를 최근 수정순으로 담습니다. 네이버 서치어드바이저 **요청 > RSS 제출**에 `https://stnt.co.kr/rss.xml`을 등록합니다.
+- `.github/workflows/indexnow.yml`: main에 `_src/lastmod.json` 변경이 올라오면 바뀐 주소만 IndexNow(네이버·Bing 공유)로 알립니다. 키 파일은 루트의 `<키>.txt`이며 지우면 안 됩니다. 전체 주소를 한 번에 보내려면 Actions 탭에서 수동 실행(all=true)합니다.
+- 서비스 랜딩의 '핵심 답변'·근거 표는 `_src/landings.json`의 `question`·`answer`·`facts`, 서비스·공공기관 페이지는 `_src/site.json`의 `page_answers`에서 고칩니다.

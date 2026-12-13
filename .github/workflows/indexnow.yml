@@ -1,0 +1,60 @@
+# 배포(main 푸시) 때 내용이 바뀐 페이지 주소만 IndexNow로 알립니다.
+# IndexNow는 네이버·Bing 등 참여 검색엔진이 서로 공유하는 신속 수집 요청 규약입니다.
+# 바뀐 페이지는 _src/lastmod.json(빌드가 페이지 내용 변경일을 기록)의 차이로 찾습니다.
+name: IndexNow 수집 요청
+on:
+  push:
+    branches: [main]
+    paths: ['_src/lastmod.json']
+  workflow_dispatch:
+    inputs:
+      all:
+        description: '사이트맵의 모든 주소를 보낼까요? (true/false)'
+        default: 'false'
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 바뀐 주소 목록 만들기
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess, os
+          site = 'https://stnt.co.kr/'
+          new = json.load(open('_src/lastmod.json', encoding='utf-8'))
+          send_all = os.environ.get('ALL') == 'true'
+          try:
+              old = json.loads(subprocess.check_output(['git', 'show', 'HEAD~1:_src/lastmod.json'], text=True))
+          except Exception:
+              old = {}
+          if send_all:
+              urls = [site + p for p in new]
+          else:
+              urls = [site + p for p, v in new.items() if old.get(p, {}).get('d') != v['d']]
+          open('urls.txt', 'w').write('\n'.join(urls))
+          print(len(urls), 'urls'); print('\n'.join(urls))
+          PY
+        env:
+          ALL: ${{ github.event.inputs.all }}
+      - name: GitHub Pages 배포 대기
+        run: sleep 120
+      - name: IndexNow 전송 (네이버·Bing 공유)
+        run: |
+          if [ ! -s urls.txt ]; then echo "바뀐 주소 없음"; exit 0; fi
+          python3 - <<'PY'
+          import json, urllib.request
+          urls = [u for u in open('urls.txt').read().split('\n') if u][:10000]
+          body = json.dumps({'host': 'stnt.co.kr', 'key': 'ffb8768810ad23212f66a375d93f8729',
+                             'keyLocation': 'https://stnt.co.kr/ffb8768810ad23212f66a375d93f8729.txt', 'urlList': urls}).encode()
+          for ep in ('https://searchadvisor.naver.com/indexnow', 'https://api.indexnow.org/indexnow'):
+              req = urllib.request.Request(ep, data=body, headers={'Content-Type': 'application/json; charset=utf-8'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      print(ep, r.status)
+              except Exception as e:
+                  print(ep, '실패:', e)
+          PY
