@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-14",
  "site": "https://stnt.co.kr/",
  "events": [
   {
@@ -37,6 +37,18 @@
    "path": "notices/#busan-iso-2026",
    "src": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118467",
    "url": "https://stnt.co.kr/notices/#busan-iso-2026"
+  },
+  {
+   "d": "2026-12-29",
+   "title": "중국, 4족·바퀴형 보행 로봇과 핵심 관절·소프트웨어 수출통제 12월 29일 시행",
+   "name": "중국, 4족·바퀴형 보행 로봇과 핵심 관절·소프트웨어 수출통제 12월 29일 시행",
+   "what": "시행",
+   "region": "중국",
+   "kind": "notice",
+   "desc": "중국 상무부·해관총서가 공고 2026년 제63호로 일정 성능 이상의 보행 로봇(4족·바퀴-다리형), 전용 일체형 관절(최대 토크 200N·m 초과 등), 로봇 운영체제·시뮬레이션·학습용 소프트웨어와 관련 기술 10종을 이중용도 수출통제 품목에 넣었습니다. 12월 29일부터 해당 품목을 중국에서 수출하려면 수출허가를 받아야 하고, 통관 신고 때 통제 품목 해당 여부를 적어야 합니다.",
+   "path": "notices/#cn-legged-robot-export-control",
+   "src": "https://www.globaltimes.cn/page/202611/1375352.shtml",
+   "url": "https://stnt.co.kr/notices/#cn-legged-robot-export-control"
   },
   {
    "d": "2026-12-30",
@@ -269,6 +281,15 @@
  ],
  "notices": [
   {
+   "id": "kcs-aeo-benefit-2026",
+   "type": "notice",
+   "title": "관세청 \"AEO 공인기업 1곳당 연 10억9천만원 혜택, 수출의 62% 담당\"",
+   "summary": "관세청이 2026 AEO 기업의 날 행사에서 수출입 부문 AEO 공인기업 324곳의 경제적 효과를 분석한 결과를 발표했습니다. 1곳당 연평균 10억9천만원(대기업 26억2천만원, 중견 9억2천만원, 중소 2억5천만원)의 효과가 있었고, 올해 1~10월 AEO 기업의 수출액이 전체의 62.2%를 차지했습니다. 검사 비율 축소, 납세 편의, 상호인정약정(MRA) 국가의 신속 통관이 주요 요인입니다.",
+   "date": "2026-12-11",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#kcs-aeo-benefit-2026"
+  },
+  {
    "id": "eudr-2026-12-30",
    "type": "notice",
    "title": "EU 산림전용방지법(EUDR), 12월 30일부터 중·대규모 기업에 적용",
@@ -296,6 +317,15 @@
    "url": "https://stnt.co.kr/notices/#kcs-export-for-all"
   },
   {
+   "id": "cbam-downstream-2028",
+   "type": "notice",
+   "title": "EU CBAM 대상 확대 합의: 2028년부터 철강·알루미늄 하류제품 417개 품목 추가",
+   "summary": "유럽의회와 EU 이사회가 탄소국경조정제도(CBAM) 개정에 잠정 합의했습니다. 철강·알루미늄 함량이 높은 하류제품 417개 품목(CN 코드)이 2028년 1월 1일부터 CBAM 신고 대상에 추가되고, 우회·회피 행위를 막기 위한 추적성 강화와 전력 내재배출량 산정 방식 개선도 포함됐습니다. 의회·이사회의 정식 채택과 EU 관보 게재를 거쳐 발효됩니다.",
+   "date": "2026-12-01",
+   "deadline": "2028-01-01",
+   "url": "https://stnt.co.kr/notices/#cbam-downstream-2028"
+  },
+  {
    "id": "aeo-mra-mongolia",
    "type": "notice",
    "title": "한-몽골 AEO 상호인정약정(MRA) 12월 1일 발효",
@@ -303,6 +333,15 @@
    "date": "2026-12-01",
    "deadline": "",
    "url": "https://stnt.co.kr/notices/#aeo-mra-mongolia"
+  },
+  {
+   "id": "cn-legged-robot-export-control",
+   "type": "notice",
+   "title": "중국, 4족·바퀴형 보행 로봇과 핵심 관절·소프트웨어 수출통제 12월 29일 시행",
+   "summary": "중국 상무부·해관총서가 공고 2026년 제63호로 일정 성능 이상의 보행 로봇(4족·바퀴-다리형), 전용 일체형 관절(최대 토크 200N·m 초과 등), 로봇 운영체제·시뮬레이션·학습용 소프트웨어와 관련 기술 10종을 이중용도 수출통제 품목에 넣었습니다. 12월 29일부터 해당 품목을 중국에서 수출하려면 수출허가를 받아야 하고, 통관 신고 때 통제 품목 해당 여부를 적어야 합니다.",
+   "date": "2026-11-30",
+   "deadline": "2026-12-29",
+   "url": "https://stnt.co.kr/notices/#cn-legged-robot-export-control"
   },
   {
    "id": "us-301-excess-capacity",
@@ -402,6 +441,15 @@
    "date": "2026-04-14",
    "deadline": "",
    "url": "https://stnt.co.kr/notices/#kosme-trade-change-2026"
+  },
+  {
+   "id": "mss-export-support-2027",
+   "type": "program",
+   "title": "2027년 중소기업 수출지원사업 8,053억 통합공고: 수출바우처 3,137억으로 확대",
+   "summary": "중기부가 2027년 수출지원사업을 통합 공고했습니다. 수출바우처 예산은 1,502억원에서 3,137억원으로 늘고, 수출기반바우처(기업당 2,000만원, 최대 4,000만원, 보조율 80%, 2027년 3월 첫 모집)와 수출성장패키지(기업당 0.5억~1.2억원, 12월 모집 예정)로 개편됩니다. 해외 수출규제 대응 예산도 175억원에서 279억원으로 늘고, 소비재 해외인증 지원은 수시 접수로 바뀝니다.",
+   "date": "2026-12-11",
+   "deadline": "",
+   "url": "https://stnt.co.kr/notices/#mss-export-support-2027"
   }
  ]
 }
