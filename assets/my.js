@@ -80,7 +80,7 @@
       '<button class="btn btn-navy btn-block" type="submit">인증번호 받기</button></form>' +
       '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">' + (PRE ? '정식 오픈 사전 신청' : '회원가입 (14일 무료 체험)') + '</button></p>' +
       (DEMO ? '<button class="btn btn-y btn-block my-mt" id="demoSeed" type="button">예시 회사로 바로 둘러보기</button>' : '') +
-      (CFG.studio ? '<a class="my-staff" href="' + (CFG.root || '../') + 'studio/" rel="nofollow">ST&amp;T 직원용 인증 관리 프로그램</a>' : '');
+      '';
     bindTabs();
     $('#fEmail').addEventListener('submit', function (e) {
       e.preventDefault(); var em = this.email.value.trim(), btn = $('button', this); busy(btn, 1, '보내는 중…');
