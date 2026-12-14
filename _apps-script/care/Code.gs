@@ -92,17 +92,21 @@ function route_(q) {
 }
 
 /* ===================== 저장소 (스프레드시트) ===================== */
-function props_() { return PropertiesService.getScriptProperties(); }
+// 한 요청 안에서 스프레드시트·탭을 한 번만 엽니다(여러 번 열면 마이페이지가 느려짐).
+let PROPS_ = null, SS_ = null; const SH_ = {};
+function props_() { return PROPS_ || (PROPS_ = PropertiesService.getScriptProperties()); }
 function ss_() {
+  if (SS_) return SS_;
   const id = props_().getProperty('SPREADSHEET_ID');
   if (!id) fail_('아직 설치가 끝나지 않았습니다(관리자: setup 실행 필요).');
-  return SpreadsheetApp.openById(id);
+  return (SS_ = SpreadsheetApp.openById(id));
 }
 function sh_(k) {
+  if (SH_[k]) return SH_[k];
   const ss = ss_();
   let s = ss.getSheetByName(TAB_NAMES[k]);
   if (!s) { s = ss.insertSheet(TAB_NAMES[k]); s.appendRow(TABS[k]); s.setFrozenRows(1); }
-  return s;
+  return (SH_[k] = s);
 }
 function rows_(k) {
   const s = sh_(k), n = s.getLastRow();

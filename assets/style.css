@@ -1358,3 +1358,10 @@ body[data-page="my"] .fbar{display:none}
 .my-hub-l>.my-card{width:100%;max-width:none;margin:0}
 .my-hub>.my-card{max-width:none;margin:0}
 .my-svc-pts{margin:4px 0 8px;padding-left:18px;font-size:14px;line-height:1.9;color:var(--ink-2,#444)}
+/* 서비스 카드: 버튼 줄을 카드 맨 아래로 맞춤(설명 길이와 무관하게 같은 줄) */
+.my-svc .my-svc-act{margin-top:auto;padding-top:6px;align-items:center;min-height:46px}
+.my-svc .my-svc-f:not([hidden]){margin-top:8px}
+/* 마이페이지 여는 중 */
+.my-loading{display:flex;align-items:center;gap:12px;color:var(--ink-2,#555);font-size:15px;min-height:240px}
+.my-spin{width:20px;height:20px;border:3px solid #dfe5ee;border-top-color:#2f568e;border-radius:50%;animation:mySpin .8s linear infinite}
+@keyframes mySpin{to{transform:rotate(360deg)}}
