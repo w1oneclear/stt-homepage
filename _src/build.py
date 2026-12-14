@@ -992,7 +992,7 @@ if not CARE_LIVE and 'care' in P:  # 오픈 전에는 검색 결과·AI 답변�
 
 
 def care_join(root):
-    return ('%smy/?signup=1' % root, '14일 무료 체험 시작') if CARE_LIVE else ('%scontact/?type=care' % root, '정식 오픈 사전 신청')
+    return ('%smy/?signup=1&amp;care=1' % root, '14일 무료 체험 시작') if CARE_LIVE else ('%scontact/?type=care' % root, '정식 오픈 사전 신청')
 
 
 def care_plans_html(root):
