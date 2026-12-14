@@ -984,12 +984,23 @@ def care_tasks_html():
     return ''.join('<li><span>%s</span><b>%s</b><small>%s · 근거 %s</small></li>' % (esc(when(t)), esc(t['title']), esc(t['form']), esc(t['basis'])) for t in CARE['tasks'])
 
 
+CARE_LIVE = bool(cfg.get('care_api_url'))  # 인증 케어 서버(Apps Script) 연결 전에는 가입 대신 사전 신청
+
+
+if not CARE_LIVE and 'care' in P:  # 오픈 전에는 검색 결과·AI 답변에도 '사전 신청'으로 보이게
+    P['care']['description'] = P['care']['description'].replace('14일 무료 체험.', '정식 오픈 사전 신청 접수 중.')
+
+
+def care_join(root):
+    return ('%smy/?signup=1' % root, '14일 무료 체험 시작') if CARE_LIVE else ('%scontact/?type=care' % root, '정식 오픈 사전 신청')
+
+
 def care_plans_html(root):
     return ''.join('<div class="care-plan%s">%s<h3>%s</h3><p class="care-price"><b>%s</b>원<small> / 월</small></p><p class="care-year">연간 %s원 (2개월 할인)</p><ul>%s</ul>'
-                   '<a class="btn %s btn-block" href="%smy/?signup=1">14일 무료 체험</a></div>' % (
+                   '<a class="btn %s btn-block" href="%s">%s</a></div>' % ((
                        ' hot' if x.get('tag') else '', '<span class="care-tag">%s</span>' % esc(x['tag']) if x.get('tag') else '', esc(x['name']),
                        '{:,}'.format(x['month']), '{:,}'.format(x['year']), ''.join('<li>%s</li>' % esc(t) for t in x['pts']),
-                       'btn-y' if x.get('tag') else 'btn-navy', root) for x in CARE['plans'])
+                       'btn-y' if x.get('tag') else 'btn-navy') + care_join(root)) for x in CARE['plans'])
 
 
 def care_jsonld():
@@ -1248,6 +1259,9 @@ def render(name, body=None):
                 rm_src=''.join('<li><a href="%s" target="_blank" rel="noopener nofollow">%s ↗</a></li>' % (esc(u), esc(t)) for t, u in RM['src']),
                 rm_data=json.dumps(rm_public(), ensure_ascii=False).replace('</', '<\\/'),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
+                care_join_url=care_join(root)[0], care_join_txt=care_join(root)[1],
+                care_login_txt='로그인' if CARE_LIVE else '체험 화면 둘러보기',
+                care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다. 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).</p>',
                 care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)

@@ -66,7 +66,7 @@
   // 로그인·회원가입 탭 (mode: 'login' | 'signup')
   function authTabs(mode) {
     return '<div class="my-atabs" role="tablist"><button type="button" role="tab" data-amode="login" class="' + (mode === 'login' ? 'on' : '') + '" aria-selected="' + (mode === 'login') + '">로그인</button>' +
-      '<button type="button" role="tab" data-amode="signup" class="' + (mode === 'signup' ? 'on' : '') + '" aria-selected="' + (mode === 'signup') + '">회원가입</button></div>';
+      '<button type="button" role="tab" data-amode="signup" class="' + (mode === 'signup' ? 'on' : '') + '" aria-selected="' + (mode === 'signup') + '">' + (DEMO ? '사전 신청' : '회원가입') + '</button></div>';
   }
   function bindTabs() { $$('[data-amode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.amode === 'signup') stepJoin(); else stepEmail(); }); }); }
   function joinSteps(n) {
@@ -78,7 +78,7 @@
     b.innerHTML = authTabs('login') + '<h2>로그인</h2><p class="my-muted">가입한 이메일로 인증번호를 받아 로그인합니다. 비밀번호는 없습니다.</p>' + demoNote() +
       '<form id="fEmail" class="my-form"><label>이메일<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr" value="' + h(email || '') + '"></label>' +
       '<button class="btn btn-navy btn-block" type="submit">인증번호 받기</button></form>' +
-      '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">회원가입 (14일 무료 체험)</button></p>' +
+      '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">' + (DEMO ? '정식 오픈 사전 신청' : '회원가입 (14일 무료 체험)') + '</button></p>' +
       (DEMO ? '<button class="btn btn-y btn-block my-mt" id="demoSeed" type="button">예시 회사로 바로 둘러보기</button>' : '') +
       (CFG.studio ? '<a class="my-staff" href="' + (CFG.root || '../') + 'studio/" rel="nofollow">ST&amp;T 직원용 인증 관리 프로그램</a>' : '');
     bindTabs();
@@ -90,7 +90,23 @@
   }
   // 회원가입 1단계: 정보·약관 먼저 받고 이메일 인증으로 넘어감
   var JOIN = null;
-  function stepJoin(email) {
+  // 서버 연결 전(체험 모드): 실제 가입 대신 사전 신청(상담폼)으로 안내. 가입 화면은 '미리 보기'로만
+  function stepPre() {
+    var b = $('#loginBox'), R = CFG.root || '../';
+    b.innerHTML = authTabs('signup') + '<h2>정식 오픈 사전 신청</h2>' +
+      '<p class="my-muted">인증 케어는 정식 오픈을 준비하고 있습니다. 지금은 실제 회원가입을 받지 않고, 사전 신청을 받아 오픈할 때 담당자가 직접 연락드립니다. 사전 신청한 회사에는 오픈 후 14일 무료 체험을 안내해 드립니다.</p>' +
+      '<ul class="my-pre-pts"><li>보유 인증(규격·만료일) 또는 새로 받을 인증을 적어 주시면 맞는 요금제를 안내해 드립니다.</li><li>신청만으로 결제·계약이 되지 않습니다.</li></ul>' +
+      '<a class="btn btn-y btn-block" href="' + R + 'contact/?type=care">사전 신청하기</a>' +
+      '<p class="my-pre-or">어떤 화면인지 먼저 보고 싶다면</p>' +
+      '<button class="btn btn-navy btn-block" id="demoSeed2" type="button">예시 회사로 둘러보기 (체험 화면)</button>' +
+      '<button class="btn-text my-pre-view" id="demoJoin" type="button">회원가입 화면 미리 보기 (저장되지 않음)</button>' +
+      '<p class="my-switch">이미 회원이신가요? <button type="button" class="btn-text" data-amode="login">로그인</button></p>';
+    bindTabs();
+    $('#demoSeed2').addEventListener('click', function () { var r = Demo.seed(); TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (e) { /* 무시 */ } load(); });
+    $('#demoJoin').addEventListener('click', function () { stepJoin('', true); });
+  }
+  function stepJoin(email, preview) {
+    if (DEMO && !preview) return stepPre();
     var b = $('#loginBox'), R = CFG.root || '../', v = JOIN || {};
     b.innerHTML = authTabs('signup') + '<h2>회원가입</h2>' + joinSteps(1) +
       '<p class="my-muted">담당자 본인 이메일로 가입합니다. 회사를 처음 등록하면 가입한 분이 회사 관리자가 되고, 이미 등록된 회사(같은 사업자등록번호)면 그 회사 관리자에게 가입 신청이 가서 승인 후 함께 쓸 수 있습니다.</p>' + demoNote() +
@@ -126,13 +142,13 @@
       '<button class="btn btn-navy btn-block" type="submit">' + (sign ? '인증하고 가입하기' : '로그인') + '</button><button class="btn-text" type="button" id="back">' + (sign ? '입력한 정보 고치기' : '이메일 다시 입력') + '</button></form>';
     bindTabs();
     $('#fCode').code.focus();
-    $('#back').addEventListener('click', function () { if (sign) stepJoin(); else stepEmail('', email); });
+    $('#back').addEventListener('click', function () { if (sign) stepJoin('', true); else stepEmail('', email); });
     $('#fCode').addEventListener('submit', function (e) {
       e.preventDefault(); var btn = $('button[type=submit]', this); busy(btn, 1);
       call('auth.verify', { email: email, code: this.code.value.trim() }).then(function (r) {
         if (!r || !r.ok) { busy(btn, 0); return toast((r && r.message) || '확인하지 못했습니다.', 1); }
         if (r.signup) {
-          if (!sign || !JOIN) { busy(btn, 0); toast('가입된 계정이 없습니다. 회원가입을 진행해 주세요.', 1); return stepJoin(email); }
+          if (!sign || !JOIN) { busy(btn, 0); toast(DEMO ? '가입된 계정이 없습니다. 정식 오픈 전이라 사전 신청을 받고 있습니다.' : '가입된 계정이 없습니다. 회원가입을 진행해 주세요.', 1); return stepJoin(email); }
           return doSignup(r.signup, btn);
         }
         busy(btn, 0);
@@ -144,7 +160,7 @@
   function doSignup(ticket, btn) {
     var q = {}; Object.keys(JOIN).forEach(function (k) { q[k] = JOIN[k]; }); q.ticket = ticket;
     call('auth.signup', q).then(function (r) {
-      busy(btn, 0); if (!r || !r.ok) { toast((r && r.message) || '가입하지 못했습니다.', 1); return stepJoin(); }
+      busy(btn, 0); if (!r || !r.ok) { toast((r && r.message) || '가입하지 못했습니다.', 1); return stepJoin('', true); }
       JOIN = null;
       if (r.pending) {
         $('#loginBox').innerHTML = authTabs('signup') + '<h2>가입 신청을 보냈습니다</h2>' + joinSteps(3) + '<div class="my-pending"><p><b>' + h(r.company) + '</b>은(는) 이미 가입된 회사입니다. 회사 관리자에게 가입 승인 요청 메일을 보냈습니다. 승인되면 메일로 알려 드리고, 그때부터 이 이메일로 로그인해 회사 자료를 함께 관리할 수 있습니다.</p><p class="my-muted my-sm">관리자가 누구인지 모르면 사내에 확인하거나 ST&amp;T(' + h(CFG.tel || '02-542-5444') + ')로 연락해 주세요.</p><button class="btn btn-navy" type="button" id="pendBack">처음 화면으로</button></div>';
@@ -661,7 +677,7 @@
   };
 
   /* ---------- 요금제·결제 ---------- */
-  var CYCLE = 'year';
+  var CYCLE = 'month';
   function planView() {
     var p = ME.plan, own = ME.user.role === 'owner';
     var cards = SCHEMA.plans.map(function (x) {
@@ -673,7 +689,7 @@
     return '<h1 class="my-h1">요금제·결제</h1>' +
       '<div class="my-card my-now"><div><span class="my-k">현재</span><b>' + h(p.name) + '</b> ' + (p.end ? '· ' + h(p.end) + '까지' : '') + (p.active ? '' : ' <span class="my-badge bad">종료</span>') + '</div>' +
       '<div class="my-muted">규격 ' + ME.certs.length + ' / ' + (p.stds > 8 ? '무제한' : p.stds + '종') + ' · 구성원 ' + ME.members.length + ' / ' + (p.users > 90 ? '무제한' : p.users + '명') + ' · 보관 ' + mb(ME.used || 0) + ' / ' + p.gb + 'GB</div></div>' +
-      '<div class="my-cyc" role="group" aria-label="결제 주기"><button type="button" data-c="year"' + (CYCLE === 'year' ? ' class="on"' : '') + '>연간(2개월 할인)</button><button type="button" data-c="month"' + (CYCLE === 'month' ? ' class="on"' : '') + '>월간</button></div>' +
+      '<div class="my-cyc" role="group" aria-label="결제 주기"><button type="button" data-c="month"' + (CYCLE === 'month' ? ' class="on"' : '') + '>월간</button><button type="button" data-c="year"' + (CYCLE === 'year' ? ' class="on"' : '') + '>연간(2개월 할인)</button></div>' +
       '<div class="my-plans">' + cards + '</div>' +
       '<p class="my-muted my-sm">연간 요금제는 세금계산서 발행 후 계좌이체로 결제합니다. 카드 자동결제는 ' + (ME.card && CFG.tossKey ? '등록한 카드로 매 주기 자동 결제되며 언제든 해지할 수 있습니다.' : 'PG 계약 후 열립니다.') + ' 인증기관 심사비는 포함되지 않으며, 심사비 세금계산서는 인증기관이 따로 발행합니다(이 화면의 세금계산서는 ST&amp;T 구독료 건입니다). 해지·환불 기준은 <a href="' + (CFG.root || '../') + 'terms/">이용약관</a>을 따릅니다.</p>' +
       '<div id="payBox"></div>';

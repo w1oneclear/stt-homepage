@@ -1317,3 +1317,8 @@ body[data-page="my"] .fbar{display:none}
 .q-svc{margin-top:24px;padding:18px 22px;border:1px solid var(--line);border-radius:var(--r);font-size:15.5px;line-height:1.7}
 .q-svc a{color:var(--blue-t,var(--blue));font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .about-links a{color:var(--blue-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* 인증 케어 정식 오픈 전 사전 신청 */
+.care-pre{margin-top:16px;font-size:14px;line-height:1.6;color:inherit;opacity:.85;max-width:760px}
+.my-pre-pts{margin:14px 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:var(--ink-2,#444)}
+.my-pre-or{margin:22px 0 8px;text-align:center;font-size:13px;color:var(--ink-3,#888)}
+.my-pre-view{display:block;margin:10px auto 0;font-size:13px;color:var(--ink-3,#777);text-decoration:underline}
