@@ -43,9 +43,10 @@ const TABS = {
   log: ['일시', '회사ID', '이메일', '작업', '대상', '내용'],
   session: ['토큰 해시', '이메일', '만료', '생성'],
   pay: ['일시', '회사ID', '요금제', '주기', '금액', '방식', '상태', '주문번호', '비고'],
-  alert: ['키', '발송일']
+  alert: ['키', '발송일'],
+  svc: ['신청ID', '회사ID', '서비스', '신청일', '신청자', '요청 내용', '상태', 'ST&T 안내', '수정일']
 };
-const TAB_NAMES = { company: '회사', user: '회원', cert: '인증', input: '입력', file: '파일', log: '이력', session: '세션', pay: '결제', alert: '알림', apply: '심사신청' };
+const TAB_NAMES = { company: '회사', user: '회원', cert: '인증', input: '입력', file: '파일', log: '이력', session: '세션', pay: '결제', alert: '알림', apply: '심사신청', svc: '서비스신청' };
 
 /* ===================== 진입점 ===================== */
 function doGet() {
@@ -83,7 +84,8 @@ function route_(q) {
     'pack.save': packSave_, 'log.list': logList_,
     'apply.save': applySave_, 'apply.list': applyList_, 'doc.make': docMake_, 'doc.request': docRequest_, 'admin.apply': adminApply_, 'apply.paid': applyPaid_,
     'plan.request': planRequest_, 'pay.billing': payBilling_,
-    'admin.list': adminList_, 'admin.plan': adminPlan_
+    'admin.list': adminList_, 'admin.plan': adminPlan_,
+    'care.start': careStart_, 'svc.request': svcRequest_, 'admin.svc': adminSvc_
   };
   if (!map[a]) return { ok: false, message: '알 수 없는 요청입니다.' };
   return map[a](me, q);
@@ -96,7 +98,12 @@ function ss_() {
   if (!id) fail_('아직 설치가 끝나지 않았습니다(관리자: setup 실행 필요).');
   return SpreadsheetApp.openById(id);
 }
-function sh_(k) { return ss_().getSheetByName(TAB_NAMES[k]); }
+function sh_(k) {
+  const ss = ss_();
+  let s = ss.getSheetByName(TAB_NAMES[k]);
+  if (!s) { s = ss.insertSheet(TAB_NAMES[k]); s.appendRow(TABS[k]); s.setFrozenRows(1); }
+  return s;
+}
 function rows_(k) {
   const s = sh_(k), n = s.getLastRow();
   if (n < 2) return [];
@@ -192,13 +199,12 @@ function authSignup_(q) {
       return { ok: true, pending: true, company: same[1] };
     }
     const cid = 'C' + Utilities.formatDate(now_(), 'Asia/Seoul', 'yyMMdd') + rand_().slice(0, 6).toUpperCase();
-    const trialEnd = new Date(Date.now() + CARE.TRIAL_DAYS * 864e5);
-    const folder = DriveApp.getFolderById(props_().getProperty('ROOT_FOLDER_ID')).createFolder(cid + '_' + company.replace(/[\\/:*?"<>|]/g, ''));
-    append_('company', [cid, company, biz ? biz.replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3') : '', str_(q.industry, 60), str_(q.tel, 20), 'trial', '체험', ymd_(trialEnd), '', '', '', now_(), folder.getId(), email, '', '', '', '', '', '']);
+        const folder = DriveApp.getFolderById(props_().getProperty('ROOT_FOLDER_ID')).createFolder(cid + '_' + company.replace(/[\\/:*?"<>|]/g, ''));
+    append_('company', [cid, company, biz ? biz.replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3') : '', str_(q.industry, 60), str_(q.tel, 20), 'free', '회원', '', '', '', '', now_(), folder.getId(), email, '', '', '', '', '', '']);
     append_('user', [email, name, str_(q.phone, 20), cid, 'owner', '사용', now_(), now_(), 'Y', now_(), q.agreeMkt ? 'Y' : 'N']);
-    log_(cid, email, '가입', company, '체험 ' + CARE.TRIAL_DAYS + '일 시작');
+    log_(cid, email, '가입', company, '무료 회원');
     c.remove('signup_' + str_(q.ticket, 80));
-    notifyAdmin_('[인증 케어] 신규 가입: ' + company, '<p>' + esc_(company) + ' / ' + esc_(name) + ' / ' + esc_(email) + ' / ' + esc_(str_(q.phone, 20)) + '</p><p>체험 종료일 ' + ymd_(trialEnd) + '</p>');
+    notifyAdmin_('[인증 케어] 신규 가입: ' + company, '<p>' + esc_(company) + ' / ' + esc_(name) + ' / ' + esc_(email) + ' / ' + esc_(str_(q.phone, 20)) + '</p><p>무료 회원 가입(인증 케어는 시작 전)</p>');
     return { ok: true, token: newSession_(email) };
   });
 }
@@ -245,6 +251,7 @@ function schema_() {
   return s;
 }
 function plan_(co) {
+  if (co[5] === 'free') return { id: 'free', name: '무료 회원', free: true, stds: 0, users: 10, gb: 0, end: '', active: false, status: co[6], cycle: '', method: '' };
   const s = schema_(), id = co[5] === 'trial' ? 'trial' : co[5];
   const p = s.plans.filter(function (x) { return x.id === id; })[0] || { id: 'trial', name: '무료 체험', stds: 1, users: 3, gb: 1 };
   if (id === 'trial') { p.id = 'trial'; p.name = '무료 체험'; p.stds = 1; p.users = 3; p.gb = 1; }
@@ -253,6 +260,7 @@ function plan_(co) {
   return { id: p.id, name: p.name, stds: p.stds, users: p.users, gb: p.gb, end: ymd_(end), active: active, status: co[6], cycle: co[9], method: co[10] };
 }
 function needActive_(me) {
+  if (plan_(me.co).free) fail_('ISO 인증 케어를 먼저 시작해 주세요. 마이페이지 홈에서 14일 무료 체험을 시작할 수 있습니다.');
   if (!plan_(me.co).active) fail_('이용 기간이 끝났습니다. 마이페이지 > 요금제에서 이용을 이어가 주세요. 저장된 자료 보기·내려받기는 계속 가능합니다.');
 }
 function needOwner_(me) { if (me.role !== 'owner' && !me.admin) fail_('회사 관리자(최초 가입자)만 할 수 있습니다.'); }
@@ -274,6 +282,7 @@ function meGet_(me) {
     plan: plan_(co), used: used,
     members: users.map(function (r) { return { email: r[0], name: r[1], role: r[4], status: r[5], last: ymd_(r[7]) }; }),
     certs: certs, inputs: inputs,
+    svcs: rows_('svc').filter(function (r) { return r[1] === me.cid; }).map(svcObj_),
     card: !!props_().getProperty('TOSS_SECRET_KEY')
   };
 }
@@ -746,6 +755,59 @@ function docRequest_(me, q) {
   return { ok: true };
 }
 
+/* ===================== 무료 회원 허브: 인증 케어 시작·서비스 신청 ===================== */
+function careStart_(me) {
+  if (!plan_(me.co).free) return { ok: true, already: true };
+  return lock_(function () {
+    const end = new Date(Date.now() + CARE.TRIAL_DAYS * 864e5), r = me.co._row;
+    setCell_('company', r, 6, 'trial'); setCell_('company', r, 7, '체험'); setCell_('company', r, 8, ymd_(end));
+    log_(me.cid, me.email, '인증 케어 시작', '무료 체험 ' + CARE.TRIAL_DAYS + '일', '');
+    notifyAdmin_('[인증 케어] 체험 시작: ' + me.co[1], '<p>' + esc_(me.co[1]) + ' / ' + esc_(me.name) + ' / ' + esc_(me.email) + '</p><p>체험 종료일 ' + ymd_(end) + '</p>');
+    return { ok: true, trialEnd: ymd_(end) };
+  });
+}
+function svcObj_(r) { return { id: r[0], svc: r[2], at: ymd_(r[3]), memo: r[5], status: r[6], note: r[7], updated: ymd_(r[8]) }; }
+function svcName_(id) { const x = ((schema_().hub || {}).services || []).filter(function (s) { return s.id === id; })[0]; return x ? x.name : ''; }
+function svcRequest_(me, q) {
+  const name = svcName_(q.svc);
+  if (!name) return { ok: false, message: '서비스를 선택해 주세요.' };
+  const memo = str_(q.memo, 2000);
+  return lock_(function () {
+    const open = rows_('svc').filter(function (r) { return r[1] === me.cid && r[2] === q.svc && r[6] !== '완료' && r[6] !== '보류'; })[0];
+    if (open) return { ok: false, message: '이미 신청한 서비스입니다. 아래 진행 현황에서 확인해 주세요.' };
+    const id = 'S' + rand_().slice(0, 10).toUpperCase(), co = me.co;
+    append_('svc', [id, me.cid, q.svc, now_(), me.email, memo, '신청 접수', '', now_()]);
+    log_(me.cid, me.email, '서비스 신청', name, memo.slice(0, 200));
+    notifyAdmin_('[마이페이지] 서비스 신청: ' + co[1] + ' · ' + name,
+      '<p><b>' + esc_(name) + '</b></p><p>' + esc_(co[1]) + ' (사업자등록번호 ' + esc_(co[2]) + ' · 업종 ' + esc_(co[3]) + ' · 대표전화 ' + esc_(co[4]) + ')</p>' +
+      '<p>신청자 ' + esc_(me.name) + ' · ' + esc_(me.email) + ' · ' + esc_(me.phone || '') + '</p><p>요청 내용: ' + esc_(memo || '(없음)').replace(/\n/g, '<br>') + '</p>' +
+      '<p>마이페이지 관리자 탭에서 상태(견적 안내·진행 중 등)와 안내 문구를 넣으면 고객 화면과 메일에 반영됩니다.</p>');
+    mail_(me.email, '[ST&T] ' + name + ' 신청을 받았습니다',
+      '<p>' + esc_(me.name) + '님, ' + esc_(co[1]) + '의 <b>' + esc_(name) + '</b> 상담·견적 신청을 받았습니다.</p><p>담당 컨설턴트가 확인한 뒤 영업일 1일 이내에 연락드리고, 견적과 진행 일정을 안내해 드립니다. 신청만으로 계약이나 결제가 되지 않습니다.</p>' +
+      '<p>진행 현황은 <a href="' + site_() + 'my/">마이페이지</a> 홈에서 볼 수 있습니다.</p>');
+    return { ok: true, id: id };
+  });
+}
+function adminSvc_(me, q) {
+  if (!me.admin) return { ok: false, message: '관리자만 할 수 있습니다.' };
+  const st = ((schema_().hub || {}).status || []);
+  if (st.indexOf(q.status) < 0) return { ok: false, message: '상태를 선택해 주세요.' };
+  return lock_(function () {
+    const r = rows_('svc').filter(function (x) { return x[0] === q.id; })[0];
+    if (!r) return { ok: false, message: '신청을 찾지 못했습니다.' };
+    const changed = r[6] !== q.status || r[7] !== str_(q.note, 1000);
+    setCell_('svc', r._row, 7, q.status); setCell_('svc', r._row, 8, str_(q.note, 1000)); setCell_('svc', r._row, 9, now_());
+    log_(r[1], me.email, '서비스 신청 상태 변경', svcName_(r[2]), q.status);
+    if (changed && q.notify !== false) {
+      const co = rows_('company').filter(function (c) { return c[0] === r[1]; })[0];
+      mail_(r[4], '[ST&T] ' + svcName_(r[2]) + ' 진행 현황: ' + q.status,
+        '<p>' + esc_(co ? co[1] : '') + '의 <b>' + esc_(svcName_(r[2])) + '</b> 신청 상태가 <b>' + esc_(q.status) + '</b>(으)로 바뀌었습니다.</p>' +
+        (q.note ? '<p>ST&amp;T 안내: ' + esc_(q.note) + '</p>' : '') + '<p><a href="' + site_() + 'my/">마이페이지에서 보기</a></p>');
+    }
+    return { ok: true };
+  });
+}
+
 /* ===================== 관리자 ===================== */
 function adminList_(me) {
   if (!me.admin) return { ok: false, message: '관리자만 볼 수 있습니다.' };
@@ -758,6 +820,7 @@ function adminList_(me) {
         owner: own ? own[1] + ' ' + own[0] : '', taxEmail: r[13], ceo: r[15], addr: r[16], bizType: r[17], bizItem: r[18], taxContact: r[19], certs: certs.filter(function (c) { return c[1] === r[0]; }).map(function (c) { return c[2]; }).join(', ') };
     }),
     requests: pays.filter(function (p) { return p[6] === '신청'; }).map(function (p) { return { at: ymd_(p[0]), cid: p[1], plan: p[2], cycle: p[3], amount: p[4], row: p._row }; }),
+    svcs: rows_('svc').filter(function (r) { return r[6] !== '완료' || ymd_(r[8]) >= ymd_(new Date(Date.now() - 30 * 864e5)); }).map(function (r) { const o = svcObj_(r); o.cid = r[1]; o.by = r[4]; return o; }),
     applies: rows_('apply').filter(function (a) { return a[5] !== '작성 중' && a[5] !== '취소' && (a[5] !== '심사 완료' || (a[12] && String(a[16] || '').indexOf('수령 확인') !== 0)); }).map(function (a) {
       const o = applyObj_(a), c = certs.filter(function (x) { return x[0] === a[2]; })[0]; o.cid = a[1]; o.std = c ? c[2] : ''; return o; })
   };
