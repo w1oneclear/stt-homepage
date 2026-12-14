@@ -112,7 +112,8 @@
       '<form id="fJoin" class="my-form"><label>이메일 (로그인 아이디)<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr" value="' + h(email || v.email || '') + '"></label>' +
       '<div class="my-2col"><label>이름<input name="name" required maxlength="40" autocomplete="name" value="' + h(v.name || '') + '"></label><label>휴대폰<input name="phone" maxlength="20" inputmode="tel" placeholder="010-0000-0000" value="' + h(v.phone || '') + '"></label></div>' +
       '<label>회사명<input name="company" required maxlength="80" autocomplete="organization" value="' + h(v.company || '') + '"></label>' +
-      '<div class="my-2col"><label>사업자등록번호<input name="bizNo" required maxlength="12" placeholder="000-00-00000" value="' + h(v.bizNo || '') + '"><small class="my-hint">회사가 이미 가입돼 있으면 관리자 승인 후 함께 씁니다.</small></label><label>업종<input name="industry" maxlength="60" placeholder="예: 자동차 부품 제조" value="' + h(v.industry || '') + '"></label></div>' +
+      '<div class="my-2col"><label>사업자등록번호<input name="bizNo" required maxlength="12" placeholder="000-00-00000" value="' + h(v.bizNo || '') + '"></label><label>업종<input name="industry" maxlength="60" placeholder="예: 자동차 부품 제조" value="' + h(v.industry || '') + '"></label></div>' +
+      '<p class="my-hint my-hint-row">회사가 이미 가입돼 있으면(같은 사업자등록번호) 회사 관리자 승인 후 함께 씁니다.</p>' +
       '<div class="my-agree"><label class="my-agree-all"><input type="checkbox" id="agAll"> <span><b>전체 동의</b></span></label>' +
       '<label><input type="checkbox" name="agreeTerms" required' + (v.agreeTerms ? ' checked' : '') + '> <span>[필수] <a href="' + R + 'terms/" target="_blank">이용약관</a> 동의</span></label>' +
       '<label><input type="checkbox" name="agreePrivacy" required' + (v.agreePrivacy ? ' checked' : '') + '> <span>[필수] 개인정보 수집·이용 동의 (이메일·이름·연락처·회사 정보, 탈퇴 시까지 보관) <a href="' + R + 'privacy/#care" target="_blank">자세히</a></span></label>' +
