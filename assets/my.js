@@ -192,7 +192,7 @@
     return (DEMO ? '<div class="my-demo-bar">체험 화면 · 입력한 내용은 이 브라우저에만 저장됩니다 · <a href="' + (CFG.root || '../') + 'care/">서비스 안내</a></div>' : '') +
       '<div class="my-shell"><aside class="my-side"><div class="my-co"><b>' + h(ME.company.name) + '</b>' + badge + '<small>' + h(ME.user.name) + ' · ' + (ME.user.role === 'owner' ? '회사 관리자' : '구성원') + ' · <button class="btn-text my-out-top" type="button" data-logout>로그아웃</button></small></div>' +
       '<nav class="my-nav" aria-label="마이페이지">' + nav.map(function (n) { return '<a href="#/' + n[0] + '"' + (cur === n[0] ? ' class="on" aria-current="page"' : '') + '>' + h(n[1]) + '</a>'; }).join('') +
-      '<a href="#/cert-new" class="my-add">+ 인증 등록</a></nav><button class="btn-text my-out" id="logout" type="button" data-logout>로그아웃</button></aside>' +
+      '<a href="#/cert-new" class="my-add">+ 인증 등록</a></nav></aside>' +
       '<section class="my-main">' + (!p.active ? '<div class="my-warn">이용 기간이 끝나 입력·편성·업로드가 멈췄습니다. 저장된 자료 보기와 내려받기는 계속 됩니다. <a href="#/plan">요금제 선택</a></div>' : '') + main + '</section></div>';
   }
   function render() {
