@@ -816,6 +816,16 @@
     var qc = QCAT[qs.get('cat')];
     if (qc && !qs.get('interest')) { var qi = $$('#svcPills input').filter(function (el) { return el.value === qc; })[0]; if (qi) qi.checked = true; }
   }
+  /* 인증 케어 사전 신청 모드 (?type=care): 정식 오픈 전 가입 대신 받는 신청 */
+  var CAREPRE = qs.get('type') === 'care' && !QMODE;
+  if (CAREPRE) {
+    var ch1 = $('.sub-hero h1'), clead = $('.sub-hero .lead');
+    if (ch1) ch1.textContent = '인증 케어 사전 신청';
+    if (clead) clead.textContent = 'ISO 인증 관리 구독 "인증 케어"는 정식 오픈을 준비하고 있습니다. 사전 신청하시면 오픈할 때 담당자가 연락드리고 14일 무료 체험을 안내해 드립니다. 신청만으로 결제·계약이 되지 않습니다.';
+    document.title = '인증 케어 사전 신청 | ST&T';
+    var ci = $$('#svcPills input').filter(function (el) { return el.value === 'ISO'; })[0]; if (ci) ci.checked = true;
+    if (!$('#f-msg').value) $('#f-msg').value = '[인증 케어 사전 신청]\n보유 인증(규격·만료일): \n새로 받을 인증(있으면): \n함께 쓸 담당자 수: \n관심 요금제(셀프·케어·프리미엄): ';
+  }
   /* 견적 비교 신청 모드 (?type=quote): 비교 견적 입력란을 1단계에 보이고 문의 내용 앞에 붙여 접수 */
   var QUOTE = qs.get('type') === 'quote' && !QMODE;
   if (QUOTE) {
@@ -903,7 +913,7 @@
     if (QMODE) fd.message = '[지식센터 질문]' + ($('#f-publish').checked ? '[게시 동의]' : '[게시 미동의]') + ' ' + fd.message;
     if (QUOTE) fd.message = (quoteMsg() + (fd.message ? '\n' + fd.message : '')).slice(0, 3000);
     fd.agree = true; fd.diagnosis = diagIn;
-    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '') + (QUOTE ? ' | 견적 비교' : '') + (adSrc() ? ' | ' + adSrc() : '');
+    fd.source = (document.referrer || '').slice(0, 300) + (qs.get('interest') ? ' | ' + qs.get('interest') : '') + (QMODE ? ' | 지식센터 질문' : '') + (QUOTE ? ' | 견적 비교' : '') + (CAREPRE ? ' | 인증 케어 사전 신청' : '') + (adSrc() ? ' | ' + adSrc() : '');
 
     var btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수 중...';
@@ -918,7 +928,7 @@
         $('#doneBox').insertBefore(tip, $('#doneBox .btn'));
       }
       window.scrollTo(0, 0);
-      ga('generate_lead', { method: QUOTE ? 'quote_compare' : (QMODE ? 'qna_question' : 'consult'), interest: (qs.get('interest') || '').slice(0, 60) });
+      ga('generate_lead', { method: QUOTE ? 'quote_compare' : (QMODE ? 'qna_question' : (CAREPRE ? 'care_prelaunch' : 'consult')), interest: (qs.get('interest') || '').slice(0, 60) });
       naverConv('lead');
     }
     if (!CFG.endpoint) { setTimeout(function () { done({ ok: true, ticket: 'STT-PREVIEW-001' }); }, 400); return; }
