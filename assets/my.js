@@ -31,22 +31,33 @@
   function busy(btn, on, txt) { if (!btn) return; if (on) { btn._t = btn.textContent; btn.disabled = true; btn.textContent = txt || '처리 중…'; } else { btn.disabled = false; if (btn._t) btn.textContent = btn._t; } }
 
   /* ---------- 시작 ---------- */
+  // 빠르게 열기: 서버 응답을 기다리지 않고 지난번 화면을 먼저 보여 주고, 최신 정보가 오면 바뀐 경우에만 다시 그림
+  var MK = 'stt_care_me';
+  function meCache(r) { try { if (r) localStorage.setItem(MK, JSON.stringify({ t: TOKEN.slice(-12), at: Date.now(), me: r })); else localStorage.removeItem(MK); } catch (e) { /* 무시 */ } }
+  function meCached() { try { var c = JSON.parse(localStorage.getItem(MK) || 'null'); return c && c.t === TOKEN.slice(-12) && Date.now() - c.at < 7 * 864e5 ? c.me : null; } catch (e) { return null; } }
   function start() {
+    try { TOKEN = localStorage.getItem(TK) || ''; } catch (e) { TOKEN = ''; }
+    var qs = new URLSearchParams(location.search), pay = qs.get('authKey') && TOKEN;
+    var meP = TOKEN && !pay ? call('me') : null; // 화면 자료(care.json)와 동시에 요청
+    if (TOKEN && !pay && !DEMO) root.innerHTML = '<div class="my-pad my-loading" role="status"><span class="my-spin"></span>마이페이지를 여는 중입니다…</div>';
     fetch((CFG.root || '../') + 'care.json?v=' + (CFG.careVer || '')).then(function (r) { return r.json(); }).then(function (s) {
       SCHEMA = s;
-      try { TOKEN = localStorage.getItem(TK) || ''; } catch (e) { TOKEN = ''; }
-      var qs = new URLSearchParams(location.search);
-      if (qs.get('authKey') && TOKEN) return payReturn(qs);
-      if (TOKEN) return load(); else loginView(qs.get('signup') ? 'signup-hint' : '');
+      if (pay) return payReturn(qs);
+      if (TOKEN) return load(false, meP); else loginView(qs.get('signup') ? 'signup-hint' : '');
     }).catch(function () { root.innerHTML = '<div class="my-pad"><p>화면을 불러오지 못했습니다. 새로고침해 주세요.</p></div>'; });
   }
-  function load(keep) {
-    return call('me').then(function (r) {
-      if (!r || !r.ok) { if (r && r.auth === false) return; loginView(); if (r && r.message) toast(r.message, 1); return; }
-      ME = r; memberLead(); if (!keep) route(); else render();
+  function load(keep, meP) {
+    var shown = false, c = !keep && !DEMO ? meCached() : null;
+    if (c) { ME = c; shown = true; route(); }
+    return (meP || call('me')).then(function (r) {
+      if (!r || !r.ok) { meCache(null); if (r && r.auth === false) return; loginView(); if (r && r.message) toast(r.message, 1); return; }
+      var same = shown && JSON.stringify(r) === JSON.stringify(c);
+      ME = r; if (!DEMO) meCache(r); memberLead();
+      if (same) return;
+      if (!keep && !shown) route(); else render();
     });
   }
-  function logoutLocal() { TOKEN = ''; ME = null; try { localStorage.removeItem(TK); } catch (e) { /* 무시 */ } headerLogin(false); location.hash = ''; loginView(); }
+  function logoutLocal() { TOKEN = ''; ME = null; meCache(null); try { localStorage.removeItem(TK); } catch (e) { /* 무시 */ } headerLogin(false); location.hash = ''; loginView(); }
   // 상단 메뉴 '로그인'을 로그인 상태에서는 '로그아웃'으로 바꿈
   function headerLogin(on) { if (window.sttLoginHeader) window.sttLoginHeader(on); }
 
@@ -1005,7 +1016,7 @@
     var st = s && s.status !== '완료' && s.status !== '보류';
     return '<div class="my-svc' + (st ? ' on' : '') + '"><span class="my-tag my-tag-b">컨설팅</span><b>' + h(x.name) + (s ? ' <em class="my-chip' + (s.status === '완료' ? ' ok' : '') + '">' + h(s.status) + '</em>' : '') + '</b><p>' + h(x.desc) + '</p>' +
       (s ? '<p class="my-svc-st">' + h(s.at) + ' 신청' + (s.updated && s.updated !== s.at ? ' · ' + h(s.updated) + ' 갱신' : '') + (s.note ? '<br><b>ST&amp;T 안내</b> ' + h(s.note) : '') + '</p>' : '') +
-      '<div class="my-row my-gap">' + (st ? '' : '<button class="btn btn-navy btn-sm" type="button" data-svc="' + h(x.id) + '">' + (s ? '다시 신청' : '상담·견적 신청') + '</button>') +
+      '<div class="my-row my-gap my-svc-act">' + (st ? '' : '<button class="btn btn-navy btn-sm" type="button" data-svc="' + h(x.id) + '">' + (s ? '다시 신청' : '상담·견적 신청') + '</button>') +
       '<a class="btn-text" href="' + R + x.url + '" target="_blank" rel="noopener">서비스 소개</a></div><div class="my-svc-f" data-svcf="' + h(x.id) + '" hidden></div></div>';
   }
   function hubView() {
