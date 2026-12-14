@@ -1322,3 +1322,4 @@ body[data-page="my"] .fbar{display:none}
 .my-pre-pts{margin:14px 0 20px;padding-left:18px;font-size:14px;line-height:1.7;color:var(--ink-2,#444)}
 .my-pre-or{margin:22px 0 8px;text-align:center;font-size:13px;color:var(--ink-3,#888)}
 .my-pre-view{display:block;margin:10px auto 0;font-size:13px;color:var(--ink-3,#777);text-decoration:underline}
+.my-hint-row{margin:-6px 0 4px;font-size:13px}.my-form .my-2col{align-items:start}
