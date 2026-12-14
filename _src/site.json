@@ -2,7 +2,7 @@
   "site_url": "https://stnt.co.kr/",
   "studio_url": "https://script.google.com/macros/s/AKfycbw1G_VEeGw97vz3ppecsJ42VPCpmPsqS56rKuRwMkYIfks6yNc-04vasbnnsIWHrsGp/exec",
   "apps_script_url": "https://script.google.com/macros/s/AKfycbwqUuMp8opUen0mrSi8uGGgY8qMeyGkw3GZ1ufesaRd8xa2sVdROLNBGMU9jFf-bAa9pA/exec",
-  "care_api_url": "",
+  "care_api_url": "https://script.google.com/macros/s/AKfycbwRjzXPtKjgW07kJ4sj1-Tmu19ul6TCTX4PRBrMU3zhxWtYxdyPL5UG8bg1W3w5KkczaA/exec",
   "care_open": false,
   "care_api_url_help": "인증 케어(마이페이지 /my/) 백엔드: _apps-script/care/Code.gs 를 별도 Apps Script 프로젝트로 배포한 웹 앱 URL. 비워 두면 /my/ 는 브라우저 안에서만 저장되는 체험 화면으로 동작합니다.",
   "toss_client_key": "",

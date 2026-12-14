@@ -1260,8 +1260,8 @@ def render(name, body=None):
                 rm_data=json.dumps(rm_public(), ensure_ascii=False).replace('</', '<\\/'),
                 rc_lock=lock_html('diagnosis', root), calc_lock=lock_html('calculator', root), rc_report_info=report_info_html('diagnosis'), calc_report_info=report_info_html('calculator'),
                 care_join_url=care_join(root)[0], care_join_txt=care_join(root)[1],
-                care_login_txt='로그인' if CARE_LIVE else '체험 화면 둘러보기',
-                care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다. 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).</p>',
+                care_login_txt='로그인' if cfg.get('care_api_url') else '체험 화면 둘러보기',
+                care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다.' + ('' if cfg.get('care_api_url') else ' 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).') + '</p>',
                 care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
                 ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
