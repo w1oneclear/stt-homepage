@@ -1,7 +1,7 @@
 /* ST&T 인증 케어 마이페이지 (stnt.co.kr/my/) — 로그인 후 회사·인증·연도별 자료·보관함·알림·요금제 관리 */
 (function () {
   'use strict';
-  var CFG = window.STT || {}, API = CFG.careApi || '', DEMO = !API;
+  var CFG = window.STT || {}, API = CFG.careApi || '', DEMO = !API, PRE = DEMO || CFG.careOpen === false; // PRE: 정식 오픈 전(사전 신청만)
   var root = document.getElementById('myApp'); if (!root) return;
   var SCHEMA = null, ME = null, TOKEN = '', STATE = { view: 'home', cert: '', year: '', tab: 'input', sec: '' };
   var TK = 'stt_care_token';
@@ -66,7 +66,7 @@
   // 로그인·회원가입 탭 (mode: 'login' | 'signup')
   function authTabs(mode) {
     return '<div class="my-atabs" role="tablist"><button type="button" role="tab" data-amode="login" class="' + (mode === 'login' ? 'on' : '') + '" aria-selected="' + (mode === 'login') + '">로그인</button>' +
-      '<button type="button" role="tab" data-amode="signup" class="' + (mode === 'signup' ? 'on' : '') + '" aria-selected="' + (mode === 'signup') + '">' + (DEMO ? '사전 신청' : '회원가입') + '</button></div>';
+      '<button type="button" role="tab" data-amode="signup" class="' + (mode === 'signup' ? 'on' : '') + '" aria-selected="' + (mode === 'signup') + '">' + (PRE ? '사전 신청' : '회원가입') + '</button></div>';
   }
   function bindTabs() { $$('[data-amode]').forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.amode === 'signup') stepJoin(); else stepEmail(); }); }); }
   function joinSteps(n) {
@@ -78,7 +78,7 @@
     b.innerHTML = authTabs('login') + '<h2>로그인</h2><p class="my-muted">가입한 이메일로 인증번호를 받아 로그인합니다. 비밀번호는 없습니다.</p>' + demoNote() +
       '<form id="fEmail" class="my-form"><label>이메일<input type="email" name="email" required autocomplete="email" placeholder="name@company.co.kr" value="' + h(email || '') + '"></label>' +
       '<button class="btn btn-navy btn-block" type="submit">인증번호 받기</button></form>' +
-      '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">' + (DEMO ? '정식 오픈 사전 신청' : '회원가입 (14일 무료 체험)') + '</button></p>' +
+      '<p class="my-switch">아직 회원이 아니신가요? <button type="button" class="btn-text" data-amode="signup">' + (PRE ? '정식 오픈 사전 신청' : '회원가입 (14일 무료 체험)') + '</button></p>' +
       (DEMO ? '<button class="btn btn-y btn-block my-mt" id="demoSeed" type="button">예시 회사로 바로 둘러보기</button>' : '') +
       (CFG.studio ? '<a class="my-staff" href="' + (CFG.root || '../') + 'studio/" rel="nofollow">ST&amp;T 직원용 인증 관리 프로그램</a>' : '');
     bindTabs();
@@ -97,16 +97,15 @@
       '<p class="my-muted">인증 케어는 정식 오픈을 준비하고 있습니다. 지금은 실제 회원가입을 받지 않고, 사전 신청을 받아 오픈할 때 담당자가 직접 연락드립니다. 사전 신청한 회사에는 오픈 후 14일 무료 체험을 안내해 드립니다.</p>' +
       '<ul class="my-pre-pts"><li>보유 인증(규격·만료일) 또는 새로 받을 인증을 적어 주시면 맞는 요금제를 안내해 드립니다.</li><li>신청만으로 결제·계약이 되지 않습니다.</li></ul>' +
       '<a class="btn btn-y btn-block" href="' + R + 'contact/?type=care">사전 신청하기</a>' +
-      '<p class="my-pre-or">어떤 화면인지 먼저 보고 싶다면</p>' +
-      '<button class="btn btn-navy btn-block" id="demoSeed2" type="button">예시 회사로 둘러보기 (체험 화면)</button>' +
-      '<button class="btn-text my-pre-view" id="demoJoin" type="button">회원가입 화면 미리 보기 (저장되지 않음)</button>' +
+      (DEMO ? '<p class="my-pre-or">어떤 화면인지 먼저 보고 싶다면</p><button class="btn btn-navy btn-block" id="preSeed" type="button">예시 회사로 둘러보기 (체험 화면)</button>' : '') +
+      '<button class="btn-text my-pre-view" id="demoJoin" type="button">' + (DEMO ? '회원가입 화면 미리 보기 (저장되지 않음)' : 'ST&amp;T 시험 운영용 회원가입') + '</button>' +
       '<p class="my-switch">이미 회원이신가요? <button type="button" class="btn-text" data-amode="login">로그인</button></p>';
     bindTabs();
-    $('#demoSeed2').addEventListener('click', function () { var r = Demo.seed(); TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (e) { /* 무시 */ } load(); });
+    if ($('#preSeed')) $('#preSeed').addEventListener('click', function () { var r = Demo.seed(); TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (e) { /* 무시 */ } load(); });
     $('#demoJoin').addEventListener('click', function () { stepJoin('', true); });
   }
   function stepJoin(email, preview) {
-    if (DEMO && !preview) return stepPre();
+    if (PRE && !preview) return stepPre();
     var b = $('#loginBox'), R = CFG.root || '../', v = JOIN || {};
     b.innerHTML = authTabs('signup') + '<h2>회원가입</h2>' + joinSteps(1) +
       '<p class="my-muted">담당자 본인 이메일로 가입합니다. 회사를 처음 등록하면 가입한 분이 회사 관리자가 되고, 이미 등록된 회사(같은 사업자등록번호)면 그 회사 관리자에게 가입 신청이 가서 승인 후 함께 쓸 수 있습니다.</p>' + demoNote() +
@@ -148,7 +147,7 @@
       call('auth.verify', { email: email, code: this.code.value.trim() }).then(function (r) {
         if (!r || !r.ok) { busy(btn, 0); return toast((r && r.message) || '확인하지 못했습니다.', 1); }
         if (r.signup) {
-          if (!sign || !JOIN) { busy(btn, 0); toast(DEMO ? '가입된 계정이 없습니다. 정식 오픈 전이라 사전 신청을 받고 있습니다.' : '가입된 계정이 없습니다. 회원가입을 진행해 주세요.', 1); return stepJoin(email); }
+          if (!sign || !JOIN) { busy(btn, 0); toast(PRE ? '가입된 계정이 없습니다. 정식 오픈 전이라 사전 신청을 받고 있습니다.' : '가입된 계정이 없습니다. 회원가입을 진행해 주세요.', 1); return stepJoin(email); }
           return doSignup(r.signup, btn);
         }
         busy(btn, 0);

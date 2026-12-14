@@ -984,7 +984,7 @@ def care_tasks_html():
     return ''.join('<li><span>%s</span><b>%s</b><small>%s · 근거 %s</small></li>' % (esc(when(t)), esc(t['title']), esc(t['form']), esc(t['basis'])) for t in CARE['tasks'])
 
 
-CARE_LIVE = bool(cfg.get('care_api_url'))  # 인증 케어 서버(Apps Script) 연결 전에는 가입 대신 사전 신청
+CARE_LIVE = bool(cfg.get('care_api_url')) and cfg.get('care_open', True) is not False  # 서버 주소가 있어도 care_open=false 면 시험 운영(사전 신청 유지)  # 인증 케어 서버(Apps Script) 연결 전에는 가입 대신 사전 신청
 
 
 if not CARE_LIVE and 'care' in P:  # 오픈 전에는 검색 결과·AI 답변에도 '사전 신청'으로 보이게
@@ -1275,8 +1275,8 @@ def render(name, body=None):
     nwa_js = analytics_tail(name)
     my_js = ''
     if name == 'my':  # 마이페이지 전용 스크립트(인증 케어)
-        cfgjs = cfgjs[:-1] + ', "careApi": %s, "tossKey": %s, "careVer": "%s", "studio": %s}' % (
-            json.dumps(cfg.get('care_api_url', '')), json.dumps(cfg.get('toss_client_key', '')), CARE_VER, 'true' if cfg.get('studio_url') else 'false')
+        cfgjs = cfgjs[:-1] + ', "careOpen": %s, "careApi": %s, "tossKey": %s, "careVer": "%s", "studio": %s}' % (
+            'true' if CARE_LIVE else 'false', json.dumps(cfg.get('care_api_url', '')), json.dumps(cfg.get('toss_client_key', '')), CARE_VER, 'true' if cfg.get('studio_url') else 'false')
         my_js = '\n<script src="%sassets/my.js?v=%s" defer></script>' % (root, MY_VER)
     doc = (head(name, root) + '<body data-page="%s">\n<a class="skip" href="#main">본문 바로가기</a>\n' % name +
            header(name, root) + '\n<main id="main">\n' + body + '</main>\n' + footer(name, root) +
