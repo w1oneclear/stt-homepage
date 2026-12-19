@@ -38,7 +38,7 @@
   function start() {
     try { TOKEN = localStorage.getItem(TK) || ''; } catch (e) { TOKEN = ''; }
     var qs = new URLSearchParams(location.search), pay = qs.get('authKey') && TOKEN;
-    var meP = TOKEN && !pay ? call('me') : null; // 화면 자료(care.json)와 동시에 요청
+    var meP = TOKEN && !pay && !DEMO ? call('me') : null; // 화면 자료(care.json)와 동시에 요청
     if (TOKEN && !pay && !DEMO) root.innerHTML = '<div class="my-pad my-loading" role="status"><span class="my-spin"></span>마이페이지를 여는 중입니다…</div>';
     fetch((CFG.root || '../') + 'care.json?v=' + (CFG.careVer || '')).then(function (r) { return r.json(); }).then(function (s) {
       SCHEMA = s;
@@ -72,6 +72,9 @@
       '<li><b>ISO 인증 케어(구독)</b>할 일 안내, 실행 자료 보관, 심사 대응 자료 자동 편성. 원할 때 14일 무료 체험을 시작합니다.</li></ul>' +
       '<a class="my-link-w" href="' + (CFG.root || '../') + 'care/">서비스·요금 안내 보기 →</a></div>' +
       '<div class="my-login-box" id="loginBox"></div></div>';
+    var ck = cartGet();
+    if (ck.length) $('.my-login-side').insertAdjacentHTML('afterbegin', '<div class="my-cart-hint"><b>견적함 ' + ck.length + '개</b> ' + h(ck.map(function (x) { return x.name; }).join(', ')) +
+      '<span>로그인하거나 무료로 가입하면 바로 견적을 요청하고, 견적 확인·계약 동의·착수 예약까지 마이페이지에서 이어집니다.</span><a href="' + (CFG.root || '../') + 'contact/?type=cart&items=' + ck.map(function (x) { return x.id; }).join(',') + '">가입 없이 요청하기</a></div>');
     stepEmail(hint);
   }
   function demoNote() { return DEMO ? '<p class="my-demo">체험 화면입니다. 입력한 내용은 이 브라우저에만 저장되고 서버로 보내지 않습니다. 인증번호는 <b>000000</b> 입니다.</p>' : ''; }
@@ -764,9 +767,10 @@
           '<td><select data-p="' + h(c.id) + '">' + popts + '</select> <select data-cy="' + h(c.id) + '"><option value="year">연간</option><option value="month">월간</option></select> <button class="btn btn-sm btn-navy" data-set="' + h(c.id) + '">연장</button> <button class="btn-text" data-stop="' + h(c.id) + '">정지</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
       var sst = ((SCHEMA.hub || {}).status || []), svcN = function (id) { var x = ((SCHEMA.hub || {}).services || []).filter(function (s) { return s.id === id; })[0]; return x ? x.name : id; };
       b.insertAdjacentHTML('afterbegin', '<div class="my-card"><h2 class="my-h2">서비스 상담·견적 신청 <small>' + (r.svcs || []).length + '건</small></h2><p class="my-muted">마이페이지 홈에서 들어온 컨설팅 신청입니다. 상태와 안내 문구를 저장하면 고객 화면과 메일(신청자)에 반영됩니다.</p>' +
-        ((r.svcs || []).length ? '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>신청일·회사</th><th>서비스·요청 내용</th><th>상태</th><th>ST&amp;T 안내(고객에게 보임)</th><th></th></tr></thead><tbody>' +
-        r.svcs.map(function (q) { var co = r.companies.filter(function (c) { return c.id === q.cid; })[0] || {}; return '<tr data-sv="' + h(q.id) + '"><td>' + h(q.at) + '<br><b>' + h(co.name) + '</b><br><small>' + h(co.bizNo) + ' · ' + h(q.by) + '</small></td><td><b>' + h(svcN(q.svc)) + '</b><br><small>' + h(q.memo || '-') + '</small></td>' +
-          '<td><select data-sf="status">' + sst.map(function (s) { return '<option' + (s === q.status ? ' selected' : '') + '>' + h(s) + '</option>'; }).join('') + '</select></td><td><input data-sf="note" value="' + h(q.note || '') + '" placeholder="예: 12/20 견적서 메일 발송"></td><td><button class="btn btn-sm btn-navy" data-svsave="' + h(q.id) + '">저장</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="my-muted">들어온 신청이 없습니다.</p>') + '</div>');
+        ((r.svcs || []).length ? '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>신청일·회사</th><th>서비스·요청 내용</th><th>상태</th><th>견적(금액·기간·범위·지급·유효기한)</th><th>ST&amp;T 안내(고객에게 보임)</th><th></th></tr></thead><tbody>' +
+        r.svcs.map(function (q) { var co = r.companies.filter(function (c) { return c.id === q.cid; })[0] || {}; return '<tr data-sv="' + h(q.id) + '"><td>' + h(q.at) + '<br><b>' + h(co.name) + '</b><br><small>' + h(co.bizNo) + ' · ' + h(q.by) + '</small></td><td><b>' + h(q.items || svcN(q.svc)) + '</b><br><small>' + h(q.memo || '-').replace(/\n/g, '<br>') + '</small>' + (q.agreed ? '<br><small class="my-ok">동의: ' + h(q.agreed) + '<br>착수 희망 ' + h(q.start) + ' · ' + h(q.pay) + (q.bookMemo ? ' · ' + h(q.bookMemo) : '') + '</small>' : '') + '</td>' +
+          '<td><select data-sf="status">' + sst.map(function (s) { return '<option' + (s === q.status ? ' selected' : '') + '>' + h(s) + '</option>'; }).join('') + '</select></td>' +
+          '<td class="my-qf"><input data-sf="amount" inputmode="numeric" placeholder="금액(원, VAT 별도)" value="' + h(q.amount == null ? '' : q.amount) + '"><input data-sf="period" placeholder="소요기간 예: 4~5개월" value="' + h(q.period || '') + '"><textarea data-sf="scope" rows="2" placeholder="견적 범위">' + h(q.scope || '') + '</textarea><input data-sf="terms" placeholder="지급 조건 예: 착수 50%·완료 50%" value="' + h(q.terms || '') + '"><input type="date" data-sf="valid" title="견적 유효기한" value="' + h(q.valid || '') + '"></td><td><input data-sf="note" value="' + h(q.note || '') + '" placeholder="예: 12/20 견적서 메일 발송"></td><td><button class="btn btn-sm btn-navy" data-svsave="' + h(q.id) + '">저장</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="my-muted">들어온 신청이 없습니다.</p>') + '</div>');
       $$('[data-svsave]', b).forEach(function (x) { x.addEventListener('click', function () {
         var tr = x.closest('tr'), o = { id: x.dataset.svsave }; $$('[data-sf]', tr).forEach(function (i) { o[i.dataset.sf] = i.value; });
         call('admin.svc', o).then(function (rr) { toast(rr && rr.ok ? '반영했습니다.' : (rr && rr.message) || '실패', !(rr && rr.ok)); });
@@ -992,10 +996,96 @@
     $$('.my-dl', b).forEach(function (x) { x.addEventListener('click', function () { if (x.dataset.id) download(x.dataset.id); }); });
     var o = STATE.sec && document.getElementById('g-' + STATE.sec); if (o) o.scrollIntoView({ block: 'start' });
   }
+  /* ---------- 견적함 → 견적 요청 → 견적 확인 → 간이계약 동의·착수 예약 (2026-12-19) ---------- */
+  var HUB_OF = { 'ISO': 'iso', 'AEO 공인': 'aeo', 'CBAM': 'cbam', 'ESG': 'esg', '공급망 Trace': 'trace', '해외인증': 'global' };
+  function cartGet() { try { return JSON.parse(localStorage.getItem('stt_cart') || '[]').filter(function (x) { return x && x.id; }); } catch (e) { return []; } }
+  function cartSet(a) { try { localStorage.setItem('stt_cart', JSON.stringify(a)); } catch (e) { /* 무시 */ } }
+  function sizeGet() { try { return localStorage.getItem('stt_size') || ''; } catch (e) { return ''; } }
+  var FLOW = ['견적 요청', '견적 회신', '계약·착수 예약', '착수 확정', '진행·완료'];
+  function flowStep(st) { return { '신청 접수': 0, '견적 안내': 1, '계약·예약 접수': 2, '착수 확정': 3, '진행 중': 4, '완료': 4 }[st] || 0; }
+  function flowHtml(st) {
+    var n = flowStep(st);
+    return '<ol class="my-flow">' + FLOW.map(function (t, i) { return '<li class="' + (i < n ? 'f-done' : i === n ? 'f-now' : '') + '"><i>' + (i + 1) + '</i><span>' + h(t) + '</span></li>'; }).join('') + '</ol>';
+  }
+  function cartPanel() {
+    var c = cartGet(); if (!c.length) return '';
+    var R = CFG.root || '../', sz = sizeGet();
+    return '<div class="my-card my-cart" id="myCart"><h2 class="my-h2">견적함 <small>' + c.length + '개 · 홈에서 담은 서비스</small></h2>' +
+      '<ul class="my-cart-list">' + c.map(function (x) { return '<li><b>' + h(x.name) + '</b>' + (x.price ? '<small>예상 ' + h(x.price) + '</small>' : '') + '<button type="button" class="btn-text" data-cdrop="' + h(x.id) + '">빼기</button></li>'; }).join('') + '</ul>' +
+      '<form class="my-form my-cart-f" id="cartForm"><div class="my-grid2">' +
+      '<label>상시 인원 <input name="staff" value="' + h(sz) + '" placeholder="예: 11~30명"></label>' +
+      '<label>사업장 수·위치 <input name="sites" placeholder="예: 본사 1곳(서울), 공장 1곳(화성)"></label>' +
+      '<label>인증 범위(제품·서비스) <input name="scope" placeholder="예: 자동차용 사출 부품 제조"></label>' +
+      '<label>희망 취득·완료 시기 <input name="when" placeholder="예: 2027년 6월까지"></label></div>' +
+      '<label>요청 사항 <small class="my-muted">(선택) 바이어 요구 내용, 보유 인증, 예산 등</small><textarea name="memo" rows="2" maxlength="1500"></textarea></label>' +
+      '<label class="my-chk"><input type="checkbox" name="cb" checked> 인증기관 심사비 견적도 함께 받기</label>' +
+      '<p class="my-sm my-muted">회사 정보(' + h(ME.company.name) + ')와 함께 전달됩니다. ST&amp;T 컨설턴트가 직접 검토해 <b>영업일 1일 이내에 소요기간과 견적서</b>를 이 화면과 메일로 보내 드립니다. 요청만으로 계약·결제가 되지 않습니다.</p>' +
+      '<div class="my-row my-gap"><button class="btn btn-y" type="submit">견적 요청 보내기</button><a class="btn-text" href="' + R + '#shop">서비스 더 담기</a></div></form></div>';
+  }
+  function quoteCard(s) {
+    var R = CFG.root || '../', hub = SCHEMA.hub || {}, ct = hub.contract || {}, pays = hub.pay_methods || [];
+    var svcN = (hubSvcs().filter(function (x) { return x.id === s.svc; })[0] || {}).name || s.svc;
+    var head = '<div class="my-q-h"><div><span class="my-tag my-tag-b">견적 · ' + h(s.at) + ' 요청</span><b>' + h(s.items || svcN) + '</b></div><em class="my-chip' + (s.status === '완료' || s.status === '착수 확정' ? ' ok' : '') + '">' + h(s.status) + '</em></div>' + flowHtml(s.status);
+    var quote = s.amount !== '' && s.amount != null ? '<dl class="my-q-dl"><dt>견적 금액</dt><dd><b class="my-q-amt">' + won(s.amount) + '원</b> <small>부가세 별도 · 인증기관 심사비 등 외부 비용 별도</small></dd>' +
+      (s.period ? '<dt>소요기간</dt><dd>' + h(s.period) + '</dd>' : '') + (s.scope ? '<dt>견적 범위</dt><dd>' + h(s.scope).replace(/\n/g, '<br>') + '</dd>' : '') +
+      (s.terms ? '<dt>지급 조건</dt><dd>' + h(s.terms) + '</dd>' : '') + (s.valid ? '<dt>유효기한</dt><dd>' + h(s.valid) + '까지</dd>' : '') + '</dl>' : '';
+    var body = '';
+    if (s.status === '신청 접수') body = '<p class="my-q-wait">ST&amp;T 컨설턴트가 검토하고 있습니다. <b>영업일 1일 이내</b>에 소요기간과 견적서를 이 화면과 메일로 보내 드립니다.</p>' + (s.memo ? '<p class="my-sm my-muted">요청 내용: ' + h(s.memo).replace(/\n/g, ' · ') + '</p>' : '');
+    else if (s.status === '견적 안내' && quote) {
+      var min = CareCalc.iso(CareCalc.addD(today(), 3));
+      body = quote + (s.note ? '<p class="my-svc-st"><b>ST&amp;T 안내</b> ' + h(s.note) + '</p>' : '') +
+        '<details class="my-terms"><summary>' + h(ct.title || '간이 계약 조건') + ' <small>' + h(ct.version || '') + '</small></summary><ol>' + (ct.terms || []).map(function (t) { return '<li><b>' + h(t[0]) + '</b> ' + h(t[1]) + '</li>'; }).join('') + '</ol></details>' +
+        '<form class="my-form my-book" data-book="' + h(s.id) + '"><div class="my-grid2"><label>착수 희망일 <input type="date" name="start" min="' + min + '" value="' + min + '" required></label>' +
+        '<fieldset class="my-pay"><legend>결제 방법</legend>' + pays.map(function (p, i) { return '<label><input type="radio" name="pay" value="' + h(p) + '"' + (i ? '' : ' checked') + '> ' + h(p) + '</label>'; }).join('') + '</fieldset></div>' +
+        '<label>전달 사항 <small class="my-muted">(선택) 담당자, 일정 조건, 세금계산서 요청 등</small><textarea name="memo" rows="2" maxlength="1000"></textarea></label>' +
+        '<label class="my-chk"><input type="checkbox" name="agree" required> 위 견적과 간이 계약 조건에 동의합니다. (동의 일시·동의자·조건 버전이 기록됩니다)</label>' +
+        '<div class="my-row my-gap"><button class="btn btn-y" type="submit">동의하고 착수 예약</button><span class="my-sm my-muted">착수 확정 전에는 비용 없이 취소할 수 있습니다.</span></div></form>';
+    } else if (s.status === '계약·예약 접수') body = quote + '<p class="my-q-ok">계약 동의·착수 예약을 받았습니다. 착수 희망일 <b>' + h(s.start) + '</b> · ' + h(s.pay) + '<br>ST&amp;T가 착수 일정을 확정하면 결제 안내와 함께 알려 드립니다.</p><p class="my-sm my-muted">동의 기록: ' + h(s.agreed) + '</p>';
+    else body = quote + (s.start ? '<p class="my-sm">착수 ' + h(s.start) + ' · ' + h(s.pay) + '</p>' : '') + (s.note ? '<p class="my-svc-st"><b>ST&amp;T 안내</b> ' + h(s.note) + '</p>' : '') + (s.agreed ? '<p class="my-sm my-muted">동의 기록: ' + h(s.agreed) + '</p>' : '');
+    return '<div class="my-card my-q" id="q-' + h(s.id) + '">' + head + body + '<a class="btn-text" href="' + R + 'guarantee/" target="_blank" rel="noopener">견적 비교 보장·인증 성과 보장 조건</a></div>';
+  }
+  function quoteSection() {
+    var qs = (ME.svcs || []).filter(function (s) { return s.items || (s.amount !== '' && s.amount != null); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    var cp = cartPanel();
+    if (!cp && !qs.length) return '';
+    return '<h2 class="my-h2 my-mt">견적·계약</h2><p class="my-muted my-sm">견적 요청부터 견적 확인, 간이계약 동의, 착수 예약까지 이 화면에서 진행합니다.</p>' + cp + qs.map(quoteCard).join('');
+  }
+  bind.quote = function () {
+    $$('[data-cdrop]').forEach(function (b) { b.addEventListener('click', function () { cartSet(cartGet().filter(function (x) { return x.id !== b.dataset.cdrop; })); render(); }); });
+    var cf = $('#cartForm');
+    if (cf) cf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = cartGet(), f = this, btn = $('button[type=submit]', f); if (!c.length) return;
+      var hubs = []; c.forEach(function (x) { (x.hub || HUB_OF[(x.svc || '').split('|')[0]] || 'iso').split('|').forEach(function (k) { if (hubs.indexOf(k) < 0) hubs.push(k); }); });
+      var items = c.map(function (x) { return x.name; }).join(', ');
+      var memo = '[견적함 요청] ' + items + '\n상시 인원: ' + f.staff.value + '\n사업장: ' + f.sites.value + '\n인증 범위: ' + f.scope.value + '\n희망 시기: ' + f.when.value +
+        '\n인증기관 심사비 견적: ' + (f.cb.checked ? '함께 요청' : '불필요') + (f.memo.value.trim() ? '\n요청 사항: ' + f.memo.value.trim() : '');
+      busy(btn, 1, '보내는 중…');
+      call('svc.request', { svc: hubs[0], items: items, memo: memo }).then(function (r) {
+        busy(btn, 0);
+        if (!r || !r.ok) return toast((r && r.message) || '요청하지 못했습니다.', 1);
+        cartSet([]); toast('견적 요청을 보냈습니다. 영업일 1일 이내에 소요기간과 견적서를 보내 드립니다.'); load(1);
+      });
+    });
+    $$('[data-book]').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        e.preventDefault(); var btn = $('button[type=submit]', f);
+        if (!f.agree.checked) return toast('간이 계약 조건에 동의해 주세요.', 1);
+        var pay = ($('input[name=pay]:checked', f) || {}).value;
+        busy(btn, 1, '예약하는 중…');
+        call('svc.book', { id: f.dataset.book, start: f.start.value, pay: pay, memo: f.memo.value, agree: true }).then(function (r) {
+          busy(btn, 0);
+          if (!r || !r.ok) return toast((r && r.message) || '예약하지 못했습니다.', 1);
+          toast('계약 동의·착수 예약을 받았습니다. 착수가 확정되면 알려 드립니다.'); load(1);
+        });
+      });
+    });
+  };
+
   /* ---------- 마이페이지 홈(무료 회원 허브) ---------- */
   var HUB = null; // 최신 소식(calendar.json) 캐시
   function hubSvcs() { return ((SCHEMA.hub || {}).services) || []; }
-  function svcState(id) { return (ME.svcs || []).filter(function (x) { return x.svc === id; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0]; }
+  function svcState(id) { return (ME.svcs || []).filter(function (x) { return x.svc === id && !x.items; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; })[0]; }
   function coFill() {
     var c = ME.company, f = [['bizNo', '사업자등록번호'], ['industry', '업종'], ['tel', '대표전화'], ['ceo', '대표자명'], ['addr', '사업장 주소'], ['bizType', '업태'], ['bizItem', '종목'], ['taxEmail', '세금계산서 메일']];
     var miss = f.filter(function (x) { return !c[x[0]]; });
@@ -1023,6 +1113,7 @@
     var c = ME.company, cf = coFill(), R = CFG.root || '../';
     var tools = [['reminder/', '인증 만료·심사 일정 알림'], ['diagnosis/', '규제 영향 자가진단'], ['calculator/', '인증 기간·지원금 계산기'], ['calendar/', '규제·지원사업 캘린더'], ['industry/', '업종별 가이드'], ['resources/', '무료 자료실(PDF)']];
     return '<h1 class="my-h1">' + h(c.name) + ' 마이페이지</h1><p class="my-muted">회사 정보를 한 번 넣어 두면 상담·견적·심사 신청서에 그대로 쓰입니다. 필요한 서비스를 골라 신청하고 진행 현황을 여기서 확인하세요.</p>' +
+      quoteSection() +
       '<h2 class="my-h2 my-mt">내 서비스</h2><p class="my-muted my-sm">컨설팅 신청은 결제가 아니라 상담·견적 요청입니다. 담당 컨설턴트가 영업일 1일 이내에 연락드리고, 견적·일정·진행 상태를 이 화면과 메일로 알려 드립니다.</p>' +
       '<div class="my-svcs">' + careCard() + hubSvcs().map(svcCard).join('') + '</div>' +
       '<div class="my-hub my-mt"><div class="my-hub-l">' +
@@ -1054,6 +1145,7 @@
     var paint = function () { if (box && HUB) box.innerHTML = newsHtml(HUB); };
     if (HUB) paint(); else fetch((CFG.root || '../') + 'calendar.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { HUB = d; paint(); }, function () { if (box) box.innerHTML = '<p class="my-muted">소식을 불러오지 못했습니다.</p>'; });
     var cs = $('#careStart'); if (cs) cs.addEventListener('click', function () { startCare(cs); });
+    bind.quote();
     $$('[data-svc]').forEach(function (b) { b.addEventListener('click', function () {
       var id = b.dataset.svc, f = $('[data-svcf="' + id + '"]'), x = hubSvcs().filter(function (s) { return s.id === id; })[0];
       f.hidden = false;
@@ -1161,12 +1253,23 @@
           var sv = (SCHEMA.hub.services || []).filter(function (x) { return x.id === q.svc; })[0];
           if (!sv) return { ok: false, message: '서비스를 선택해 주세요.' };
           db.svcs = db.svcs || [];
-          if (db.svcs.some(function (x) { return x.cid === cid && x.svc === q.svc && x.status !== '완료' && x.status !== '보류'; })) return { ok: false, message: '이미 신청한 서비스입니다. 아래 진행 현황에서 확인해 주세요.' };
-          db.svcs.push({ id: id('S'), cid: cid, svc: q.svc, at: CareCalc.iso(new Date()), by: email, memo: String(q.memo || '').slice(0, 2000), status: '신청 접수', note: '', updated: CareCalc.iso(new Date()) });
+          if (!q.items && db.svcs.some(function (x) { return x.cid === cid && x.svc === q.svc && !x.items && x.status !== '완료' && x.status !== '보류'; })) return { ok: false, message: '이미 신청한 서비스입니다. 아래 진행 현황에서 확인해 주세요.' };
+          db.svcs.push({ id: id('S'), cid: cid, svc: q.svc, at: CareCalc.iso(new Date()), by: email, memo: String(q.memo || '').slice(0, 2000), status: '신청 접수', note: '', updated: CareCalc.iso(new Date()), amount: '', items: String(q.items || '').slice(0, 1000) });
           log(cid, email, '서비스 신청', sv.name); S(); return { ok: true };
         case 'admin.svc':
           var so = (db.svcs || []).filter(function (x) { return x.id === q.id; })[0]; if (!so) return { ok: false, message: '신청을 찾지 못했습니다.' };
-          so.status = q.status; so.note = q.note || ''; so.updated = CareCalc.iso(new Date()); S(); return { ok: true };
+          var amt = String(q.amount == null ? '' : q.amount).replace(/[^0-9]/g, '');
+          so.status = amt && q.status === '신청 접수' ? '견적 안내' : q.status; so.note = q.note || ''; so.updated = CareCalc.iso(new Date());
+          if (q.amount != null) { so.amount = amt ? +amt : ''; so.period = q.period || ''; so.scope = q.scope || ''; so.terms = q.terms || ''; so.valid = q.valid || ''; }
+          S(); return { ok: true };
+        case 'svc.book':
+          var sb = (db.svcs || []).filter(function (x) { return x.id === q.id && x.cid === cid; })[0];
+          if (!sb || sb.status !== '견적 안내') return { ok: false, message: '견적을 받은 신청만 예약할 수 있습니다.' };
+          if (q.agree !== true) return { ok: false, message: '간이계약 조건에 동의해 주세요.' };
+          var ctv = (SCHEMA.hub || {}).contract || {};
+          sb.status = '계약·예약 접수'; sb.start = q.start; sb.pay = q.pay; sb.bookMemo = q.memo || ''; sb.updated = CareCalc.iso(new Date());
+          sb.agreed = now() + ' · ' + u.name + ' <' + email + '> · ' + (ctv.title || '') + ' ' + (ctv.version || '') + ' · 견적 ' + sb.amount + '원';
+          log(cid, email, '간이계약 동의·착수 예약', sb.items || sb.svc); S(); return { ok: true };
         case 'auth.logout': delete db.sessions[q.token]; S(); return { ok: true };
         case 'company.save': ['name', 'bizNo', 'tel', 'industry', 'taxEmail', 'ceo', 'addr', 'bizType', 'bizItem', 'taxContact'].forEach(function (k) { co[k] = q[k] || co[k]; }); log(cid, email, '회사 정보 수정'); S(); return { ok: true };
         case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; S(); return { ok: true };

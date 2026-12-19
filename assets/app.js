@@ -161,7 +161,7 @@
     show(0); play();
   }
 
-  /* 홈 인증 스토어: 상황별 아이콘·검색으로 상품 카드 거르기, 견적함(localStorage) 담기 */
+  /* 홈 인증 스토어: 상황별 아이콘·검색으로 상품 카드 거르기, 직원 수별 예상가, 견적함(localStorage) 담기 → 마이페이지 견적 요청 */
   var shopGrid = $('#shopGrid');
   if (shopGrid) {
     var cards = $$('.pc', shopGrid), cats = $$('.sc[data-cat]'), q = $('#shopQ'), curCat = 'all';
@@ -204,13 +204,39 @@
     });
     apply();
 
+    /* 직원 수별 예상 견적 (estimate.json 규모 계수, 50만원 단위 반올림) */
+    var r50 = function (v) { return Math.round(v / 50) * 50; };
+    var wonTxt = function (v) { return v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '억원~' : v.toLocaleString('ko-KR') + '만원~'; };
+    var szs = $$('.sz'), SIZE_KEY = 'stt_size', size = { f: 1, label: '' };
+    var reprice = function () {
+      cards.forEach(function (c) {
+        var v = $('.pp-v', c); if (!v) return;
+        if (c.dataset.parts) {
+          var sum = c.dataset.parts.split('|').reduce(function (s, p) { var a = p.split(':'); return s + r50(+a[0] * (a[1] === '1' ? size.f : 1)); }, 0);
+          var disc = +c.dataset.disc || 0, now = r50(sum * (1 - disc)), was = $('.pp-was', c);
+          v.textContent = wonTxt(now);
+          if (was && disc) { was.hidden = false; was.textContent = '개별 ' + sum.toLocaleString('ko-KR') + '만원'; }
+        } else v.textContent = wonTxt(r50(+c.dataset.p * (c.dataset.sc === '1' ? size.f : 1)));
+      });
+      var note = $('.shop-note'); if (note && size.label) note.textContent = note.textContent.replace(/^ST&T 컨설팅비 예상 시작가\((직원 [^·]+·)?/, 'ST&T 컨설팅비 예상 시작가(직원 ' + size.label + '·');
+    };
+    var setSize = function (b) {
+      szs.forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      size = { f: +b.dataset.f, label: b.textContent }; reprice();
+      try { localStorage.setItem(SIZE_KEY, size.label); } catch (e) { /* 무시 */ }
+    };
+    szs.forEach(function (b) { b.addEventListener('click', function () { setSize(b); ga('select_content', { content_type: 'shop_size', item_id: b.textContent }); }); });
+    var savedSize = ''; try { savedSize = localStorage.getItem(SIZE_KEY) || ''; } catch (e) { /* 무시 */ }
+    setSize(szs.filter(function (b) { return b.textContent === savedSize; })[0] || szs.filter(function (b) { return b.classList.contains('is-on'); })[0] || szs[0]);
+
     /* 견적함 */
     var CART_KEY = 'stt_cart', cart = [];
     try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]').filter(function (x) { return x && x.id; }); } catch (e) { cart = []; }
-    var cbar = $('#cartBar'), cpop = $('#cartPop'), cgo = $('#cartGo'), cbase = cgo.getAttribute('href').split('?')[0];
+    var cbar = $('#cartBar'), cpop = $('#cartPop'), cgo = $('#cartGo'), cguest = $('#cartGuest'), gbase = cguest.getAttribute('href').split('?')[0];
     var save = function () { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) { /* 무시 */ } };
     var has = function (id) { return cart.some(function (x) { return x.id === id; }); };
     var drop = function (id) { cart = cart.filter(function (y) { return y.id !== id; }); };
+    var add = function (c) { if (!has(c.dataset.id)) { cart.push({ id: c.dataset.id, name: c.dataset.name, svc: c.dataset.svc, hub: c.dataset.hub, price: ($('.pp-v', c) || {}).textContent || '' }); ga('add_to_cart', { items: [{ item_id: c.dataset.id, item_name: c.dataset.name }] }); } };
     var paint = function () {
       cards.forEach(function (c) {
         var on = has(c.dataset.id), b = $('.pc-add', c);
@@ -219,7 +245,7 @@
       cbar.hidden = !cart.length; document.body.classList.toggle('has-cart', !!cart.length);
       $('#cartN').textContent = cart.length;
       $('#cartNames').textContent = cart.map(function (x) { return x.name; }).join(', ');
-      cgo.href = cbase + '?type=cart&items=' + cart.map(function (x) { return x.id; }).join(',');
+      cguest.href = gbase + '?type=cart&items=' + cart.map(function (x) { return x.id; }).join(',');
       cpop.innerHTML = '';
       cart.forEach(function (x) {
         var li = document.createElement('li'), s = document.createElement('span'), out = document.createElement('button');
@@ -230,17 +256,13 @@
       if (!cart.length) { cpop.hidden = true; $('#cartToggle').setAttribute('aria-expanded', 'false'); }
     };
     cards.forEach(function (c) {
-      $('.pc-add', c).addEventListener('click', function () {
-        if (has(c.dataset.id)) drop(c.dataset.id);
-        else { cart.push({ id: c.dataset.id, name: c.dataset.name, svc: c.dataset.svc }); ga('add_to_cart', { items: [{ item_id: c.dataset.id, item_name: c.dataset.name }] }); }
-        save(); paint();
-      });
+      $('.pc-add', c).addEventListener('click', function () { if (has(c.dataset.id)) drop(c.dataset.id); else add(c); save(); paint(); });
+      $('.pc-now', c).addEventListener('click', function () { add(c); save(); ga('begin_checkout', { items: [{ item_id: c.dataset.id, item_name: c.dataset.name }] }); location.href = cgo.href; });
     });
     $('#cartToggle').addEventListener('click', function () { var o = cpop.hidden; cpop.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); });
     cgo.addEventListener('click', function () { ga('begin_checkout', { items: cart.map(function (x) { return { item_id: x.id, item_name: x.name }; }) }); });
     paint();
   }
-
   var nList = $('#nList');
   if (nList) {
     $$('#nList .ncard').forEach(function (c) {
@@ -924,12 +946,13 @@
     var cItems = cIds.map(function (id) { return cSaved.filter(function (x) { return x.id === id; })[0] || { id: id, name: id, svc: '' }; });
     var kh1 = $('.sub-hero h1'), klead = $('.sub-hero .lead');
     if (kh1) kh1.textContent = '견적함 견적 요청';
-    if (klead) klead.textContent = '담으신 서비스를 함께 검토해 범위·일정·비용과 활용 가능한 지원사업을 영업일 1일 이내에 안내해 드립니다. 요청만으로 계약·결제가 되지 않습니다.';
+    if (klead) klead.textContent = 'ST&T 컨설턴트가 담으신 서비스를 직접 검토해 영업일 1일 이내에 소요기간과 견적서를 보내 드립니다. 요청만으로 계약·결제가 되지 않습니다. 회원으로 요청하면 마이페이지에서 견적 확인·계약 동의·착수 예약까지 이어집니다.';
     document.title = '견적함 견적 요청 | ST&T';
     cItems.forEach(function (x) {
       (x.svc || '').split('|').forEach(function (v) { var el = v && $$('#svcPills input').filter(function (i) { return i.value === v; })[0]; if (el) el.checked = true; });
     });
-    if (cItems.length && !$('#f-msg').value) $('#f-msg').value = '[견적함 요청] ' + cItems.map(function (x) { return x.name; }).join(', ') + '\n상시 인원: \n사업장 수: \n희망 일정: ';
+    var cSize = ''; try { cSize = localStorage.getItem('stt_size') || ''; } catch (e) { /* 무시 */ }
+    if (cItems.length && !$('#f-msg').value) $('#f-msg').value = '[견적함 요청] ' + cItems.map(function (x) { return x.name; }).join(', ') + '\n상시 인원: ' + cSize + '\n사업장 수·위치: \n인증 범위(제품·서비스): \n희망 취득 시기: \n인증기관 심사비 견적도 함께: 예';
     var cbox = $('#diagAttach');
     if (cbox && cItems.length) { cbox.hidden = false; cbox.textContent = '견적함에 담은 서비스: ' + cItems.map(function (x) { return x.name; }).join(', '); }
     $('#submitBtn').textContent = '견적 요청하기';

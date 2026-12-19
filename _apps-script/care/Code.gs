@@ -44,7 +44,8 @@ const TABS = {
   session: ['토큰 해시', '이메일', '만료', '생성'],
   pay: ['일시', '회사ID', '요금제', '주기', '금액', '방식', '상태', '주문번호', '비고'],
   alert: ['키', '발송일'],
-  svc: ['신청ID', '회사ID', '서비스', '신청일', '신청자', '요청 내용', '상태', 'ST&T 안내', '수정일']
+  svc: ['신청ID', '회사ID', '서비스', '신청일', '신청자', '요청 내용', '상태', 'ST&T 안내', '수정일',
+    '견적 금액(원, VAT 별도)', '소요기간', '견적 범위', '지급 조건', '견적 유효기한', '계약 동의(일시·동의자·조건 버전)', '착수 희망일', '결제 방법', '예약 메모', '견적함 항목']
 };
 const TAB_NAMES = { company: '회사', user: '회원', cert: '인증', input: '입력', file: '파일', log: '이력', session: '세션', pay: '결제', alert: '알림', apply: '심사신청', svc: '서비스신청' };
 
@@ -85,7 +86,7 @@ function route_(q) {
     'apply.save': applySave_, 'apply.list': applyList_, 'doc.make': docMake_, 'doc.request': docRequest_, 'admin.apply': adminApply_, 'apply.paid': applyPaid_,
     'plan.request': planRequest_, 'pay.billing': payBilling_,
     'admin.list': adminList_, 'admin.plan': adminPlan_,
-    'care.start': careStart_, 'svc.request': svcRequest_, 'admin.svc': adminSvc_
+    'care.start': careStart_, 'svc.request': svcRequest_, 'admin.svc': adminSvc_, 'svc.book': svcBook_
   };
   if (!map[a]) return { ok: false, message: '알 수 없는 요청입니다.' };
   return map[a](me, q);
@@ -106,6 +107,7 @@ function sh_(k) {
   const ss = ss_();
   let s = ss.getSheetByName(TAB_NAMES[k]);
   if (!s) { s = ss.insertSheet(TAB_NAMES[k]); s.appendRow(TABS[k]); s.setFrozenRows(1); }
+  else if (s.getLastColumn() < TABS[k].length) s.getRange(1, 1, 1, TABS[k].length).setValues([TABS[k]]); // 열이 늘어난 탭은 머리글만 보충
   return (SH_[k] = s);
 }
 function rows_(k) {
@@ -770,24 +772,28 @@ function careStart_(me) {
     return { ok: true, trialEnd: ymd_(end) };
   });
 }
-function svcObj_(r) { return { id: r[0], svc: r[2], at: ymd_(r[3]), memo: r[5], status: r[6], note: r[7], updated: ymd_(r[8]) }; }
+function svcObj_(r) {
+  return { id: r[0], svc: r[2], at: ymd_(r[3]), memo: r[5], status: r[6], note: r[7], updated: ymd_(r[8]),
+    amount: r[9] === '' || r[9] == null ? '' : Number(r[9]) || 0, period: r[10] || '', scope: r[11] || '', terms: r[12] || '', valid: ymd_(r[13]),
+    agreed: r[14] || '', start: ymd_(r[15]), pay: r[16] || '', bookMemo: r[17] || '', items: r[18] || '' };
+}
 function svcName_(id) { const x = ((schema_().hub || {}).services || []).filter(function (s) { return s.id === id; })[0]; return x ? x.name : ''; }
 function svcRequest_(me, q) {
   const name = svcName_(q.svc);
   if (!name) return { ok: false, message: '서비스를 선택해 주세요.' };
-  const memo = str_(q.memo, 2000);
+  const memo = str_(q.memo, 2000), items = str_(q.items, 1000); // items: 홈 견적함에서 담은 서비스(쉼표 구분)
   return lock_(function () {
-    const open = rows_('svc').filter(function (r) { return r[1] === me.cid && r[2] === q.svc && r[6] !== '완료' && r[6] !== '보류'; })[0];
+    const open = !items && rows_('svc').filter(function (r) { return r[1] === me.cid && r[2] === q.svc && r[6] !== '완료' && r[6] !== '보류'; })[0];
     if (open) return { ok: false, message: '이미 신청한 서비스입니다. 아래 진행 현황에서 확인해 주세요.' };
     const id = 'S' + rand_().slice(0, 10).toUpperCase(), co = me.co;
-    append_('svc', [id, me.cid, q.svc, now_(), me.email, memo, '신청 접수', '', now_()]);
+    append_('svc', [id, me.cid, q.svc, now_(), me.email, memo, '신청 접수', '', now_(), '', '', '', '', '', '', '', '', '', items]);
     log_(me.cid, me.email, '서비스 신청', name, memo.slice(0, 200));
     notifyAdmin_('[마이페이지] 서비스 신청: ' + co[1] + ' · ' + name,
-      '<p><b>' + esc_(name) + '</b></p><p>' + esc_(co[1]) + ' (사업자등록번호 ' + esc_(co[2]) + ' · 업종 ' + esc_(co[3]) + ' · 대표전화 ' + esc_(co[4]) + ')</p>' +
+      '<p><b>' + esc_(name) + '</b>' + (items ? '<br>견적함: ' + esc_(items) : '') + '</p><p><b>약속: 영업일 1일 이내 소요기간·견적 회신</b> (관리자 탭에서 견적 금액·기간·범위 입력 → 고객 마이페이지·메일 반영)</p><p>' + esc_(co[1]) + ' (사업자등록번호 ' + esc_(co[2]) + ' · 업종 ' + esc_(co[3]) + ' · 대표전화 ' + esc_(co[4]) + ')</p>' +
       '<p>신청자 ' + esc_(me.name) + ' · ' + esc_(me.email) + ' · ' + esc_(me.phone || '') + '</p><p>요청 내용: ' + esc_(memo || '(없음)').replace(/\n/g, '<br>') + '</p>' +
       '<p>마이페이지 관리자 탭에서 상태(견적 안내·진행 중 등)와 안내 문구를 넣으면 고객 화면과 메일에 반영됩니다.</p>');
     mail_(me.email, '[ST&T] ' + name + ' 신청을 받았습니다',
-      '<p>' + esc_(me.name) + '님, ' + esc_(co[1]) + '의 <b>' + esc_(name) + '</b> 상담·견적 신청을 받았습니다.</p><p>담당 컨설턴트가 확인한 뒤 영업일 1일 이내에 연락드리고, 견적과 진행 일정을 안내해 드립니다. 신청만으로 계약이나 결제가 되지 않습니다.</p>' +
+      '<p>' + esc_(me.name) + '님, ' + esc_(co[1]) + '의 <b>' + esc_(name) + '</b> 상담·견적 신청을 받았습니다.</p>' + (items ? '<p>요청 서비스: ' + esc_(items) + '</p>' : '') + '<p>ST&amp;T 컨설턴트가 직접 검토해 <b>영업일 1일 이내에 소요기간과 견적서</b>를 마이페이지와 메일로 보내 드립니다. 견적을 확인한 뒤 마이페이지에서 간이계약 동의와 착수 예약까지 할 수 있습니다. 신청만으로 계약이나 결제가 되지 않습니다.</p>' +
       '<p>진행 현황은 <a href="' + site_() + 'my/">마이페이지</a> 홈에서 볼 수 있습니다.</p>');
     return { ok: true, id: id };
   });
@@ -799,15 +805,58 @@ function adminSvc_(me, q) {
   return lock_(function () {
     const r = rows_('svc').filter(function (x) { return x[0] === q.id; })[0];
     if (!r) return { ok: false, message: '신청을 찾지 못했습니다.' };
-    const changed = r[6] !== q.status || r[7] !== str_(q.note, 1000);
-    setCell_('svc', r._row, 7, q.status); setCell_('svc', r._row, 8, str_(q.note, 1000)); setCell_('svc', r._row, 9, now_());
+    const amount = String(q.amount == null ? '' : q.amount).replace(/[^0-9]/g, '');
+    let status = q.status;
+    if (amount && status === '신청 접수') status = '견적 안내'; // 견적 금액을 넣으면 자동으로 '견적 안내'
+    const quoteNew = !!amount && String(r[9]) !== amount;
+    const changed = r[6] !== status || r[7] !== str_(q.note, 1000) || quoteNew;
+    setCell_('svc', r._row, 7, status); setCell_('svc', r._row, 8, str_(q.note, 1000)); setCell_('svc', r._row, 9, now_());
+    if (q.amount != null) {
+      setCell_('svc', r._row, 10, amount ? Number(amount) : ''); setCell_('svc', r._row, 11, str_(q.period, 100)); setCell_('svc', r._row, 12, str_(q.scope, 1500));
+      setCell_('svc', r._row, 13, str_(q.terms, 300)); setCell_('svc', r._row, 14, str_(q.valid, 10));
+    }
+    q.status = status;
     log_(r[1], me.email, '서비스 신청 상태 변경', svcName_(r[2]), q.status);
     if (changed && q.notify !== false) {
       const co = rows_('company').filter(function (c) { return c[0] === r[1]; })[0];
       mail_(r[4], '[ST&T] ' + svcName_(r[2]) + ' 진행 현황: ' + q.status,
         '<p>' + esc_(co ? co[1] : '') + '의 <b>' + esc_(svcName_(r[2])) + '</b> 신청 상태가 <b>' + esc_(q.status) + '</b>(으)로 바뀌었습니다.</p>' +
-        (q.note ? '<p>ST&amp;T 안내: ' + esc_(q.note) + '</p>' : '') + '<p><a href="' + site_() + 'my/">마이페이지에서 보기</a></p>');
+        (q.note ? '<p>ST&amp;T 안내: ' + esc_(q.note) + '</p>' : '') +
+        (quoteNew ? '<p><b>견적: ' + Number(amount).toLocaleString('ko-KR') + '원(부가세 별도)</b>' + (q.period ? ' · 소요기간 ' + esc_(q.period) : '') + (q.valid ? ' · 유효기한 ' + esc_(q.valid) : '') + '<br>마이페이지에서 견적 범위를 확인하고, 간이계약 동의와 착수일·결제 방법을 선택해 예약하실 수 있습니다.</p>' : '') +
+        (status === '착수 확정' ? '<p>착수가 확정되었습니다. 결제 안내(세금계산서·계좌 또는 결제 링크)는 담당자가 따로 보내 드립니다.</p>' : '') +
+        '<p><a href="' + site_() + 'my/">마이페이지에서 보기</a></p>');
     }
+    return { ok: true };
+  });
+}
+
+// 견적 확인 후 고객이 간이계약 조건에 전자 동의하고 착수 희망일·결제 방법을 골라 예약 (2026-12-19)
+function svcBook_(me, q) {
+  const hub = schema_().hub || {}, ct = hub.contract || {}, pays = hub.pay_methods || [];
+  if (q.agree !== true) return { ok: false, message: '간이계약 조건에 동의해 주세요.' };
+  if (pays.indexOf(q.pay) < 0) return { ok: false, message: '결제 방법을 선택해 주세요.' };
+  const start = str_(q.start, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start < ymd_(new Date())) return { ok: false, message: '착수 희망일을 오늘 이후로 선택해 주세요.' };
+  return lock_(function () {
+    const r = rows_('svc').filter(function (x) { return x[0] === q.id && x[1] === me.cid; })[0];
+    if (!r) return { ok: false, message: '신청을 찾지 못했습니다.' };
+    if (r[6] !== '견적 안내' || r[9] === '') return { ok: false, message: '견적을 받은 신청만 예약할 수 있습니다.' };
+    if (r[13] && ymd_(r[13]) < ymd_(new Date())) return { ok: false, message: '견적 유효기한이 지났습니다. 다시 견적을 요청해 주세요.' };
+    const rec = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss') + ' · ' + me.name + ' <' + me.email + '> · ' +
+      (ct.title || '간이 계약 조건') + ' ' + (ct.version || '') + ' · 견적 ' + r[9] + '원';
+    setCell_('svc', r._row, 7, '계약·예약 접수'); setCell_('svc', r._row, 9, now_());
+    setCell_('svc', r._row, 15, rec); setCell_('svc', r._row, 16, start); setCell_('svc', r._row, 17, q.pay); setCell_('svc', r._row, 18, str_(q.memo, 1000));
+    const name = svcName_(r[2]), co = me.co, amt = Number(r[9]).toLocaleString('ko-KR');
+    log_(me.cid, me.email, '간이계약 동의·착수 예약', name, rec);
+    notifyAdmin_('[마이페이지] 계약 동의·착수 예약: ' + co[1] + ' · ' + name,
+      '<p>' + esc_(co[1]) + '가 견적 ' + amt + '원(부가세 별도)에 간이계약 동의했습니다.</p><p>착수 희망일 ' + esc_(start) + ' · 결제 방법 ' + esc_(q.pay) + '</p>' +
+      '<p>요청: ' + esc_(str_(q.memo, 1000) || '(없음)') + '</p><p>세금계산서 메일: ' + esc_(co[13] || '') + '</p>' +
+      '<p>관리자 탭에서 상태를 "착수 확정"으로 바꾸면 고객에게 메일이 갑니다.</p>');
+    mail_(me.email, '[ST&T] ' + name + ' 계약 동의·착수 예약을 받았습니다',
+      '<p>' + esc_(me.name) + '님, ' + esc_(co[1]) + '의 <b>' + esc_(name) + '</b> 착수 예약을 받았습니다.</p>' +
+      '<p>견적 ' + amt + '원(부가세 별도)' + (r[10] ? ' · 소요기간 ' + esc_(r[10]) : '') + '<br>착수 희망일 ' + esc_(start) + ' · 결제 방법 ' + esc_(q.pay) + '</p>' +
+      '<p>동의 기록: ' + esc_(rec) + '</p><p>ST&amp;T가 착수 일정을 확정하면 결제 안내와 함께 알려 드립니다. 착수 확정 전에는 비용 없이 취소할 수 있습니다.</p>' +
+      '<p><a href="' + site_() + 'my/">마이페이지에서 보기</a></p>');
     return { ok: true };
   });
 }
