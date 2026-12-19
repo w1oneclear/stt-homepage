@@ -1553,3 +1553,8 @@ body.has-cart .fbar{bottom:84px}
 .my-book .my-grid2{align-items:start}
 .my-login-side .my-cart-hint,.my-login-side .my-cart-hint b{color:var(--ink)}.my-login-side .my-cart-hint{margin-bottom:24px}
 @media (max-width:640px){.szs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.szs::-webkit-scrollbar{display:none}.sz{flex:0 0 auto}}
+/* 예상 시작가 취소선 + 견적 비교 보장 링크 (2026-12-19) */
+.pp .pp-v{font-size:21px;font-weight:800;color:var(--ink-3);letter-spacing:-.01em;text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--ink)}
+.pp-n{white-space:normal}
+.pp-g{font-weight:800;color:var(--blue-t);text-decoration:none;white-space:nowrap}
+.pp-g:hover{text-decoration:underline}
