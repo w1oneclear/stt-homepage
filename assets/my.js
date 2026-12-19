@@ -74,7 +74,7 @@
       '<div class="my-login-box" id="loginBox"></div></div>';
     var ck = cartGet();
     if (ck.length) $('.my-login-side').insertAdjacentHTML('afterbegin', '<div class="my-cart-hint"><b>견적함 ' + ck.length + '개</b> ' + h(ck.map(function (x) { return x.name; }).join(', ')) +
-      '<span>로그인하거나 무료로 가입하면 바로 견적을 요청하고, 견적 확인·계약 동의·착수 예약까지 마이페이지에서 이어집니다.</span><a href="' + (CFG.root || '../') + 'contact/?type=cart&items=' + ck.map(function (x) { return x.id; }).join(',') + '">가입 없이 요청하기</a></div>');
+      '<span>정식 견적서는 기업 회원(사업자등록번호 가입)에게 영업일 1일 이내에 드립니다. 로그인하거나 무료로 가입하면 견적 확인·계약 동의·착수 예약까지 마이페이지에서 이어집니다.</span><a href="' + (CFG.root || '../') + 'contact/?type=cart&items=' + ck.map(function (x) { return x.id; }).join(',') + '">가입 없이 상담만 요청</a></div>');
     stepEmail(hint);
   }
   function demoNote() { return DEMO ? '<p class="my-demo">체험 화면입니다. 입력한 내용은 이 브라우저에만 저장되고 서버로 보내지 않습니다. 인증번호는 <b>000000</b> 입니다.</p>' : ''; }
