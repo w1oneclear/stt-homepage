@@ -997,6 +997,13 @@ function setup() {
   if (!pr.getProperty('SITE_URL')) pr.setProperty('SITE_URL', 'https://stnt.co.kr/');
   console.log('완료. DB: ' + ss.getUrl() + ' / ADMIN_EMAILS 스크립트 속성에 관리자 이메일을 넣어 주세요.');
 }
+// 홈페이지 care.json(상태·간이 계약 조건·결제 방법)을 바꾼 뒤 바로 반영하려면 편집기에서 이 함수를 한 번 실행합니다(안 하면 최대 6시간 뒤 반영).
+function refreshSchema() {
+  CacheService.getScriptCache().remove('schema');
+  const s = schema_();
+  console.log('반영 완료: 상태 ' + ((s.hub || {}).status || []).join(' → '));
+}
+
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyCare') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('dailyCare').timeBased().everyDays(1).atHour(8).inTimezone('Asia/Seoul').create();
