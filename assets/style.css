@@ -1571,3 +1571,5 @@ body.has-cart .fbar{bottom:84px}
 .sa.is-on span{color:var(--y)}
 .shop-area + .shop-bar{margin-top:14px}
 @media (max-width:640px){.shop-area{flex-wrap:nowrap;overflow-x:auto;margin:20px -16px 0;padding:0 16px 4px;scrollbar-width:none}.shop-area::-webkit-scrollbar{display:none}.sa{flex:0 0 auto;padding:8px 14px;font-size:14px}}
+.shop-free small{font-size:.8em;font-weight:600;color:rgba(255,255,255,.7)}
+p.shop-free{display:block}
