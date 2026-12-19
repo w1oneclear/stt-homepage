@@ -1,33 +1,27 @@
-  <div class="hero">
-    <div class="wrap hero-in">
-      <div class="hero-txt">
-        <p class="eyebrow">ISO · ESG · AEO · CBAM · 공급망 인증 컨설팅</p>
-        <h1><span class="h1-sub"><span class="nw">ISO부터 ESG · AEO 공인 ·</span> <span class="nw">CBAM · 공급망 추적까지</span></span><span class="nw"><em>100년 가는</em> 기업의</span><br class="pc"> <span class="nw">성장 로드맵 완성</span></h1>
-        <p class="lead"><strong class="lead-hook"><span class="nw">오래 다니고 싶은 회사,</span> <span class="nw">임직원이 자랑하는 회사.</span></strong> <span class="nw">ST&amp;T가 인증으로 그 기반을 만듭니다.</span><br> <span class="nw">ISO 인증을 기반으로</span> <span class="nw">ESG·AEO·CBAM·공급망 추적까지</span> <span class="nw">하나의 체계로.</span><br> <span class="nw">경영은 더 안정적으로,</span> <span class="nw">비용은 더 낮게,</span> <span class="nw">매출은 더 크게</span></p>
-        <div class="cta-row">
-          <a href="{{root}}contact/" class="btn btn-y btn-lg">무료 진단 신청</a>
-          <a href="{{kakao}}" class="btn btn-line btn-lg" target="_blank" rel="noopener">카카오톡 문의</a>
-          <a href="#home-tools" class="btn btn-ghost-y btn-lg">무료 도구 써보기</a>
-        </div>
-        <nav class="hero-svc" aria-label="서비스 바로가기">
-          <!--if:iso--><a href="{{root}}services/#svc-iso">ISO 인증</a><a href="{{root}}iso-27001/">정보보안 27001</a><a href="{{root}}iso-42001/">AI 42001</a><!--/if:iso-->
-          <!--if:esg--><a href="{{root}}esg/">ESG</a><!--/if:esg-->
-          <!--if:aeo--><a href="{{root}}aeo/">AEO</a><!--/if:aeo-->
-          <!--if:cbam--><a href="{{root}}cbam/">CBAM</a><!--/if:cbam-->
-          <!--if:trace--><a href="{{root}}services/#svc-trace">공급망 Trace</a><!--/if:trace-->
-        </nav>
-        <ul class="hero-trust">
-          <li>수출입 기업 전문 · 전 업종 ISO</li>
-          <li><a href="#home-alert">심사·규제 기한 사전알림</a></li>
-          <li><a href="{{root}}guarantee/">견적 비교·성과 보장</a></li>
+  <!-- 홈 첫 화면: 상황별로 고르는 인증 스토어 (대표님 2026-12-19 결정, 데이터 _src/shop.json) -->
+  <div class="shop-hero">
+    <div class="wrap shop-hero-in">
+      <div class="shop-find">
+        <p class="eyebrow">ISO · ESG · AEO · CBAM · 공급망 추적 인증 컨설팅</p>
+        <h1><span class="h1-sub">100년 가는 기업의 성장 로드맵</span>필요한 인증, <em>상황별로 골라</em> 바로 견적</h1>
+        <form class="shop-search" role="search" action="#shop" onsubmit="return false">
+          <label for="shopQ" class="sr">서비스 검색</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input id="shopQ" type="search" placeholder="예: ISO 27001, CBAM 배출량, AEO 갱신" autocomplete="off" enterkeyhint="search">
+          <button type="submit" class="btn btn-y">찾기</button>
+        </form>
+        <div class="shop-pop"><span>많이 찾는</span>{{shop_pop}}</div>
+        <ul class="shop-trust">
+          <li><a href="{{root}}guarantee/">견적 비교 보장</a></li>
+          <li><a href="{{root}}guarantee/#result-guarantee">인증 성과 보장</a></li>
+          <li>지원사업 실부담 안내</li>
           <li>영업일 1일 이내 회신</li>
         </ul>
       </div>
-      <div class="hero-visual">
-        <img class="hero-art" src="{{root}}assets/img/hero.svg" width="640" height="400" alt="수출입 화물을 싣는 컨테이너선과 항만 크레인, 공급망 추적 경로 일러스트">
+      <div class="shop-banner">
         <div class="hero-card hero-roll" id="heroRoll" aria-roledescription="carousel" aria-label="최신 소식">
         <div class="roll-track">{{hero_roll}}
-        <div class="roll-slide" data-i="2"><p class="hc-t">수출입 기업 지속가능 성장 로드맵 예시</p>
+        <div class="roll-slide" data-i="2"><p class="hc-t">100년 가는 기업의 성장 로드맵 예시</p>
         <ol class="hc-steps">
           <li><b>STEP 1</b><span>수출입 관리 현황 진단</span></li>
           <li><b>STEP 2</b><span>ISO 경영시스템 · ESG 체계</span></li>
@@ -42,6 +36,33 @@
     </div>
   </div>
 
+  <div class="shop" id="shop">
+    <div class="wrap">
+      <nav class="shop-cats" aria-label="상황별로 찾기">{{shop_cats}}</nav>
+      <div class="shop-bar">
+        <h2 id="shopTitle">전체 서비스</h2>
+        <p class="shop-cnt" id="shopCnt" aria-live="polite"></p>
+        <p class="shop-note">{{shop_note}}</p>
+      </div>
+      <div class="shop-grid" id="shopGrid">{{shop_items}}</div>
+      <div class="shop-empty" id="shopEmpty" hidden>
+        <p>찾는 서비스가 목록에 없나요? 상황을 남겨 주시면 맞는 인증과 범위를 알려 드립니다.</p>
+        <a class="btn btn-navy btn-sm" id="shopAsk" href="{{root}}contact/?mode=q">상황 남기고 추천받기</a>
+      </div>
+      <p class="shop-ind-t">업종별 가이드 <a href="{{root}}industry/">전체 보기</a></p>
+      <div class="chips">{{ind_links}}<a href="{{root}}public/" class="chip">공공기관·출자출연기관 <b>ESG·부패방지</b></a></div>
+    </div>
+  </div>
+
+  <!-- 견적함: 담은 서비스를 한 번에 견적 요청 (localStorage stt_cart) -->
+  <div class="cart-bar" id="cartBar" hidden>
+    <div class="cart-in">
+      <button type="button" class="cart-list" id="cartToggle" aria-expanded="false"><b>견적함 <span id="cartN">0</span></b><span id="cartNames"></span></button>
+      <a class="btn btn-y" id="cartGo" href="{{root}}contact/?type=cart">한 번에 견적 요청</a>
+    </div>
+    <ul class="cart-pop" id="cartPop" hidden></ul>
+  </div>
+
   <!-- 무료 도구: 히어로 바로 아래 (대표님 2026-12-07 결정) -->
   <div class="sec sec-gray sec-tools" id="home-tools">
     <div class="wrap">
@@ -49,83 +70,6 @@
       {{tool_cards}}
     </div>
   </div>
-
-  <!-- 상황별 바로가기 -->
-  <div class="wrap quick">
-    <p class="quick-t">지금 어떤 상황이신가요?</p>
-    <div class="chips">
-      <a href="{{root}}services/#svc-iso" class="chip">바이어·원청이 공급사 평가에서 ISO 인증을 요구한다 <b>ISO 9001·14001</b></a>
-      <a href="{{root}}iso-27001/" class="chip">고객사가 보안 질의서를 보내 정보보호 수준을 묻는다 <b>ISO 27001</b></a>
-      <a href="{{root}}iso-42001/" class="chip">AI를 쓰는데 AI 기본법·EU AI Act가 걱정된다 <b>ISO 42001</b></a>
-      <a href="{{root}}services/#iso-27701" class="chip">개인정보를 많이 다뤄 관리 수준을 증명해야 한다 <b>ISO 27701</b></a>
-      <a href="{{root}}cbam/" class="chip">EU 수입자가 탄소 배출량 자료를 달라고 한다 <b>CBAM</b></a>
-      <a href="{{root}}aeo/" class="chip">수출입 통관 리스크를 줄이고 신뢰를 증명하고 싶다 <b>AEO 공인</b></a>
-      <a href="{{root}}aeo/" class="chip">AEO 갱신심사·정기 자율 평가가 다가온다 <b>AEO 갱신</b></a>
-      <a href="{{root}}diagnosis/" class="chip">우리 제품이 CBAM·EUDR·UFLPA 대상인지 궁금하다 <b>1분 진단</b></a>
-      <a href="{{root}}services/#svc-trace" class="chip">미국 수출품의 원자재 출처를 입증해야 한다 <b>UFLPA</b></a>
-      <a href="{{root}}services/#svc-trace" class="chip">대기업·해외 바이어가 공급망 실사 자료를 요구한다 <b>Trace</b></a>
-      <!--if:esg--><a href="{{root}}esg/" class="chip">원청이 협력사 ESG 평가·설문을 요구한다 <b>ESG</b></a><!--/if:esg-->
-      <a href="{{root}}calculator/" class="chip">인증 비용·기간과 지원금을 미리 알고 싶다 <b>계산기</b></a>
-      <a href="{{root}}services/#svc-global" class="chip">미국·유럽 출시를 위해 제품인증이 필요하다 <b>UL·CE·FCC</b></a>
-      <a href="{{root}}industry/cosmetics/" class="chip">화장품·식품을 미국·EU에 팔려면 등록이 필요하다 <b>FDA·CPNP</b></a>
-      <!--if:venture,lab--><a href="{{root}}certification/" class="chip">정책자금·R&amp;D 세액공제 기반이 필요하다 <b>기업인증</b></a><!--/if:venture,lab-->
-    </div>
-    <p class="quick-t quick-t2">업종별 가이드 <a href="{{root}}industry/">전체 보기</a></p>
-    <div class="chips">{{ind_links}}<a href="{{root}}services/#svc-iso" class="chip">IT·소프트웨어·서비스·내수 기업 <b>ISO·정보보안·AI</b></a><a href="{{root}}public/" class="chip">공공기관·출자출연기관 <b>ESG·부패방지</b></a></div>
-  </div>
-
-  <!-- 서비스 요약: 핵심 4대 + 함께 제공 -->
-  <div class="sec sec-navy" id="home-services">
-    <div class="wrap">
-      <p class="kicker k-y">Services</p>
-      <h2>ISO를 중심으로, 탄소·공급망까지 한 체계로</h2>
-      <p class="sec-lead svc-lead">수출입 기업의 바이어·규제 대응에 특화했지만, ISO·정보보안·AI·ESG는 업종과 수출 여부에 관계없이 진행합니다.</p>
-      <div class="{{svc_grid}}">
-        <a class="svc" href="{{root}}services/#svc-iso"><img class="svc-img" src="{{root}}assets/img/cert.svg" width="640" height="400" alt="ISO 인증서와 인증 메달" loading="lazy"><span class="svc-tag">CORE · ISO</span><h3>ISO 경영시스템 인증</h3><p>품질 9001·환경 14001·안전보건 45001에 정보보안 27001·개인정보 27701·AI 42001까지 8종, 2026 개정판 전환</p><span class="more">자세히 보기</span></a>
-        <a class="svc" href="{{root}}cbam/"><img class="svc-img" src="{{root}}assets/img/cbam.svg" width="640" height="400" alt="공장의 탄소 배출과 EU로 향하는 수출 경로" loading="lazy"><span class="svc-tag">CORE · CBAM</span><h3>EU CBAM 대응</h3><p>대상 품목 판정, 내재 배출량 산정 자료, EU 수입자 요청·검증 대응</p><span class="more">자세히 보기</span></a>
-        <a class="svc" href="{{root}}services/#svc-trace"><img class="svc-img" src="{{root}}assets/img/trace.svg" width="640" height="400" alt="원재료부터 바이어까지 이어지는 공급망 추적 경로" loading="lazy"><span class="svc-tag">CORE · TRACE</span><h3>공급망 Trace</h3><p>UFLPA 원자재 출처 입증, EUDR·배터리 여권 등 EU 공급망 규제, 협력사 실사, FTA 원산지</p><span class="more">자세히 보기</span></a>
-        <!--if:esg--><a class="svc" href="{{root}}esg/"><img class="svc-img" src="{{root}}assets/img/esg.svg" width="640" height="400" alt="환경·사회·지배구조를 뜻하는 잎, 사람, 방패 아이콘" loading="lazy"><span class="svc-tag">CORE · ESG</span><h3>ESG 경영</h3><p>원청·바이어 협력사 ESG 평가 대응, 정책·온실가스 데이터 체계</p><span class="more">자세히 보기</span></a><!--/if:esg-->
-      </div>
-      <!--if:aeo--><div class="aeo-band" id="home-aeo">
-        <div class="aeo-h"><span class="svc-tag">수출입 기업 전문 · AEO</span><h3>ISO로 다진 체계, <em>AEO</em> 공인까지 이어 갑니다</h3><p>관세청 AEO(수출입 안전관리 우수업체)는 법규준수·내부통제·재무건전성·안전관리를 심사합니다. ISO 문서·내부심사 체계를 공인기준에 맞춰 연결해 공인부터 5년 갱신심사까지 함께합니다.</p></div>
-        <ul class="aeo-pts"><li><b>공인</b>4대 공인기준 진단, 내부통제·안전관리 체계 정비, 서류·현장심사 대응</li><li><b>갱신</b>유효기간 5년, 만료 1년~1년 6개월 전부터 갱신심사 준비</li><li><b>사후관리</b>정기 자율 평가·등급(A·AA·AAA) 관리, 기한 사전알림</li></ul>
-        <a class="btn btn-y aeo-cta" href="{{root}}aeo/">AEO 컨설팅 자세히 보기</a>
-      </div><!--/if:aeo-->
-      <p class="svc-sub-t">함께 제공하는 서비스</p>
-      <div class="svc-sub">
-        <a href="{{root}}services/#svc-global"><b>해외인증</b><span>UL·CE·FCC, FDA·CPNP 등 수출 대상국 제품인증·등록</span></a>
-        <a href="{{root}}public/"><b>공공기관 컨설팅</b><span>ESG 가이드라인 대응, 청렴·부패방지 ISO 37001, 정보보안·AI</span></a>
-        <!--if:cert--><a href="{{root}}certification/"><b>기업인증</b><span>성장 단계에 맞춘 기업인증</span></a><!--/if:cert-->
-      </div>
-    </div>
-  </div>
-
-  <!-- ISO 8종: 정보보안·AI 강조 -->
-  <!--if:iso-->
-  <div class="sec sec-gray" id="home-iso">
-    <div class="wrap">
-      <p class="kicker">ISO Certification</p>
-      <h2>거래처가 요구하는 ISO 인증, 8종 모두 준비합니다</h2>
-      <p class="body sec-lead">해외 바이어의 공급사 평가, 대기업 협력사 등록, 공공 입찰에 필요한 경영시스템을 회사 업무에 맞게 구축하고 여러 규격은 하나의 통합 체계로 묶습니다. 업종과 수출 여부에 관계없이 진행합니다.</p>
-      <p class="iso-hot-t"><b>지금 문의가 늘고 있는 규격</b> 정보유출 사고와 AI 규제 시행으로 고객사가 먼저 묻기 시작했습니다</p>
-      <div class="iso-hot">
-        <a href="{{root}}iso-27001/"><i>정보보안</i><b>ISO/IEC 27001</b><p>협력사 보안 평가·보안 질의서 대응. 자동차 TISAX 준비의 바탕</p><span class="more">ISO 27001 자세히 보기</span></a>
-        <a href="{{root}}iso-42001/"><i>인공지능</i><b>ISO/IEC 42001</b><p>AI 기본법(2026.1 시행)·EU AI Act 대비 AI 위험·책임 관리체계</p><span class="more">ISO 42001 자세히 보기</span></a>
-        <a href="{{root}}qna/iso-27701-42001/"><i>개인정보</i><b>ISO/IEC 27701</b><p>2025년판부터 27001 없이 단독 인증. 개인정보 관리 수준 증명</p><span class="more">어떤 회사에 맞나</span></a>
-      </div>
-      <div class="iso-mini">
-        <a href="{{root}}services/#iso-9001"><b>ISO 9001</b><span>품질</span><i>2026년판</i></a>
-        <a href="{{root}}services/#iso-14001"><b>ISO 14001</b><span>환경</span><i>2026년판</i></a>
-        <a href="{{root}}services/#iso-45001"><b>ISO 45001</b><span>안전보건</span></a>
-        <a href="{{root}}iso-27001/"><b>ISO/IEC 27001</b><span>정보보호</span><i>주목</i></a>
-        <a href="{{root}}services/#iso-27701"><b>ISO/IEC 27701</b><span>개인정보</span><i>단독 인증</i></a>
-        <a href="{{root}}services/#iso-37001"><b>ISO 37001</b><span>부패방지</span></a>
-        <a href="{{root}}iso-42001/"><b>ISO/IEC 42001</b><span>인공지능(AI)</span><i>주목</i></a>
-        <a href="{{root}}services/#iso-50001"><b>ISO 50001</b><span>에너지</span></a>
-      </div>
-    </div>
-  </div>
-  <!--/if:iso-->
 
   <!-- 인증 케어: ISO 인증 관리 구독 -->
   <div class="sec care-home" id="home-care">

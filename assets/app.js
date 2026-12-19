@@ -161,6 +161,86 @@
     show(0); play();
   }
 
+  /* 홈 인증 스토어: 상황별 아이콘·검색으로 상품 카드 거르기, 견적함(localStorage) 담기 */
+  var shopGrid = $('#shopGrid');
+  if (shopGrid) {
+    var cards = $$('.pc', shopGrid), cats = $$('.sc[data-cat]'), q = $('#shopQ'), curCat = 'all';
+    var catName = {}; cats.forEach(function (b) { catName[b.dataset.cat] = $('span', b).textContent; });
+    var norm = function (s) { return (s || '').toLowerCase().replace(/[\s·\/\-]/g, ''); };
+    var apply = function () {
+      var words = (q.value || '').toLowerCase().split(/[\s,]+/).filter(function (w) { return w.length > 0; }), n = 0;
+      var need = Math.max(1, Math.ceil(words.length / 2));
+      cards.forEach(function (c) {
+        var k = norm(c.dataset.k);
+        var okC = curCat === 'all' || (' ' + c.dataset.cat + ' ').indexOf(' ' + curCat + ' ') >= 0;
+        var okQ = !words.length || words.filter(function (w) { return k.indexOf(norm(w)) >= 0; }).length >= need;
+        c.hidden = !(okC && okQ); if (!c.hidden) n++;
+      });
+      $('#shopTitle').textContent = words.length ? '"' + q.value.trim() + '" 검색 결과' : (curCat === 'all' ? '전체 서비스' : catName[curCat]);
+      $('#shopCnt').textContent = n + '개';
+      $('#shopEmpty').hidden = n > 0;
+      var ask = $('#shopAsk');
+      if (ask) ask.href = ask.getAttribute('href').split('?')[0] + '?mode=q' + (q.value.trim() ? '&q=' + encodeURIComponent(q.value.trim()) : '');
+    };
+    var setCat = function (id) {
+      curCat = id;
+      cats.forEach(function (b) { var on = b.dataset.cat === id; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    };
+    var toList = function () { var sb = $('.shop-bar'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    cats.forEach(function (b) {
+      b.addEventListener('click', function () {
+        q.value = ''; $$('.kw').forEach(function (k) { k.classList.remove('is-on'); });
+        setCat(b.dataset.cat); apply(); ga('select_content', { content_type: 'shop_category', item_id: b.dataset.cat });
+        var sb = $('.shop-bar'); if (sb && sb.getBoundingClientRect().top > innerHeight * 0.7) toList();
+      });
+    });
+    q.addEventListener('input', function () { setCat('all'); apply(); });
+    q.form.addEventListener('submit', function (e) { e.preventDefault(); apply(); toList(); if (q.value.trim()) ga('search', { search_term: q.value.trim() }); q.blur(); });
+    $$('.kw').forEach(function (k) {
+      k.addEventListener('click', function () {
+        $$('.kw').forEach(function (x) { x.classList.toggle('is-on', x === k); });
+        q.value = k.dataset.q; setCat('all'); apply(); toList(); ga('search', { search_term: k.dataset.q });
+      });
+    });
+    apply();
+
+    /* 견적함 */
+    var CART_KEY = 'stt_cart', cart = [];
+    try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]').filter(function (x) { return x && x.id; }); } catch (e) { cart = []; }
+    var cbar = $('#cartBar'), cpop = $('#cartPop'), cgo = $('#cartGo'), cbase = cgo.getAttribute('href').split('?')[0];
+    var save = function () { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) { /* 무시 */ } };
+    var has = function (id) { return cart.some(function (x) { return x.id === id; }); };
+    var drop = function (id) { cart = cart.filter(function (y) { return y.id !== id; }); };
+    var paint = function () {
+      cards.forEach(function (c) {
+        var on = has(c.dataset.id), b = $('.pc-add', c);
+        c.classList.toggle('in-cart', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '담김 ✓' : '견적함 담기';
+      });
+      cbar.hidden = !cart.length; document.body.classList.toggle('has-cart', !!cart.length);
+      $('#cartN').textContent = cart.length;
+      $('#cartNames').textContent = cart.map(function (x) { return x.name; }).join(', ');
+      cgo.href = cbase + '?type=cart&items=' + cart.map(function (x) { return x.id; }).join(',');
+      cpop.innerHTML = '';
+      cart.forEach(function (x) {
+        var li = document.createElement('li'), s = document.createElement('span'), out = document.createElement('button');
+        s.textContent = x.name; out.type = 'button'; out.textContent = '빼기';
+        out.addEventListener('click', function () { drop(x.id); save(); paint(); });
+        li.appendChild(s); li.appendChild(out); cpop.appendChild(li);
+      });
+      if (!cart.length) { cpop.hidden = true; $('#cartToggle').setAttribute('aria-expanded', 'false'); }
+    };
+    cards.forEach(function (c) {
+      $('.pc-add', c).addEventListener('click', function () {
+        if (has(c.dataset.id)) drop(c.dataset.id);
+        else { cart.push({ id: c.dataset.id, name: c.dataset.name, svc: c.dataset.svc }); ga('add_to_cart', { items: [{ item_id: c.dataset.id, item_name: c.dataset.name }] }); }
+        save(); paint();
+      });
+    });
+    $('#cartToggle').addEventListener('click', function () { var o = cpop.hidden; cpop.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    cgo.addEventListener('click', function () { ga('begin_checkout', { items: cart.map(function (x) { return { item_id: x.id, item_name: x.name }; }) }); });
+    paint();
+  }
+
   var nList = $('#nList');
   if (nList) {
     $$('#nList .ncard').forEach(function (c) {
@@ -835,6 +915,24 @@
     document.title = '견적 비교 신청 | ST&T';
     $('#quoteBox').hidden = false;
     $('#submitBtn').textContent = '견적 비교 신청하기';
+  }
+  /* 견적함 요청 모드 (?type=cart&items=): 홈에서 담은 서비스를 문의 내용·관심서비스에 채움 */
+  var CARTMODE = qs.get('type') === 'cart' && !QMODE;
+  if (CARTMODE) {
+    var cIds = (qs.get('items') || '').split(',').filter(Boolean).slice(0, 20), cSaved = [];
+    try { cSaved = JSON.parse(localStorage.getItem('stt_cart') || '[]'); } catch (e) { cSaved = []; }
+    var cItems = cIds.map(function (id) { return cSaved.filter(function (x) { return x.id === id; })[0] || { id: id, name: id, svc: '' }; });
+    var kh1 = $('.sub-hero h1'), klead = $('.sub-hero .lead');
+    if (kh1) kh1.textContent = '견적함 견적 요청';
+    if (klead) klead.textContent = '담으신 서비스를 함께 검토해 범위·일정·비용과 활용 가능한 지원사업을 영업일 1일 이내에 안내해 드립니다. 요청만으로 계약·결제가 되지 않습니다.';
+    document.title = '견적함 견적 요청 | ST&T';
+    cItems.forEach(function (x) {
+      (x.svc || '').split('|').forEach(function (v) { var el = v && $$('#svcPills input').filter(function (i) { return i.value === v; })[0]; if (el) el.checked = true; });
+    });
+    if (cItems.length && !$('#f-msg').value) $('#f-msg').value = '[견적함 요청] ' + cItems.map(function (x) { return x.name; }).join(', ') + '\n상시 인원: \n사업장 수: \n희망 일정: ';
+    var cbox = $('#diagAttach');
+    if (cbox && cItems.length) { cbox.hidden = false; cbox.textContent = '견적함에 담은 서비스: ' + cItems.map(function (x) { return x.name; }).join(', '); }
+    $('#submitBtn').textContent = '견적 요청하기';
   }
   function quoteMsg() {
     var v = function (id) { return ($(id).value || '').trim(); };

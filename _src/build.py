@@ -948,7 +948,7 @@ def jsonld(name):
     graph += ind_jsonld(name)
     graph += lp_jsonld(name)
     if name == 'home':
-        graph += tools_jsonld()
+        graph += tools_jsonld() + shop_jsonld()
     if name in ('faq', 'home'):
         items = FAQ if name == 'faq' else FAQ[:4]
         graph.append({'@type': 'FAQPage', 'mainEntity': [
@@ -1055,6 +1055,113 @@ def tools_jsonld():
     return [{'@type': 'ItemList', '@id': SITE + '#free-tools', 'name': 'ST&T 무료 도구 (회원가입 없음)',
              'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, 'description': d, 'url': SITE + P[n]['path']}
                                  for i, (n, t, d) in enumerate(on)]}]
+
+
+# ---- 홈 첫 화면: 상황별로 고르는 인증 스토어 (_src/shop.json) ----
+SHOP = json.load(open(os.path.join(SRC, 'shop.json'), encoding='utf-8'))
+SHOP_IDX = dict((x['id'], x) for x in SHOP['items'])
+SHOP_IC = {
+    'grid': '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    'hand': '<path d="M3 13l4-4 4 2 3-3 4 1 3 3"/><path d="M7 9l-2 7 4 3h6l3-3"/><path d="M11 11l3 3"/>',
+    'lock': '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><circle cx="12" cy="15" r="1.4"/>',
+    'chip': '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/><path d="M10 13.5l1.2-3.5h1.6l1.2 3.5M10.5 12.4h3"/>',
+    'leaf': '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/>',
+    'route': '<circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 6H15a3 3 0 010 6H9a3 3 0 000 6h6.6"/>',
+    'ship': '<path d="M3 15l2 5h14l2-5H3z"/><path d="M6 15V9h12v6"/><path d="M10 9V5h4v4"/>',
+    'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+    'chart': '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="7" rx="1"/><rect x="11" y="7" width="3" height="11" rx="1"/><rect x="16" y="13" width="3" height="5" rx="1"/>',
+    'bldg': '<path d="M3 9l9-5 9 5"/><path d="M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18"/>',
+    'box': '<path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/>',
+    'bell': '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4l2-2z"/><path d="M10 20a2 2 0 004 0"/>',
+}
+
+
+def shop_won(v):
+    return ('{:,}만원~'.format(v)) if v < 10000 else '{:.1f}억원~'.format(v / 10000.0)
+
+
+def shop_pkg_price(p):
+    return int(round(sum(SHOP_IDX[i]['price'] for i in p['items']) * (1 - p.get('disc', 0)) / 50.0) * 50)
+
+
+def shop_cats_html(root):
+    out = []
+    for c in SHOP['cats']:
+        svg = '<svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>' % SHOP_IC[c['ic']]
+        if c.get('href'):
+            out.append('<a class="sc sc-link" href="%s%s"><i>%s</i><span>%s</span></a>' % (root, c['href'], svg, esc(c['name'])))
+        else:
+            out.append('<button type="button" class="sc%s" data-cat="%s" aria-pressed="%s"><i>%s</i><span>%s</span></button>' % (
+                ' is-on' if c['id'] == 'all' else '', c['id'], 'true' if c['id'] == 'all' else 'false', svg, esc(c['name'])))
+    return ''.join(out)
+
+
+def shop_card(x, root, pkg=False):
+    sp = SHOP.get('show_price')
+    if pkg:
+        price, cats, k = shop_pkg_price(x), ' '.join(['pkg'] + sorted(set(c for i in x['items'] for c in SHOP_IDX[i]['cats']))), ' '.join(SHOP_IDX[i]['k'] for i in x['items']) + ' 패키지 세트 통합'
+        badge = '<em class="pb pb-y">세트 %d%% 할인</em>' % round(x['disc'] * 100) if x.get('disc') else '<em class="pb pb-y">세트</em>'
+        inc = ''.join('<li>%s</li>' % esc(SHOP_IDX[i]['name']) for i in x['items'])
+        period = '동시 진행'
+        svc = sorted(set(SHOP_IDX[i]['svc'] for i in x['items']))
+    else:
+        price, cats, k = x['price'], ' '.join(x['cats']), x['k']
+        badge = ''.join(b for b in ['<em class="pb pb-hot">%s</em>' % esc(x['badge']) if x.get('hot') and x.get('badge') else
+                                    ('<em class="pb">%s</em>' % esc(x['badge']) if x.get('badge') else ''),
+                                    '<em class="pb pb-f">지원사업 활용</em>' if x.get('fund') else ''])
+        inc = ''.join('<li>%s</li>' % esc(i) for i in x['inc'])
+        period = x['period']
+        svc = [x['svc']]
+    pr = ('<p class="pp"><small>예상</small><b>%s</b></p>' % shop_won(price)) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
+    return ('<article class="pc%s" data-cat="%s" data-k="%s" data-id="%s" data-svc="%s" data-name="%s">'
+            '<div class="pc-top">%s</div><h3><a href="%s%s">%s</a></h3><p class="pc-d">%s</p>'
+            '<p class="pc-for"><b>추천</b>%s</p><ul class="pc-inc">%s</ul>'
+            '<div class="pc-meta"><span>기간 %s</span>%s</div>'
+            '<div class="pc-act"><button type="button" class="btn btn-y btn-sm pc-add" aria-pressed="false">견적함 담기</button>'
+            '<a class="btn btn-sm pc-more" href="%s%s">자세히</a></div></article>') % (
+        ' pc-pkg' if pkg else '', cats, esc((x['name'] + ' ' + k).lower()), x['id'], esc('|'.join(svc)), esc(x['name']),
+        badge, root, x['url'], esc(x['name']), esc(x['desc']), esc(x['for']), inc, esc(period), pr, root, x['url'])
+
+
+def shop_items_html(root):
+    return ''.join(shop_card(p, root, True) for p in SHOP['pkgs']) + ''.join(shop_card(x, root) for x in SHOP['items'])
+
+
+def shop_pop_html():
+    return ''.join('<button type="button" class="kw" data-q="%s">%s</button>' % (esc(q), esc(q)) for q in SHOP['popular'])
+
+
+def shop_jsonld():
+    sp = SHOP.get('show_price')
+
+    def svc(x, price, desc):
+        s = {'@type': 'Service', 'name': x['name'], 'description': desc, 'url': SITE + x['url'], 'provider': {'@id': SITE + '#org'},
+             'areaServed': {'@type': 'Country', 'name': '대한민국'}}
+        if sp:
+            s['offers'] = {'@type': 'Offer', 'priceCurrency': 'KRW', 'url': SITE + 'contact/?type=cart&items=' + x['id'],
+                           'priceSpecification': {'@type': 'PriceSpecification', 'minPrice': price * 10000, 'priceCurrency': 'KRW',
+                                                  'valueAddedTaxIncluded': False, 'description': SHOP['price_note']}}
+        return s
+    lst = [svc(p, shop_pkg_price(p), p['desc'] + '. 추천: ' + p['for']) for p in SHOP['pkgs']] + \
+          [svc(x, x['price'], '%s. 추천: %s. 포함: %s. 기간 %s.' % (x['desc'], x['for'], ', '.join(x['inc']), x['period'])) for x in SHOP['items']]
+    return [{'@type': 'ItemList', '@id': SITE + '#shop', 'name': 'ST&T 상황별 인증·컨설팅 서비스 (예상 비용·기간)',
+             'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'item': s} for i, s in enumerate(lst)]}]
+
+
+def shop_llms():
+    sp = SHOP.get('show_price')
+    lines = ['', '## 상황별 인증·컨설팅 서비스 (홈 첫 화면, %s)' % (SHOP['price_note'] if sp else '맞춤 견적'),
+             '원하는 서비스를 견적함에 담아 한 번에 견적을 요청할 수 있습니다: %scontact/?type=cart' % SITE]
+    cn = dict((c['id'], c['name']) for c in SHOP['cats'])
+    for x in SHOP['items']:
+        lines.append('- [%s](%s%s): %s. 추천: %s. 상황: %s. 포함: %s. 기간 %s.%s' % (
+            x['name'], SITE, x['url'], x['desc'], x['for'], ', '.join(cn[c] for c in x['cats']), ', '.join(x['inc']), x['period'],
+            (' 예상 %s(VAT·심사비 별도).' % shop_won(x['price'])) if sp else ''))
+    for p in SHOP['pkgs']:
+        lines.append('- 패키지 [%s](%s%s): %s. 추천: %s.%s%s' % (
+            p['name'], SITE, p['url'], p['desc'], p['for'], (' 통합 할인 %d%%.' % round(p['disc'] * 100)) if p.get('disc') else '',
+            (' 예상 %s.' % shop_won(shop_pkg_price(p))) if sp else ''))
+    return lines
 
 
 # ---- 견적 비교·성과 보장 (/guarantee/) ----
@@ -1263,7 +1370,7 @@ def render(name, body=None):
                 care_login_txt='로그인' if cfg.get('care_api_url') else '체험 화면 둘러보기',
                 care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다.' + ('' if cfg.get('care_api_url') else ' 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).') + '</p>',
                 care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
-                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), shop_cats=shop_cats_html(root), shop_items=shop_items_html(root), shop_pop=shop_pop_html(), shop_note=esc(SHOP['price_note']) if SHOP.get('show_price') else '금액은 회사 규모·범위에 맞춰 견적으로 안내', ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
@@ -1381,6 +1488,7 @@ def extras():
               '절차서 기준 할 일(다음 심사일 기준 자동 계산, 기한 14·3·0일 전 메일 알림): ' + '; '.join(t['title'] for t in CARE['tasks']) + '.']
     lines += ['- 요금제 %s: 월 %s원, 연 %s원(VAT 별도). %s' % (x['name'], '{:,}'.format(x['month']), '{:,}'.format(x['year']), ', '.join(x['pts'])) for x in CARE['plans']]
     lines += ['- Q. %s A. %s' % (q, a) for q, a in CFAQ]
+    lines += shop_llms()
     lines += ['', '## 무료 도구 (회원가입 없음)']
     lines += ['- [%s](%s%s): %s' % (t, SITE, P[n]['path'], d) for n, t, d in TOOLS if n in P]
     lines += ['', '## 서비스 전용 페이지']
