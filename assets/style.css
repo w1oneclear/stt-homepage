@@ -1480,3 +1480,4 @@ body.has-cart .fbar{bottom:84px}
   .shop-trust li:nth-child(n+3){display:none}
 }
 .cart-list #cartN{color:var(--navy-t);display:inline;font-size:inherit}
+.pp-n{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}

@@ -1112,7 +1112,8 @@ def shop_card(x, root, pkg=False):
         inc = ''.join('<li>%s</li>' % esc(i) for i in x['inc'])
         period = x['period']
         svc = [x['svc']]
-    pr = ('<p class="pp"><small>예상</small><b>%s</b></p>' % shop_won(price)) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
+    pn = '준비~인증 취득까지 · 심사비 별도' if pkg and all(SHOP_IDX[i]['svc'] == 'ISO' for i in x['items']) else ('세트 구성 전체 · 심사·검증비 별도' if pkg else x.get('pn', ''))
+    pr = ('<p class="pp"><small>예상</small><b>%s</b>%s</p>' % (shop_won(price), '<span class="pp-n">%s</span>' % esc(pn) if pn else '')) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
     return ('<article class="pc%s" data-cat="%s" data-k="%s" data-id="%s" data-svc="%s" data-name="%s">'
             '<div class="pc-top">%s</div><h3><a href="%s%s">%s</a></h3><p class="pc-d">%s</p>'
             '<p class="pc-for"><b>추천</b>%s</p><ul class="pc-inc">%s</ul>'
@@ -1156,7 +1157,7 @@ def shop_llms():
     for x in SHOP['items']:
         lines.append('- [%s](%s%s): %s. 추천: %s. 상황: %s. 포함: %s. 기간 %s.%s' % (
             x['name'], SITE, x['url'], x['desc'], x['for'], ', '.join(cn[c] for c in x['cats']), ', '.join(x['inc']), x['period'],
-            (' 예상 %s(VAT·심사비 별도).' % shop_won(x['price'])) if sp else ''))
+            (' ST&T 컨설팅비 예상 %s(%s, VAT 별도).' % (shop_won(x['price']), x.get('pn', ''))) if sp else ''))
     for p in SHOP['pkgs']:
         lines.append('- 패키지 [%s](%s%s): %s. 추천: %s.%s%s' % (
             p['name'], SITE, p['url'], p['desc'], p['for'], (' 통합 할인 %d%%.' % round(p['disc'] * 100)) if p.get('disc') else '',
