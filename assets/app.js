@@ -218,7 +218,7 @@
           if (was && disc) { was.hidden = false; was.textContent = '개별 ' + sum.toLocaleString('ko-KR') + '만원'; }
         } else v.textContent = wonTxt(r50(+c.dataset.p * (c.dataset.sc === '1' ? size.f : 1)));
       });
-      var note = $('.shop-note'); if (note && size.label) note.textContent = note.textContent.replace(/^ST&T 컨설팅비 예상 시작가\((직원 [^·]+·)?/, 'ST&T 컨설팅비 예상 시작가(직원 ' + size.label + '·');
+      var note = $('.shop-note'); if (note && size.label) note.textContent = note.textContent.replace(/^ST&T 컨설팅비 예상 시작가\([^)]*\)/, 'ST&T 컨설팅비 예상 시작가(중소기업·사업장 1곳·직원 ' + size.label + ')');
     };
     var setSize = function (b) {
       szs.forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
