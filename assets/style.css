@@ -1557,3 +1557,7 @@ body.has-cart .fbar{bottom:84px}
 .pp-n{white-space:normal}
 .pp-g{font-weight:800;color:var(--blue-t);text-decoration:none;white-space:nowrap}
 .pp-g:hover{text-decoration:underline}
+/* 메인 배너 무료 서비스 링크 (2026-12-19) */
+.shop-free{display:inline-block;margin:10px 0 4px;font-size:16px;font-weight:800;color:var(--y);text-decoration:none}
+.shop-free:hover{text-decoration:underline}
+@media (max-width:640px){.shop-free{font-size:14.5px}}

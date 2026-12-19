@@ -945,17 +945,19 @@
     try { cSaved = JSON.parse(localStorage.getItem('stt_cart') || '[]'); } catch (e) { cSaved = []; }
     var cItems = cIds.map(function (id) { return cSaved.filter(function (x) { return x.id === id; })[0] || { id: id, name: id, svc: '' }; });
     var kh1 = $('.sub-hero h1'), klead = $('.sub-hero .lead');
-    if (kh1) kh1.textContent = '견적함 견적 요청';
-    if (klead) klead.textContent = 'ST&T 컨설턴트가 담으신 서비스를 직접 검토해 영업일 1일 이내에 소요기간과 견적서를 보내 드립니다. 요청만으로 계약·결제가 되지 않습니다. 회원으로 요청하면 마이페이지에서 견적 확인·계약 동의·착수 예약까지 이어집니다.';
-    document.title = '견적함 견적 요청 | ST&T';
+    if (kh1) kh1.textContent = '가입 없이 상담 요청';
+    if (klead) klead.textContent = '담당 컨설턴트가 연락드려 회사 상황과 필요한 범위를 확인합니다. 정식 견적서(금액·소요기간)는 사업자등록번호로 회원가입한 기업 회원에게 마이페이지에서 영업일 1일 이내에 보내 드립니다.';
+    document.title = '가입 없이 상담 요청 | ST&T';
+    var qsb = $('#quickSubmit'); if (qsb) qsb.hidden = true;
+    var cbz = $('#f-bizno'); if (cbz) { cbz.required = true; var cbl = $('label[for="f-bizno"]'); if (cbl && !$('i', cbl)) cbl.insertAdjacentHTML('beforeend', ' <i>*</i>'); }
     cItems.forEach(function (x) {
       (x.svc || '').split('|').forEach(function (v) { var el = v && $$('#svcPills input').filter(function (i) { return i.value === v; })[0]; if (el) el.checked = true; });
     });
     var cSize = ''; try { cSize = localStorage.getItem('stt_size') || ''; } catch (e) { /* 무시 */ }
-    if (cItems.length && !$('#f-msg').value) $('#f-msg').value = '[견적함 요청] ' + cItems.map(function (x) { return x.name; }).join(', ') + '\n상시 인원: ' + cSize + '\n사업장 수·위치: \n인증 범위(제품·서비스): \n희망 취득 시기: \n인증기관 심사비 견적도 함께: 예';
+    if (cItems.length && !$('#f-msg').value) $('#f-msg').value = '[견적함 상담] ' + cItems.map(function (x) { return x.name; }).join(', ') + '\n상시 인원: ' + cSize + '\n사업장 수·위치: \n인증 범위(제품·서비스): \n희망 취득 시기: \n인증기관 심사비 견적도 함께: 예';
     var cbox = $('#diagAttach');
     if (cbox && cItems.length) { cbox.hidden = false; cbox.textContent = '견적함에 담은 서비스: ' + cItems.map(function (x) { return x.name; }).join(', '); }
-    $('#submitBtn').textContent = '견적 요청하기';
+    $('#submitBtn').textContent = '상담 요청하기';
   }
   function quoteMsg() {
     var v = function (id) { return ($(id).value || '').trim(); };
@@ -1024,6 +1026,7 @@
     e.preventDefault();
     if (!checkStep1()) { goStep(1); return; }
     var biz = $('#f-bizno');
+    if (CARTMODE && !biz.value) { goStep(2); return err('상담 요청에는 사업자등록번호가 필요합니다.', biz); }
     if (biz.value && !bizOk(biz.value)) { goStep(2); return err('사업자등록번호를 확인해 주세요.', biz); }
     if (!$('#f-agree').checked) return err('개인정보 수집·이용에 동의해 주세요.');
 
