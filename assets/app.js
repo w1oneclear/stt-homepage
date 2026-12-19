@@ -173,15 +173,27 @@
       cards.forEach(function (c) {
         var k = norm(c.dataset.k);
         var okC = curCat === 'all' || (' ' + c.dataset.cat + ' ').indexOf(' ' + curCat + ' ') >= 0;
+        var okA = curArea === 'all' || ('|' + c.dataset.svc + '|').indexOf('|' + curArea + '|') >= 0;
         var okQ = !words.length || words.filter(function (w) { return k.indexOf(norm(w)) >= 0; }).length >= need;
-        c.hidden = !(okC && okQ); if (!c.hidden) n++;
+        c.hidden = !(okC && okQ && okA); if (!c.hidden) n++;
       });
-      $('#shopTitle').textContent = words.length ? '"' + q.value.trim() + '" 검색 결과' : (curCat === 'all' ? '전체 서비스' : catName[curCat]);
+      $('#shopTitle').textContent = words.length ? '"' + q.value.trim() + '" 검색 결과' : (curCat !== 'all' ? catName[curCat] : (curArea !== 'all' ? areaName + ' 서비스' : '전체 서비스'));
       $('#shopCnt').textContent = n + '개';
       $('#shopEmpty').hidden = n > 0;
       var ask = $('#shopAsk');
       if (ask) ask.href = ask.getAttribute('href').split('?')[0] + '?mode=q' + (q.value.trim() ? '&q=' + encodeURIComponent(q.value.trim()) : '');
     };
+    var areas = $$('.sa'), curArea = 'all', areaName = '';
+    var setArea = function (b) {
+      curArea = b ? b.dataset.area : 'all'; areaName = b ? b.firstChild.textContent : '';
+      areas.forEach(function (x) { var on = x.dataset.area === curArea; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    };
+    areas.forEach(function (b) {
+      b.addEventListener('click', function () {
+        q.value = ''; $$('.kw').forEach(function (k) { k.classList.remove('is-on'); });
+        setCat('all'); setArea(b); apply(); ga('select_content', { content_type: 'shop_area', item_id: b.dataset.area });
+      });
+    });
     var setCat = function (id) {
       curCat = id;
       cats.forEach(function (b) { var on = b.dataset.cat === id; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -190,16 +202,16 @@
     cats.forEach(function (b) {
       b.addEventListener('click', function () {
         q.value = ''; $$('.kw').forEach(function (k) { k.classList.remove('is-on'); });
-        setCat(b.dataset.cat); apply(); ga('select_content', { content_type: 'shop_category', item_id: b.dataset.cat });
+        setArea(null); setCat(b.dataset.cat); apply(); ga('select_content', { content_type: 'shop_category', item_id: b.dataset.cat });
         var sb = $('.shop-bar'); if (sb && sb.getBoundingClientRect().top > innerHeight * 0.7) toList();
       });
     });
-    q.addEventListener('input', function () { setCat('all'); apply(); });
+    q.addEventListener('input', function () { setCat('all'); setArea(null); apply(); });
     q.form.addEventListener('submit', function (e) { e.preventDefault(); apply(); toList(); if (q.value.trim()) ga('search', { search_term: q.value.trim() }); q.blur(); });
     $$('.kw').forEach(function (k) {
       k.addEventListener('click', function () {
         $$('.kw').forEach(function (x) { x.classList.toggle('is-on', x === k); });
-        q.value = k.dataset.q; setCat('all'); apply(); toList(); ga('search', { search_term: k.dataset.q });
+        q.value = k.dataset.q; setCat('all'); setArea(null); apply(); toList(); ga('search', { search_term: k.dataset.q });
       });
     });
     apply();

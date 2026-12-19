@@ -1561,3 +1561,13 @@ body.has-cart .fbar{bottom:84px}
 .shop-free{display:inline-block;margin:10px 0 4px;font-size:16px;font-weight:800;color:var(--y);text-decoration:none}
 .shop-free:hover{text-decoration:underline}
 @media (max-width:640px){.shop-free{font-size:14.5px}}
+
+/* 서비스 분야 탭 (2026-12-19) */
+.shop-area{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 0}
+.sa{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line,#dfe3ea);background:#fff;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer;transition:.15s}
+.sa span{font-size:12px;font-weight:700;color:var(--ink-3)}
+.sa:hover{border-color:var(--navy,#141421)}
+.sa.is-on{background:var(--navy,#141421);border-color:var(--navy,#141421);color:#fff}
+.sa.is-on span{color:var(--y)}
+.shop-area + .shop-bar{margin-top:14px}
+@media (max-width:640px){.shop-area{flex-wrap:nowrap;overflow-x:auto;margin:20px -16px 0;padding:0 16px 4px;scrollbar-width:none}.shop-area::-webkit-scrollbar{display:none}.sa{flex:0 0 auto;padding:8px 14px;font-size:14px}}

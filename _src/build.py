@@ -1134,6 +1134,19 @@ def shop_card(x, root, pkg=False):
         badge, root, x['url'], esc(x['name']), esc(x['desc']), own, esc(x['for']), inc, root, x['url'], esc(period), pr)
 
 
+SHOP_AREAS = [('all', '전체'), ('ISO', 'ISO 인증'), ('AEO 공인', 'AEO 공인'), ('공급망 Trace', '공급망 관리'), ('CBAM', 'EU CBAM'), ('ESG', 'ESG'), ('해외인증', '해외인증')]
+
+
+def shop_areas_html():
+    """서비스 분야 탭: 카드 data-svc 기준으로 걸러 봄 (대표님 2026-12-19)"""
+    allc = SHOP['items'] + SHOP['pkgs']
+    def cnt(a):
+        if a == 'all': return len(allc)
+        return sum(1 for x in allc if a in ([x['svc']] if 'svc' in x else [SHOP_IDX[i]['svc'] for i in x['items']]))
+    return ''.join('<button type="button" class="sa%s" data-area="%s" aria-pressed="%s">%s<span>%d</span></button>' % (
+        ' is-on' if a == 'all' else '', esc(a), 'true' if a == 'all' else 'false', esc(n), cnt(a)) for a, n in SHOP_AREAS if cnt(a))
+
+
 def shop_sizes_html():
     return ''.join('<button type="button" class="sz%s" data-f="%s" aria-pressed="%s">%s</button>' % (
         ' is-on' if i == SHOP.get('size_default', 1) else '', f, 'true' if i == SHOP.get('size_default', 1) else 'false', esc(n))
@@ -1387,7 +1400,7 @@ def render(name, body=None):
                 care_login_txt='로그인' if cfg.get('care_api_url') else '체험 화면 둘러보기',
                 care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다.' + ('' if cfg.get('care_api_url') else ' 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).') + '</p>',
                 care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
-                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), shop_cats=shop_cats_html(root), shop_items=shop_items_html(root), shop_pop=shop_pop_html(), shop_sizes=shop_sizes_html(), shop_note=esc(SHOP['price_note']) if SHOP.get('show_price') else '금액은 회사 규모·범위에 맞춰 견적으로 안내', ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), shop_cats=shop_cats_html(root), shop_items=shop_items_html(root), shop_pop=shop_pop_html(), shop_sizes=shop_sizes_html(), shop_areas=shop_areas_html(), shop_note=esc(SHOP['price_note']) if SHOP.get('show_price') else '금액은 회사 규모·범위에 맞춰 견적으로 안내', ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
