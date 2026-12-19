@@ -1122,7 +1122,7 @@ def shop_card(x, root, pkg=False):
         pn = x.get('pn', '')
     own = '<p class="pc-own"><b>ST&amp;T 직접 수행</b>%s</p>' % ('<a href="%sguarantee/#result-guarantee">인증 성과 보장</a>' % root if gt else '<span>중개 없이 담당 컨설턴트가 끝까지</span>')
     save = ''
-    pr = ('<p class="pp">%s<small>예상</small><s class="pp-v">%s</s>%s</p>' % (save, shop_won(price), '<span class="pp-n">%s%s<a class="pp-g" href="%sguarantee/#quote-match">견적 비교 보장 &gt;</a></span>' % (esc(pn), ' · ' if pn else '', root))) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
+    pr = ('<p class="pp">%s<small>예상</small><b class="pp-v">%s</b>%s</p>' % (save, shop_won(price), '<span class="pp-n">%s%s<a class="pp-g" href="%sguarantee/#quote-match">견적 비교 보장 &gt;</a></span>' % (esc(pn), ' · ' if pn else '', root))) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
     hub = '|'.join(sorted(set(SHOP_HUB.get(v, 'iso') for v in svc)))
     return ('<article class="pc%s" data-cat="%s" data-k="%s" data-id="%s" data-svc="%s" data-hub="%s" data-name="%s"%s>'
             '<div class="pc-top">%s</div><h3><a href="%s%s">%s</a></h3><p class="pc-d">%s</p>%s'
