@@ -241,15 +241,23 @@ function notifyAdmin_(ticket, row) {
 
 function replyApplicant_(ticket, f) {
   const C = CONFIG.COMPANY;
+  // 홈 견적함·견적 비교 신청은 "영업일 1일 이내 소요기간·견적 회신" 약속 문구로 안내 (2026-12-19 대표님)
+  const isQuote = /^\[(견적함 요청|견적 비교 신청)\]/.test(String(f.message || ''));
+  const items = isQuote ? String(f.message).split('\n')[0].replace(/^\[[^\]]+\]\s*/, '') : '';
   const opt = {
     to: f.email,
     name: 'ST&T',
-    subject: '[ST&T] 상담신청이 접수되었습니다 (' + ticket + ')',
+    subject: '[ST&T] ' + (isQuote ? '견적 요청' : '상담신청') + '이 접수되었습니다 (' + ticket + ')',
     htmlBody:
       '<div style="font-family:sans-serif;font-size:14px;line-height:1.7;color:#141421">' +
       '<p>' + esc_(f.name) + '님, 안녕하세요. ST&amp;T입니다.</p>' +
-      '<p><b>' + esc_(f.company) + '</b>의 상담신청(' + ticket + ')이 정상 접수되었습니다.<br>' +
-      '담당 컨설턴트가 영업일 기준 1일 이내에 연락드리겠습니다.</p>' +
+      (isQuote
+        ? '<p><b>' + esc_(f.company) + '</b>의 견적 요청(' + ticket + ')이 정상 접수되었습니다.<br>' +
+          '요청 서비스: ' + esc_(items) + '<br>' +
+          'ST&amp;T 컨설턴트가 직접 검토해 <b>영업일 기준 1일 이내에 소요기간과 견적서</b>를 보내 드립니다. ' +
+          '상시 인원·사업장 수·현재 문서 수준을 알려 주시면 더 정확한 견적을 드릴 수 있습니다.</p>'
+        : '<p><b>' + esc_(f.company) + '</b>의 상담신청(' + ticket + ')이 정상 접수되었습니다.<br>' +
+          '담당 컨설턴트가 영업일 기준 1일 이내에 연락드리겠습니다.</p>') +
       '<p>관심서비스: ' + esc_(list_(f.services)) + '</p>' +
       '<p style="color:#666">급한 문의는 ' + C.tel + ' (' + C.hours + ')로 연락 주세요.</p>' +
       '<p>ST&amp;T 주식회사 | Sustainable Trade &amp; Trace</p></div>'
