@@ -1,6 +1,6 @@
 {
   "_help": "공고·지원사업(/notices/) 원고. type: notice(중요 공고·규제 변화) 또는 program(정부지원사업). region: us(미국)·cn(중국)·eu(EU)·kr(국내)·global(기타). cat: aeo·iso·esg·trace·cbam·global·trade(수출 일반). deadline: 신청 마감일(YYYY-MM-DD, 없으면 비움), deadline_text: 마감 표시 문구(예: 예산 소진 시까지). 지난 마감 지원사업은 화면에서 자동으로 '마감'으로 내려갑니다. 전문을 옮기지 말고 요약과 원문 링크만 둡니다. 관세·통관 자문으로 읽히는 표현은 쓰지 않습니다. featured: true인 공고는 홈 메인에 우선 노출(3건 이내 권장).",
-  "updated": "2026-12-14",
+  "updated": "2026-12-21",
   "cats": [
     {
       "id": "aeo",
@@ -39,6 +39,37 @@
     }
   ],
   "items": [
+    {
+      "id": "us-cbp-foreign-ior-ctpat",
+      "type": "notice",
+      "region": "us",
+      "cat": "aeo",
+      "title": "미국 CBP, 외국 수입자(IOR) 통관에 CTPAT 요건 적용: 2027년 1월 5일 시행",
+      "org": "미국 관세국경보호청(CBP)",
+      "date": "2026-12-14",
+      "deadline": "2027-01-05",
+      "deadline_text": "시행",
+      "summary": "CBP 잠정최종규칙(CBP Dec. 26-19)에 따라 2027년 1월 5일부터 미국 법인이 아닌 '외국 수입자(Foreign Importer of Record)'는 스스로 CTPAT(미국 AEO) 검증을 받았거나 CTPAT 검증을 받은 관세사를 통해야만 수입 통관을 할 수 있습니다. 모든 수입신고에 미국 수입자 여부 신고도 필요합니다. 12월 11일 공지로 2027년 5월 5일까지는 요건 미충족 시 반려 대신 경고만 하는 유예가 주어졌습니다.",
+      "point": "한국 본사가 직접 미국 수입자(IOR)가 되어 DDP 조건 등으로 수출하고 있다면, 거래 관세사의 CTPAT 검증 여부를 지금 확인하고 5월 이후를 대비해 자사 CTPAT 가입이나 미국 현지 법인·바이어 명의 수입으로의 전환을 검토해 보세요. 한국 AEO 공인은 공급망 보안 체계를 갖추는 출발점이 됩니다.",
+      "src": "EY Global Tax News(2026.12.14), CBP 공지 CSMS #70652318",
+      "url": "https://globaltaxnews.ey.com/news/2026-2653-us-cbp-announces-transition-flexibility-for-foreign-importer-of-record-rule-ace-to-issue-warnings-rather-than-rejections-through-5-may-2027",
+      "featured": true
+    },
+    {
+      "id": "us-cbp-supply-chain-disclosure",
+      "type": "notice",
+      "region": "us",
+      "cat": "trace",
+      "title": "미국 CBP '공급망 가시성' 수입신고 강화안: 원재료 원산지·제조사 정보 요구 검토, 의견 1월 15일까지",
+      "org": "미국 관세국경보호청(CBP)",
+      "date": "2026-12-02",
+      "deadline": "2027-01-15",
+      "deadline_text": "의견 제출 마감",
+      "summary": "CBP가 수입신고 때 수출국 수출신고서·원산지증명서 등 수출 서류, 제조사·수출자 식별번호(D-U-N-S·LEI 등), 모델 번호 같은 제품 식별 정보, 원재료 원산지 증빙까지 받는 방안을 검토하는 사전 입법예고(ANPRM)를 냈습니다. 의견 제출 기한은 12월 1일에서 2027년 1월 15일로 45일 연장됐습니다.",
+      "point": "규칙이 확정되면 미국 바이어가 한국 공급사에 원재료 원산지와 제조 이력 자료를 더 자세히 요구하게 됩니다. UFLPA 대응과 함께 협력사별 원산지·추적 자료를 지금부터 정리해 두면 대응이 쉬워집니다.",
+      "src": "미 연방관보 FR Doc 2026-17926(2026.9.2), Morgan Lewis(2026.12.2, 기한 연장)",
+      "url": "https://www.federalregister.gov/documents/2026/09/02/2026-17926/heightened-import-disclosures-for-supply-chain-visibility"
+    },
     {
       "id": "cbam-downstream-2028",
       "type": "notice",
@@ -307,11 +338,11 @@
       "org": "중소벤처기업부",
       "date": "2026-12-11",
       "deadline": "",
-      "deadline_text": "12월부터 사업별 순차 모집",
-      "summary": "중기부가 2027년 수출지원사업을 통합 공고했습니다. 수출바우처 예산은 1,502억원에서 3,137억원으로 늘고, 수출기반바우처(기업당 2,000만원, 최대 4,000만원, 보조율 80%, 2027년 3월 첫 모집)와 수출성장패키지(기업당 0.5억~1.2억원, 12월 모집 예정)로 개편됩니다. 해외 수출규제 대응 예산도 175억원에서 279억원으로 늘고, 소비재 해외인증 지원은 수시 접수로 바뀝니다.",
+      "deadline_text": "12월 수출성장패키지부터 사업별 순차 접수",
+      "summary": "중기부가 2027년 수출지원사업 17개를 통합 공고했습니다. 수출바우처 예산은 1,502억원에서 3,137억원으로 늘고, 수출성장패키지(2,137억원, 약 3,000개사, 기업당 0.5억~1.2억원)는 12월과 2027년 4월, 수출기반바우처(1,000억원, 기업당 2,000만원·최대 4,000만원, 보조율 80%)는 2027년 3월과 6월에 접수합니다. 해외 수출규제 대응 지원(279억원)은 1·5·8월에 모집하고, 소비재 해외인증 지원은 수시 접수로 바뀝니다.",
       "point": "해외인증(CE·FDA 등)·ISO·컨설팅 비용을 바우처로 쓰려면 사업별 모집 시기가 다르니, 신청할 사업과 필요한 인증 항목을 1~3월 공고 전에 정리해 두세요.",
-      "src": "코스인(2026.12.12), 중소벤처기업부 통합공고(2026.12.11)",
-      "url": "https://www.cosinkorea.com/news/article.html?no=58922"
+      "src": "기업마당 「2027년 중소기업 수출지원사업 통합공고」(2026.12.11)",
+      "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128349"
     },
     {
       "id": "kcs-aeo-benefit-2026",
