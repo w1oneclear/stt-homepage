@@ -1,7 +1,7 @@
 {
  "_help": "홈 첫 화면 '상황별로 고르는 인증 스토어' 데이터. cats: 상황별 아이콘(id, 이름, 아이콘 키). items: 상품 카드. price: 직원 11~30명·사업장 1곳·신규 기준 예상 시작가(만원, estimate.json base x 0.85, VAT·인증기관 심사비 별도). show_price=false 이면 금액 대신 '예상 견적 받기'만 표시. svc: 상담폼 관심서비스 값. k: 검색어(동의어). 패키지(pkg)는 items 를 묶고 ISO 통합 할인만 반영. sc: 직원 수 규모 계수 적용 여부(estimate.json scale). gt: 인증 성과 보장 대상(ISO·AEO 신규·갱신). sizes: 직원 수 구간과 계수(estimate.json sizes와 같게).",
  "show_price": true,
- "price_note": "ST&T 컨설팅비 예상 시작가(중소기업·사업장 1곳·직원 10명 기준) · VAT 별도",
+ "price_note": "ST&T 컨설팅비 시작가(직원 10명 이하·사업장 1곳 기준) · VAT 별도 · 직원 수·사업장 수·인증 범위에 따라 달라집니다",
  "cats": [
   {
    "id": "all",

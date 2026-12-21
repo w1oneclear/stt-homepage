@@ -1573,3 +1573,30 @@ body.has-cart .fbar{bottom:84px}
 @media (max-width:640px){.shop-area{flex-wrap:nowrap;overflow-x:auto;margin:20px -16px 0;padding:0 16px 4px;scrollbar-width:none}.shop-area::-webkit-scrollbar{display:none}.sa{flex:0 0 auto;padding:8px 14px;font-size:14px}}
 .shop-free small{font-size:.8em;font-weight:600;color:rgba(255,255,255,.7)}
 p.shop-free{display:block}
+/* 예상견적 바로 받기 (2026-12-21): 연락처를 남기면 화면·메일로 */
+.shop-est{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.shop-est-t{font-size:15px;color:var(--ink-2);flex:1 1 420px}.shop-est-t b{color:var(--ink)}
+.shop-est .shop-promise{flex-basis:100%;margin:0}
+.cart-mem{font-weight:700}
+.est-modal{position:fixed;inset:0;z-index:200;background:rgba(20,20,33,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.est-modal[hidden]{display:none}
+body.est-on{overflow:hidden}
+.est-box{position:relative;background:#fff;border-radius:18px;width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:28px 28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.est-box h2{font-size:22px;font-weight:800;margin:4px 0 12px;letter-spacing:-.01em}
+.est-box h2 small{font-size:13px;font-weight:600;color:var(--ink-3);margin-left:4px}
+.est-x{position:absolute;top:10px;right:14px;font-size:28px;line-height:1;background:none;border:0;color:var(--ink-3);cursor:pointer}
+.est-items{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 14px}
+.est-items li{background:var(--tint);color:var(--blue-t);font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px}
+.est-box .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.est-box .fld{margin-bottom:10px}.est-box label{font-size:13px;font-weight:700}
+.est-box input:not([type=checkbox]),.est-box select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:4px;background:#fff}
+.est-agree{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:4px 0 8px}.est-agree a{color:var(--blue-t)}
+.est-err{color:#B23A0B;font-size:13px;min-height:1em;margin:0 0 6px}
+.est-note{font-size:12.5px;color:var(--ink-3);margin:10px 0 0;line-height:1.6}
+.est-cond{font-size:14px;color:var(--ink-2);margin:0 0 10px}
+.est-tb{width:100%;border-collapse:collapse;font-size:14px}
+.est-tb th,.est-tb td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+.est-tb th{font-size:12.5px;color:var(--ink-3);font-weight:700}
+.est-tb td:nth-child(2){font-weight:800;white-space:nowrap}
+.est-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:640px){.est-box{padding:22px 18px 18px}.est-box .row2{grid-template-columns:1fr;gap:0}.est-box h2{font-size:19px}.cart-mem{display:none}}
