@@ -216,30 +216,7 @@
     });
     apply();
 
-    /* 직원 수별 예상 견적 (estimate.json 규모 계수, 50만원 단위 반올림) */
     var r50 = function (v) { return Math.round(v / 50) * 50; };
-    var wonTxt = function (v) { return v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '억원~' : v.toLocaleString('ko-KR') + '만원~'; };
-    var szs = $$('.sz'), SIZE_KEY = 'stt_size', size = { f: 1, label: '' };
-    var reprice = function () {
-      cards.forEach(function (c) {
-        var v = $('.pp-v', c); if (!v) return;
-        if (c.dataset.parts) {
-          var sum = c.dataset.parts.split('|').reduce(function (s, p) { var a = p.split(':'); return s + r50(+a[0] * (a[1] === '1' ? size.f : 1)); }, 0);
-          var disc = +c.dataset.disc || 0, now = r50(sum * (1 - disc)), was = $('.pp-was', c);
-          v.textContent = wonTxt(now);
-          if (was && disc) { was.hidden = false; was.textContent = '개별 ' + sum.toLocaleString('ko-KR') + '만원'; }
-        } else v.textContent = wonTxt(r50(+c.dataset.p * (c.dataset.sc === '1' ? size.f : 1)));
-      });
-      var note = $('.shop-note'); if (note && size.label) note.textContent = note.textContent.replace(/^ST&T 컨설팅비 예상 시작가\([^)]*\)/, 'ST&T 컨설팅비 예상 시작가(중소기업·사업장 1곳·직원 ' + size.label + ')');
-    };
-    var setSize = function (b) {
-      szs.forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-      size = { f: +b.dataset.f, label: b.textContent }; reprice();
-      try { localStorage.setItem(SIZE_KEY, size.label); } catch (e) { /* 무시 */ }
-    };
-    szs.forEach(function (b) { b.addEventListener('click', function () { setSize(b); ga('select_content', { content_type: 'shop_size', item_id: b.textContent }); }); });
-    var savedSize = ''; try { savedSize = localStorage.getItem(SIZE_KEY) || ''; } catch (e) { /* 무시 */ }
-    setSize(szs.filter(function (b) { return b.textContent === savedSize; })[0] || szs.filter(function (b) { return b.classList.contains('is-on'); })[0] || szs[0]);
 
     /* 견적함 */
     var CART_KEY = 'stt_cart', cart = [];
@@ -269,10 +246,82 @@
     };
     cards.forEach(function (c) {
       $('.pc-add', c).addEventListener('click', function () { if (has(c.dataset.id)) drop(c.dataset.id); else add(c); save(); paint(); });
-      $('.pc-now', c).addEventListener('click', function () { add(c); save(); ga('begin_checkout', { items: [{ item_id: c.dataset.id, item_name: c.dataset.name }] }); location.href = cgo.href; });
+      $('.pc-now', c).addEventListener('click', function () { estOpen([c]); });
+    });
+
+    /* 예상견적: 회사명·담당자·연락처를 남기면 직원 수·사업장 수 기준 금액을 화면·메일로 (상담 시트 기록) */
+    var EST_KEY = 'stt_est_lead', em = $('#estModal'), eLast = null, eCards = [];
+    var byId = function (id) { return cards.filter(function (c) { return c.dataset.id === id; })[0]; };
+    var won = function (v) { return v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '억' : v.toLocaleString('ko-KR') + '만'; };
+    var siteF = function (n) { return [1, 1, 1.2, 1.35, 1.5][Math.min(+n || 1, 4)]; };
+    var calc = function (c, f, sf) {
+      var one = function (p, sc) { return r50(p * (sc ? f : 1) * (sc ? sf : 1)); };
+      if (c.dataset.parts) {
+        var sum = c.dataset.parts.split('|').reduce(function (t, x) { var a = x.split(':'); return t + one(+a[0], a[1] === '1'); }, 0);
+        return r50(sum * (1 - (+c.dataset.disc || 0)));
+      }
+      return one(+c.dataset.p, c.dataset.sc === '1');
+    };
+    var period = function (c) { var m = $('.pc-meta span', c); return m ? m.textContent.replace(/^기간\s*/, '') : ''; };
+    var estOpen = function (list) {
+      eCards = list.filter(Boolean); if (!eCards.length) return;
+      eLast = document.activeElement;
+      $('#estItems').innerHTML = eCards.map(function (c) { return '<li>' + hesc(c.dataset.name) + '</li>'; }).join('');
+      var L = {}; try { L = JSON.parse(localStorage.getItem(EST_KEY) || '{}') || {}; } catch (e) { L = {}; }
+      ['company', 'name', 'phone', 'email'].forEach(function (k) { var el = $('#e-' + k); if (L[k] && !el.value) el.value = L[k]; });
+      if (L.size) { var o = $$('#e-size option').filter(function (x) { return x.textContent === L.size; })[0]; if (o) o.selected = true; }
+      if (L.sites) $('#e-sites').value = L.sites;
+      $('#estFormWrap').hidden = false; $('#estResult').hidden = true; $('#estErr').textContent = '';
+      em.hidden = false; document.body.classList.add('est-on');
+      setTimeout(function () { ($('#e-company').value ? $('#estSubmit') : $('#e-company')).focus(); }, 30);
+      ga('begin_checkout', { items: eCards.map(function (c) { return { item_id: c.dataset.id, item_name: c.dataset.name }; }) });
+    };
+    var estClose = function () { em.hidden = true; document.body.classList.remove('est-on'); if (eLast && eLast.focus) eLast.focus(); };
+    $('#estClose').addEventListener('click', estClose);
+    em.addEventListener('click', function (e) { if (e.target === em) estClose(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !em.hidden) estClose(); });
+    $('#estOpenAll').addEventListener('click', function () { estOpen(cart.length ? cart.map(function (x) { return byId(x.id); }) : cards.filter(function (c) { return !c.hidden && !c.classList.contains('pc-pkg'); }).slice(0, 1)); });
+    $('#cartEst').addEventListener('click', function () { estOpen(cart.map(function (x) { return byId(x.id); })); });
+    $('#e-phone').addEventListener('input', function (e) {
+      var d = e.target.value.replace(/\D/g, '').slice(0, 11), a = d.indexOf('02') === 0 ? 2 : 3, mid = d.length - a <= 7 ? 3 : 4;
+      e.target.value = [d.slice(0, a), d.slice(a, a + mid), d.slice(a + mid)].filter(Boolean).join('-');
+    });
+    $('#estForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = function (k) { return ($('#e-' + k).value || '').trim(); }, er = $('#estErr');
+      if (!v('company') || !v('name')) return (er.textContent = '회사명과 담당자명을 입력해 주세요.');
+      if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(v('phone'))) return (er.textContent = '연락처를 확인해 주세요.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return (er.textContent = '이메일을 확인해 주세요.');
+      if (!$('#e-agree').checked) return (er.textContent = '개인정보 수집·이용에 동의해 주세요.');
+      er.textContent = '';
+      var so = $('#e-size').selectedOptions[0], f = +so.value, sizeL = so.textContent, sites = v('sites'), sf = siteF(sites);
+      var rows = eCards.map(function (c) { var lo = calc(c, f, sf); return { c: c, lo: lo, hi: r50(lo * 1.2), per: period(c) }; });
+      var tlo = rows.reduce(function (t, r) { return t + r.lo; }, 0), thi = rows.reduce(function (t, r) { return t + r.hi; }, 0);
+      var cond = '직원 ' + sizeL + ' · 사업장 ' + $('#e-sites').selectedOptions[0].textContent;
+      var lines = rows.map(function (r) { return '- ' + r.c.dataset.name + ': ' + won(r.lo) + '~' + won(r.hi) + '원 (기간 ' + r.per + ')'; });
+      var msg = '[예상견적] ' + eCards.map(function (c) { return c.dataset.name; }).join(', ') + '\n조건: ' + cond + '\n' + lines.join('\n') +
+        '\n합계: ' + won(tlo) + '~' + won(thi) + '원 (VAT 별도, 인증기관 심사비·시험비 별도)';
+      var svcs = []; eCards.forEach(function (c) { c.dataset.svc.split('|').forEach(function (x) { if (x && svcs.indexOf(x) < 0) svcs.push(x); }); });
+      var btn = $('#estSubmit'); btn.disabled = true; btn.textContent = '계산 중...';
+      try { localStorage.setItem(EST_KEY, JSON.stringify({ company: v('company'), name: v('name'), phone: v('phone'), email: v('email'), size: sizeL, sites: sites })); localStorage.setItem('stt_size', sizeL); } catch (x) { /* 무시 */ }
+      postJSON({ company: v('company'), name: v('name'), phone: v('phone'), email: v('email'), services: svcs, message: msg.slice(0, 3000),
+        employees: sizeL, agree: true, website: v('hp'), source: (document.referrer || '').slice(0, 300) + ' | 예상견적' }, function (r) {
+        btn.disabled = false; btn.textContent = '예상견적 보기';
+        ga('generate_lead', { value: tlo * 10000, currency: 'KRW', items: eCards.map(function (c) { return { item_id: c.dataset.id, item_name: c.dataset.name }; }) });
+        var ok = r && r.ok;
+        $('#estResult').innerHTML = '<p class="kicker">' + hesc(v('company')) + ' 예상견적</p><h2>약 ' + won(tlo) + '~' + won(thi) + '원 <small>VAT 별도</small></h2>' +
+          '<p class="est-cond">' + hesc(cond) + ' 기준 · 준비~인증 취득까지 ST&amp;T 컨설팅비</p>' +
+          '<table class="est-tb"><thead><tr><th>서비스</th><th>예상 금액</th><th>기간</th></tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr><td>' + hesc(r.c.dataset.name) + '</td><td>' + won(r.lo) + '~' + won(r.hi) + '원</td><td>' + hesc(r.per) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<p class="est-note">인증기관 심사비·시험비는 별도이며, 문서 수준·인증 범위에 따라 달라질 수 있습니다. ' +
+          (ok ? hesc(v('email')) + '로도 보내 드렸고, 담당 컨설턴트가 확인 연락을 드립니다.' : '메일 발송이 늦어질 수 있어 이 화면을 저장해 두세요.') + '</p>' +
+          '<div class="est-acts"><a class="btn btn-y" href="' + cgo.getAttribute('href') + '">기업 회원으로 정식 견적 받기 (영업일 1일)</a><button type="button" class="btn btn-ghost" id="estBack">조건 바꿔 다시 계산</button></div>';
+        $('#estFormWrap').hidden = true; $('#estResult').hidden = false;
+        $('#estBack').addEventListener('click', function () { $('#estFormWrap').hidden = false; $('#estResult').hidden = true; });
+        eCards.forEach(function (c) { add(c); }); save(); paint();
+      });
     });
     $('#cartToggle').addEventListener('click', function () { var o = cpop.hidden; cpop.hidden = !o; this.setAttribute('aria-expanded', o ? 'true' : 'false'); });
-    cgo.addEventListener('click', function () { ga('begin_checkout', { items: cart.map(function (x) { return { item_id: x.id, item_name: x.name }; }) }); });
     paint();
   }
   var nList = $('#nList');

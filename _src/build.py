@@ -1122,7 +1122,7 @@ def shop_card(x, root, pkg=False):
         pn = x.get('pn', '')
     own = '<p class="pc-own"><b>ST&amp;T 직접 수행</b>%s</p>' % ('<a href="%sguarantee/#result-guarantee">인증 성과 보장</a>' % root if gt else '<span>중개 없이 담당 컨설턴트가 끝까지</span>')
     save = ''
-    pr = ('<p class="pp">%s<small>예상</small><b class="pp-v">%s</b>%s</p>' % (save, shop_won(price), '<span class="pp-n">%s%s<a class="pp-g" href="%sguarantee/#quote-match">견적 비교 보장 &gt;</a></span>' % (esc(pn), ' · ' if pn else '', root))) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
+    pr = ('<p class="pp">%s<small>시작가</small><b class="pp-v">%s</b>%s</p>' % (save, shop_won(price), '<span class="pp-n">%s%s<a class="pp-g" href="%sguarantee/#quote-match">견적 비교 보장 &gt;</a></span>' % (esc(pn), ' · ' if pn else '', root))) if sp else '<p class="pp"><b class="pp-q">맞춤 견적</b></p>'
     hub = '|'.join(sorted(set(SHOP_HUB.get(v, 'iso') for v in svc)))
     return ('<article class="pc%s" data-cat="%s" data-k="%s" data-id="%s" data-svc="%s" data-hub="%s" data-name="%s"%s>'
             '<div class="pc-top">%s</div><h3><a href="%s%s">%s</a></h3><p class="pc-d">%s</p>%s'
@@ -1153,6 +1153,12 @@ def shop_sizes_html():
         for i, (n, f) in enumerate(SHOP['sizes']))
 
 
+def shop_size_opts():
+    """예상견적 창의 직원 수 선택 (shop.json sizes 계수)"""
+    return ''.join('<option value="%s"%s>%s</option>' % (f, ' selected' if i == SHOP.get('size_default', 0) else '', esc(n))
+                   for i, (n, f) in enumerate(SHOP['sizes']))
+
+
 def shop_items_html(root):
     return ''.join(shop_card(p, root, True) for p in SHOP['pkgs']) + ''.join(shop_card(x, root) for x in SHOP['items'])
 
@@ -1181,7 +1187,7 @@ def shop_jsonld():
 def shop_llms():
     sp = SHOP.get('show_price')
     lines = ['', '## 상황별 인증·컨설팅 서비스 (홈 첫 화면, %s)' % (SHOP['price_note'] if sp else '맞춤 견적'),
-             '이용 방법: 서비스를 견적함에 담아 기업 회원(사업자등록번호 가입)으로 견적 요청(%smy/) → ST&T 컨설턴트가 영업일 1일 이내에 소요기간·견적서 회신(가입 없이 상담만 원하면 %scontact/?type=cart, 사업자등록번호 필수, 정식 견적서는 회원에게만) → 마이페이지에서 간이계약 전자 동의와 착수 예약(계좌이체·세금계산서, 카드 결제 링크, 지원사업 연계) → 진행 현황·사후관리. 모든 서비스는 중개가 아닌 ST&T 직접 수행이며, ISO 인증·AEO 신규 공인·갱신심사는 인증 성과 보장 대상입니다.' % (SITE, SITE)]
+             '이용 방법: 서비스 카드에는 시작가(직원 10명 이하·사업장 1곳 기준)만 공개 → 견적함에 담고 회사명·담당자·연락처를 남기면 직원 수·사업장 수에 맞춘 예상견적을 화면과 메일로 바로 제공 → 정식 견적은 기업 회원(사업자등록번호 가입)으로 요청(%smy/) → ST&T 컨설턴트가 영업일 1일 이내에 소요기간·견적서 회신(가입 없이 상담만 원하면 %scontact/?type=cart, 사업자등록번호 필수, 정식 견적서는 회원에게만) → 마이페이지에서 간이계약 전자 동의와 착수 예약(계좌이체·세금계산서, 카드 결제 링크, 지원사업 연계) → 진행 현황·사후관리. 모든 서비스는 중개가 아닌 ST&T 직접 수행이며, ISO 인증·AEO 신규 공인·갱신심사는 인증 성과 보장 대상입니다.' % (SITE, SITE)]
     cn = dict((c['id'], c['name']) for c in SHOP['cats'])
     for x in SHOP['items']:
         lines.append('- [%s](%s%s): %s. 추천: %s. 상황: %s. 포함: %s. 기간 %s.%s' % (
@@ -1400,7 +1406,7 @@ def render(name, body=None):
                 care_login_txt='로그인' if cfg.get('care_api_url') else '체험 화면 둘러보기',
                 care_pre_note='' if CARE_LIVE else '<p class="care-pre">정식 오픈 준비 중입니다. 지금은 사전 신청을 받고 있으며, 오픈 후 14일 무료 체험을 안내해 드립니다.' + ('' if cfg.get('care_api_url') else ' 체험 화면은 예시 회사로 바로 둘러볼 수 있습니다(입력 내용은 저장되지 않음).') + '</p>',
                 care_secs=care_secs_html(), care_tasks=care_tasks_html(), care_plans=care_plans_html(root), care_faq=faq_html(CFAQ),
-                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), shop_cats=shop_cats_html(root), shop_items=shop_items_html(root), shop_pop=shop_pop_html(), shop_sizes=shop_sizes_html(), shop_areas=shop_areas_html(), shop_note=esc(SHOP['price_note']) if SHOP.get('show_price') else '금액은 회사 규모·범위에 맞춰 견적으로 안내', ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
+                ind_cards=''.join(ind_card(x, root) for x in IND['items']), tool_cards=tools_home_html(root), shop_cats=shop_cats_html(root), shop_items=shop_items_html(root), shop_pop=shop_pop_html(), shop_sizes=shop_sizes_html(), shop_size_opts=shop_size_opts(), shop_areas=shop_areas_html(), shop_note=esc(SHOP['price_note']) if SHOP.get('show_price') else '금액은 회사 규모·범위에 맞춰 견적으로 안내', ind_links=''.join('<a href="%sindustry/%s/" class="chip">%s <b>가이드</b></a>' % (root, x['id'], esc(x['name'])) for x in IND['items']))
     body = gate(body)
     body = re.sub(r'\{\{(\w+)\}\}', lambda m: subs[m.group(1)], body)
     body = body.replace('{{ROOT}}', root)
