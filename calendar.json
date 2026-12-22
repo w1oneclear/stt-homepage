@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "site": "https://stnt.co.kr/",
  "events": [
   {
@@ -109,6 +109,18 @@
    "path": "diagnosis/#rc-us-301",
    "src": "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural",
    "url": "https://stnt.co.kr/diagnosis/#rc-us-301"
+  },
+  {
+   "d": "2027-01-08",
+   "title": "2027년 산업부 수출바우처 참여기업 모집: 949억원, 산업바우처 기업당 최대 2억원: 18시 신청 마감",
+   "name": "2027년 산업부 수출바우처 참여기업 모집: 949억원, 산업바우처 기업당 최대 2억원",
+   "what": "18시 신청 마감",
+   "region": "국내",
+   "kind": "prog",
+   "desc": "산업통상부와 KOTRA가 '산업바우처'와 '긴급대응바우처'로 구성된 2027년 수출바우처 참여기업을 모집합니다. 총예산은 역대 최대인 949억원입니다. 산업바우처(525억원)는 첨단제조·K-소비재·서비스·디지털·기후·에너지 분야 중소·중견기업 1,000개사 이상을 지원하며, 기업당 한도가 1억원에서 최대 2억원으로 오르고 면접 폐지로 선정 기간이 30일로 줄었습니다(선정 2월 12일). KOTRA 현지 무역관 연계 서비스와 업종별 패키지 메뉴판이 새로 생기고, 졸업제는 6년에서 5년으로 바뀝니다. 긴급대응바우처(424억원)는 관세·비관세 등 통상 애로 대응에 기업당 최대 1억 5천만원을 지원하며, 이번 모집 이후 2027년 4월·6월에도 수시로 접수합니다. 사업 기간은 2027년 2월 1일부터 2028년 1월 31일까지입니다.",
+   "path": "notices/#motir-voucher-2027-recruit",
+   "src": "https://www.exportvoucher.com/",
+   "url": "https://stnt.co.kr/notices/#motir-voucher-2027-recruit"
   },
   {
    "d": "2027-01-10",
@@ -426,6 +438,15 @@
    "date": "2026-05-06",
    "deadline": "2026-12-31",
    "url": "https://stnt.co.kr/notices/#keco-cbam-consulting-2026-2"
+  },
+  {
+   "id": "motir-voucher-2027-recruit",
+   "type": "program",
+   "title": "2027년 산업부 수출바우처 참여기업 모집: 949억원, 산업바우처 기업당 최대 2억원",
+   "summary": "산업통상부와 KOTRA가 '산업바우처'와 '긴급대응바우처'로 구성된 2027년 수출바우처 참여기업을 모집합니다. 총예산은 역대 최대인 949억원입니다. 산업바우처(525억원)는 첨단제조·K-소비재·서비스·디지털·기후·에너지 분야 중소·중견기업 1,000개사 이상을 지원하며, 기업당 한도가 1억원에서 최대 2억원으로 오르고 면접 폐지로 선정 기간이 30일로 줄었습니다(선정 2월 12일). KOTRA 현지 무역관 연계 서비스와 업종별 패키지 메뉴판이 새로 생기고, 졸업제는 6년에서 5년으로 바뀝니다. 긴급대응바우처(424억원)는 관세·비관세 등 통상 애로 대응에 기업당 최대 1억 5천만원을 지원하며, 이번 모집 이후 2027년 4월·6월에도 수시로 접수합니다. 사업 기간은 2027년 2월 1일부터 2028년 1월 31일까지입니다.",
+   "date": "2026-12-21",
+   "deadline": "2027-01-08",
+   "url": "https://stnt.co.kr/notices/#motir-voucher-2027-recruit"
   },
   {
    "id": "voucher-2027-package",
