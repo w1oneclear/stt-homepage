@@ -1600,3 +1600,8 @@ body.est-on{overflow:hidden}
 .est-tb td:nth-child(2){font-weight:800;white-space:nowrap}
 .est-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media (max-width:640px){.est-box{padding:22px 18px 18px}.est-box .row2{grid-template-columns:1fr;gap:0}.est-box h2{font-size:19px}.cart-mem{display:none}}
+/* 동종업 확인·이용 제한 */
+.my-review{margin:0 0 18px}
+.my-tr-warn td{background:#fff8e1}
+.my-limited{max-width:none;min-height:320px}
+.my-limited .btn{margin-top:12px}
