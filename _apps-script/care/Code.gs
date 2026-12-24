@@ -24,6 +24,7 @@
  */
 
 const CARE = {
+  VERSION: '2026-12-24 등록증 판독', // 관리자 화면 맨 위에 표시: 새 버전 배포 확인용
   SESSION_DAYS: 30,
   OTP_MIN: 10,
   MAX_FILE_MB: 10,
@@ -85,7 +86,8 @@ function limitOf_(co) {
   const v = String(co[20] || '');
   if (v === '허용') return '';
   if (v) return v;
-  return RIVAL_NAME.test(String(co[1] || '')) ? (NAME_MODE === 'block' ? '제한' : '확인') : '';
+  // 'review' 모드에선 가입할 때만 표시하고(저장값), 이미 가입·이용 중인 회사는 회사명만으로 막지 않음
+  return NAME_MODE === 'block' && RIVAL_NAME.test(String(co[1] || '')) ? '제한' : '';
 }
 
 function route_(q) {
@@ -337,6 +339,7 @@ function meGet_(me) {
     certs: certs, inputs: inputs,
     svcs: rows_('svc').filter(function (r) { return r[1] === me.cid; }).map(svcObj_),
     card: !!props_().getProperty('TOSS_SECRET_KEY'),
+    apiVer: CARE.VERSION,
     kb: !plan_(co).free && !limitOf_(co) ? { guide: schema_().guide || {} } : null
   };
 }
@@ -958,11 +961,11 @@ function adminList_(me) {
   if (!me.admin) return { ok: false, message: '관리자만 볼 수 있습니다.' };
   const users = rows_('user'), certs = rows_('cert'), pays = rows_('pay');
   return {
-    ok: true,
+    ok: true, apiVer: CARE.VERSION,
     companies: rows_('company').map(function (r) {
       const own = users.filter(function (u) { return u[3] === r[0] && u[4] === 'owner'; })[0];
       return { id: r[0], name: r[1], bizNo: r[2], plan: r[5], status: r[6], trialEnd: ymd_(r[7]), end: ymd_(r[8]), cycle: r[9], method: r[10], joined: ymd_(r[11]),
-        owner: own ? own[1] + ' ' + own[0] : '', taxEmail: r[13], ceo: r[15], addr: r[16], bizType: r[17], bizItem: r[18], taxContact: r[19], industry: r[3], limit: limitOf_(r), limitSet: r[20] || '', bizFile: bizLink_(r[22]), bizText: r[23] || '', limitWhy: r[21] || (limitOf_(r) && !r[20] ? '자동: 회사명에 컨설턴트·컨설팅 등 포함' : ''), certs: certs.filter(function (c) { return c[1] === r[0]; }).map(function (c) { return c[2]; }).join(', ') };
+        owner: own ? own[1] + ' ' + own[0] : '', taxEmail: r[13], ceo: r[15], addr: r[16], bizType: r[17], bizItem: r[18], taxContact: r[19], industry: r[3], limit: limitOf_(r), limitSet: r[20] || '', bizFile: bizLink_(r[22]), bizText: r[23] || '', limitWhy: r[21] || '', certs: certs.filter(function (c) { return c[1] === r[0]; }).map(function (c) { return c[2]; }).join(', ') };
     }),
     requests: pays.filter(function (p) { return p[6] === '신청'; }).map(function (p) { return { at: ymd_(p[0]), cid: p[1], plan: p[2], cycle: p[3], amount: p[4], row: p._row }; }),
     svcs: rows_('svc').filter(function (r) { return r[6] !== '완료' || ymd_(r[8]) >= ymd_(new Date(Date.now() - 30 * 864e5)); }).map(function (r) { const o = svcObj_(r); o.cid = r[1]; o.by = r[4]; return o; }),
