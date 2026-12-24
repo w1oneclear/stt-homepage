@@ -1605,3 +1605,6 @@ body.est-on{overflow:hidden}
 .my-tr-warn td{background:#fff8e1}
 .my-limited{max-width:none;min-height:320px}
 .my-limited .btn{margin-top:12px}
+/* 체험 시작: 사업자등록증 */
+.my-bizup{margin:6px auto 16px;max-width:680px}
+.my-bizup label{display:flex;flex-direction:column;align-items:center;gap:8px}
