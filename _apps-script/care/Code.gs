@@ -34,7 +34,7 @@ const CARE = {
 };
 
 const TABS = {
-  company: ['회사ID', '회사명', '사업자등록번호', '업종', '대표전화', '요금제', '상태', '체험종료일', '이용종료일', '결제주기', '결제방식', '가입일', '폴더ID', '세금계산서 메일', '메모', '대표자명', '사업장 주소', '업태', '종목', '세금계산서 담당자'],
+  company: ['회사ID', '회사명', '사업자등록번호', '업종', '대표전화', '요금제', '상태', '체험종료일', '이용종료일', '결제주기', '결제방식', '가입일', '폴더ID', '세금계산서 메일', '메모', '대표자명', '사업장 주소', '업태', '종목', '세금계산서 담당자', '이용 제한', '제한 사유'],
   user: ['이메일', '이름', '연락처', '회사ID', '역할', '상태', '가입일', '최근 로그인', '알림 수신', '약관 동의일', '광고 수신 동의'],
   cert: ['인증ID', '회사ID', '규격', '인증번호', '인증기관', '인증일', '만료일', '다음 심사일(지정)', '심사 구분(지정)', '인증 범위', '등록일', '수정일', '단계(cert/build)', '목표 인증 심사일', '상시 인원', '사업장', '현재 문서 수준'],
   apply: ['신청ID', '회사ID', '인증ID', '심사연도', '구분', '상태', '신청 내용(JSON)', '작성일', '수정일', '작성자', '확정 심사일', 'ST&T 메모', '심사비(원, 인증기관 청구)', '납부 안내(인증기관 계좌 등)', '납부 기한', '납부 상태', '세금계산서(인증기관 발행)', '인증기관(ST&T 지정)'],
@@ -69,6 +69,21 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function fail_(msg) { const e = new Error(msg); e.userMsg = msg; throw e; }
 
+// 동종업체 배제(2026-12-24 대표님 지시 "컨설턴트라는 단어가 들어간 자체가 안 된다")
+// RIVAL_NAME: 회사명에 있으면 가입 불가, 이미 가입한 회사도 자동 이용 제한(관리자가 '예외 허용'하면 풀림)
+// RIVAL_IND: 업종에만 있으면 'ST&T 확인 중'으로 두고 관리자가 승인 또는 이용 제한
+const RIVAL_NAME = /컨설턴트|컨설팅|consult|인증원|인증센터|인증기관|심사원|심사기관|certification|경영지도|품질경영원|행정사/i;
+const RIVAL_IND = /컨설팅|컨설턴트|consult|인증 ?대행|인증 ?심사|경영 ?지도|경영 ?자문|행정사/i;
+// 확인 중인 회사가 쓸 수 있는 요청(회사 정보 보기·고치기, 로그아웃)
+const REVIEW_OK = { 'me': 1, 'auth.logout': 1, 'company.save': 1, 'profile.save': 1, 'log.list': 1 };
+function limitOf_(co) {
+  if (!co) return '';
+  const v = String(co[20] || '');
+  if (v === '허용') return '';
+  if (v) return v;
+  return RIVAL_NAME.test(String(co[1] || '')) ? '제한' : '';
+}
+
 function route_(q) {
   const a = String(q.action || '');
   if (a === 'auth.start') return authStart_(q);
@@ -76,6 +91,13 @@ function route_(q) {
   if (a === 'auth.signup') return authSignup_(q);
   const me = session_(q.token);
   if (!me) return { ok: false, auth: false, message: '로그인이 만료되었습니다. 다시 로그인해 주세요.' };
+  const lim = me.admin ? '' : limitOf_(me.co);
+  if (lim === '제한') {
+    if (a === 'auth.logout') return logout_(me, q);
+    return { ok: a === 'me', limit: '제한', blocked: true, user: { email: me.email, name: me.name }, company: { name: me.co[1] },
+      message: '이 회사 계정은 이용이 제한되었습니다. 문의: ' + CARE.TEL + ' · contact@stnt.co.kr' };
+  }
+  if (lim === '확인' && !REVIEW_OK[a]) return { ok: false, limit: '확인', message: '가입 확인 중입니다. ST&T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드리면 바로 이용할 수 있습니다.' };
   const map = {
     'me': meGet_, 'auth.logout': logout_, 'apply.tax': applyTax_, 'company.save': companySave_, 'profile.save': profileSave_,
     'member.invite': memberInvite_, 'member.remove': memberRemove_, 'member.approve': memberApprove_, 'member.owner': memberOwner_,
@@ -85,7 +107,7 @@ function route_(q) {
     'pack.save': packSave_, 'log.list': logList_,
     'apply.save': applySave_, 'apply.list': applyList_, 'doc.make': docMake_, 'doc.request': docRequest_, 'admin.apply': adminApply_, 'apply.paid': applyPaid_,
     'plan.request': planRequest_, 'pay.billing': payBilling_,
-    'admin.list': adminList_, 'admin.plan': adminPlan_,
+    'admin.list': adminList_, 'admin.plan': adminPlan_, 'admin.limit': adminLimit_,
     'care.start': careStart_, 'svc.request': svcRequest_, 'admin.svc': adminSvc_, 'svc.book': svcBook_
   };
   if (!map[a]) return { ok: false, message: '알 수 없는 요청입니다.' };
@@ -190,10 +212,13 @@ function authSignup_(q) {
   if (!name || !company) return { ok: false, message: '이름과 회사명을 입력해 주세요.' };
   if (biz.length !== 10) return { ok: false, message: '사업자등록번호 10자리를 확인해 주세요.' };
   if (!q.agreeTerms || !q.agreePrivacy) return { ok: false, message: '이용약관과 개인정보 수집·이용에 동의해 주세요.' };
+  if (!q.agreeBiz) return { ok: false, message: '인증·경영 컨설팅업, 인증·심사기관이 아님을 확인해 주세요.' };
+  if (RIVAL_NAME.test(company)) return { ok: false, message: '인증·경영 컨설팅, 인증·심사기관은 가입할 수 없습니다(이용약관 제3조 ③). 착오라면 ' + CARE.TEL + '로 문의해 주세요.' };
   return lock_(function () {
     if (rows_('user').some(function (r) { return String(r[0]).toLowerCase() === email && r[5] !== '삭제'; })) return { ok: false, message: '이미 가입된 이메일입니다. 로그인해 주세요.' };
     // 같은 사업자등록번호 회사가 이미 있으면 새 회사를 만들지 않고 그 회사에 가입 신청(회사 관리자 승인 후 사용)
     const same = biz && rows_('company').filter(function (r) { return String(r[2]).replace(/[^0-9]/g, '') === biz; })[0];
+    if (same && limitOf_(same) === '제한') return { ok: false, message: '이 사업자등록번호로는 가입할 수 없습니다. 문의: ' + CARE.TEL };
     if (same) {
       append_('user', [email, name, str_(q.phone, 20), same[0], 'member', '승인 대기', now_(), '', 'Y', now_(), q.agreeMkt ? 'Y' : 'N']);
       log_(same[0], email, '가입 신청', name, '');
@@ -206,11 +231,14 @@ function authSignup_(q) {
     }
     const cid = 'C' + Utilities.formatDate(now_(), 'Asia/Seoul', 'yyMMdd') + rand_().slice(0, 6).toUpperCase();
         const folder = DriveApp.getFolderById(props_().getProperty('ROOT_FOLDER_ID')).createFolder(cid + '_' + company.replace(/[\\/:*?"<>|]/g, ''));
-    append_('company', [cid, company, biz ? biz.replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3') : '', str_(q.industry, 60), str_(q.tel, 20), 'free', '회원', '', '', '', '', now_(), folder.getId(), email, '', '', '', '', '', '']);
+    const rival = RIVAL_IND.test(str_(q.industry, 60));
+    append_('company', [cid, company, biz ? biz.replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3') : '', str_(q.industry, 60), str_(q.tel, 20), 'free', '회원', '', '', '', '', now_(), folder.getId(), email, '', '', '', '', '', '',
+      rival ? '확인' : '', rival ? '자동 표시: 업종에 컨설팅·인증 관련 말 포함' : '']);
     append_('user', [email, name, str_(q.phone, 20), cid, 'owner', '사용', now_(), now_(), 'Y', now_(), q.agreeMkt ? 'Y' : 'N']);
     log_(cid, email, '가입', company, '무료 회원');
     c.remove('signup_' + str_(q.ticket, 80));
-    notifyAdmin_('[인증 케어] 신규 가입: ' + company, '<p>' + esc_(company) + ' / ' + esc_(name) + ' / ' + esc_(email) + ' / ' + esc_(str_(q.phone, 20)) + '</p><p>무료 회원 가입(인증 케어는 시작 전)</p>');
+    notifyAdmin_('[인증 케어] 신규 가입' + (rival ? '(동종업 확인 필요)' : '') + ': ' + company, '<p>' + esc_(company) + ' / ' + esc_(name) + ' / ' + esc_(email) + ' / ' + esc_(str_(q.phone, 20)) + '</p><p>사업자등록번호 ' + esc_(biz) + ' · 업종 ' + esc_(str_(q.industry, 60)) + '</p>' +
+      (rival ? '<p><b>업종에 컨설팅·인증 관련 말이 있어 "가입 확인 중"으로 두었습니다.</b> 회사 정보만 볼 수 있고 인증 케어·서비스 신청은 막혀 있습니다. 마이페이지 관리자 탭 "가입 회사"에서 <b>승인</b> 또는 <b>이용 제한</b>을 눌러 주세요.</p>' : '<p>무료 회원 가입(인증 케어는 시작 전)</p>'));
     return { ok: true, token: newSession_(email) };
   });
 }
@@ -284,7 +312,7 @@ function meGet_(me) {
   return {
     ok: true,
     user: { email: me.email, name: me.name, phone: me.phone, role: me.role, admin: me.admin, notify: me.userRow[8] !== 'N' },
-    company: { id: co[0], name: co[1], bizNo: co[2], industry: co[3], tel: co[4], taxEmail: co[13], joined: ymd_(co[11]), ceo: co[15], addr: co[16], bizType: co[17], bizItem: co[18], taxContact: co[19] },
+    company: { id: co[0], name: co[1], bizNo: co[2], industry: co[3], tel: co[4], taxEmail: co[13], joined: ymd_(co[11]), ceo: co[15], addr: co[16], bizType: co[17], bizItem: co[18], taxContact: co[19], limit: me.admin ? '' : limitOf_(co) },
     plan: plan_(co), used: used,
     members: users.map(function (r) { return { email: r[0], name: r[1], role: r[4], status: r[5], last: ymd_(r[7]) }; }),
     certs: certs, inputs: inputs,
@@ -870,7 +898,7 @@ function adminList_(me) {
     companies: rows_('company').map(function (r) {
       const own = users.filter(function (u) { return u[3] === r[0] && u[4] === 'owner'; })[0];
       return { id: r[0], name: r[1], bizNo: r[2], plan: r[5], status: r[6], trialEnd: ymd_(r[7]), end: ymd_(r[8]), cycle: r[9], method: r[10], joined: ymd_(r[11]),
-        owner: own ? own[1] + ' ' + own[0] : '', taxEmail: r[13], ceo: r[15], addr: r[16], bizType: r[17], bizItem: r[18], taxContact: r[19], certs: certs.filter(function (c) { return c[1] === r[0]; }).map(function (c) { return c[2]; }).join(', ') };
+        owner: own ? own[1] + ' ' + own[0] : '', taxEmail: r[13], ceo: r[15], addr: r[16], bizType: r[17], bizItem: r[18], taxContact: r[19], industry: r[3], limit: limitOf_(r), limitSet: r[20] || '', limitWhy: r[21] || (limitOf_(r) === '제한' && !r[20] ? '자동: 회사명에 컨설턴트·컨설팅 등 포함' : ''), certs: certs.filter(function (c) { return c[1] === r[0]; }).map(function (c) { return c[2]; }).join(', ') };
     }),
     requests: pays.filter(function (p) { return p[6] === '신청'; }).map(function (p) { return { at: ymd_(p[0]), cid: p[1], plan: p[2], cycle: p[3], amount: p[4], row: p._row }; }),
     svcs: rows_('svc').filter(function (r) { return r[6] !== '완료' || ymd_(r[8]) >= ymd_(new Date(Date.now() - 30 * 864e5)); }).map(function (r) { const o = svcObj_(r); o.cid = r[1]; o.by = r[4]; return o; }),
@@ -890,6 +918,27 @@ function adminPlan_(me, q) {
       if (q.payRow) setCell_('pay', +q.payRow, 7, '완료');
     }
     log_(r[0], me.email, '관리자 요금제 변경', q.plan || '', q.op || '연장');
+    return { ok: true };
+  });
+}
+
+// 동종업체 이용 제한·해제·가입 승인 (2026-12-24 대표님 지시). 자료는 지우지 않고 로그인 후 화면만 막습니다.
+function adminLimit_(me, q) {
+  if (!me.admin) return { ok: false, message: '관리자만 할 수 있습니다.' };
+  const op = { block: '제한', review: '확인', clear: '', allow: '허용' }[q.op];
+  if (op == null) return { ok: false, message: '알 수 없는 작업입니다.' };
+  return lock_(function () {
+    const r = rows_('company').filter(function (x) { return x[0] === q.cid; })[0];
+    if (!r) return { ok: false, message: '회사를 찾지 못했습니다.' };
+    if (r[0] === me.cid) return { ok: false, message: 'ST&T 회사 계정은 제한할 수 없습니다.' };
+    const before = limitOf_(r), why = str_(q.why, 300) || (op === '제한' ? '동종업(인증·경영 컨설팅 등) 이용 제한' : op === '허용' ? '관리자 예외 허용' : op === '' ? '관리자 승인' : '관리자 확인 요청');
+    setCell_('company', r._row, 21, op); setCell_('company', r._row, 22, why + ' · ' + me.email + ' · ' + ymd_(now_()));
+    log_(r[0], me.email, '관리자 이용 상태 변경', op || '정상', why);
+    if (before && !limitOf_(Object.assign(r.slice(), { 20: op }))) { // 확인 중 → 승인되면 가입자에게 알림
+      rows_('user').filter(function (u) { return u[3] === r[0] && u[5] === '사용'; }).forEach(function (u) {
+        mail_(u[0], '[ST&T] 마이페이지 가입 확인이 끝났습니다', '<p>' + esc_(r[1]) + '의 가입 확인이 끝났습니다. 이제 ISO 인증 케어와 서비스 상담·견적 신청을 이용할 수 있습니다.</p><p><a href="' + site_() + 'my/">마이페이지 열기</a></p>');
+      });
+    }
     return { ok: true };
   });
 }

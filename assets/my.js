@@ -50,12 +50,20 @@
     var shown = false, c = !keep && !DEMO ? meCached() : null;
     if (c) { ME = c; shown = true; route(); }
     return (meP || call('me')).then(function (r) {
+      if (r && r.limit === '제한') { meCache(null); return limitedView(r); }
       if (!r || !r.ok) { meCache(null); if (r && r.auth === false) return; loginView(); if (r && r.message) toast(r.message, 1); return; }
       var same = shown && JSON.stringify(r) === JSON.stringify(c);
       ME = r; if (!DEMO) meCache(r); memberLead();
       if (same) return;
       if (!keep && !shown) route(); else render();
     });
+  }
+  // 이용 제한된 회사: 자료는 보관, 화면은 안내만
+  function limitedView(r) {
+    ME = null; headerLogin(true); document.title = '마이페이지 | ST&T';
+    root.innerHTML = '<div class="my-pad my-limited"><h1 class="my-h1">이용이 제한된 계정입니다</h1><p class="my-muted">' + h((r.company || {}).name || '') + ' 계정은 이용약관 제3조 ③에 따라 마이페이지 이용이 제한되었습니다. 착오라고 생각되시면 아래로 문의해 주세요.</p>' +
+      '<p>' + h(r.message || '') + '</p><button class="btn btn-line-d" type="button" id="limOut">로그아웃</button></div>';
+    $('#limOut').addEventListener('click', function () { call('auth.logout').then(logoutLocal, logoutLocal); });
   }
   function logoutLocal() { TOKEN = ''; ME = null; meCache(null); try { localStorage.removeItem(TK); } catch (e) { /* 무시 */ } headerLogin(false); location.hash = ''; loginView(); }
   // 상단 메뉴 '로그인'을 로그인 상태에서는 '로그아웃'으로 바꿈
@@ -132,6 +140,7 @@
       '<div class="my-agree"><label class="my-agree-all"><input type="checkbox" id="agAll"> <span><b>전체 동의</b></span></label>' +
       '<label><input type="checkbox" name="agreeTerms" required' + (v.agreeTerms ? ' checked' : '') + '> <span>[필수] <a href="' + R + 'terms/" target="_blank">이용약관</a> 동의</span></label>' +
       '<label><input type="checkbox" name="agreePrivacy" required' + (v.agreePrivacy ? ' checked' : '') + '> <span>[필수] 개인정보 수집·이용 동의 (이메일·이름·연락처·회사 정보, 탈퇴 시까지 보관) <a href="' + R + 'privacy/#care" target="_blank">자세히</a></span></label>' +
+      '<label><input type="checkbox" name="agreeBiz" required' + (v.agreeBiz ? ' checked' : '') + '> <span>[필수] 우리 회사는 인증·경영 컨설팅업, 인증·심사기관이 아닙니다 (<a href="' + R + 'terms/#rival" target="_blank">약관 제3조 ③</a>)</span></label>' +
       '<label><input type="checkbox" name="agreeMkt"' + (v.agreeMkt ? ' checked' : '') + '> <span>[선택] 인증·규제 소식과 상담 안내 메일 수신</span></label></div>' +
       '<button class="btn btn-y btn-block" type="submit">이메일 인증번호 받기</button></form>' +
       '<p class="my-switch">이미 회원이신가요? <button type="button" class="btn-text" data-amode="login">로그인</button></p>';
@@ -144,7 +153,7 @@
       e.preventDefault(); var btn = $('button[type=submit]', f);
       if (String(f.bizNo.value).replace(/[^0-9]/g, '').length !== 10) return toast('사업자등록번호 10자리를 확인해 주세요.', 1);
       JOIN = { email: f.email.value.trim(), name: f.name.value.trim(), phone: f.phone.value.trim(), company: f.company.value.trim(), bizNo: f.bizNo.value.trim(), industry: f.industry.value.trim(),
-        agreeTerms: f.agreeTerms.checked, agreePrivacy: f.agreePrivacy.checked, agreeMkt: f.agreeMkt.checked };
+        agreeTerms: f.agreeTerms.checked, agreePrivacy: f.agreePrivacy.checked, agreeBiz: f.agreeBiz.checked, agreeMkt: f.agreeMkt.checked };
       busy(btn, 1, '보내는 중…');
       call('auth.start', { email: JOIN.email }).then(function (r) { busy(btn, 0); if (r && r.ok) stepCode(JOIN.email, 'signup'); else toast((r && r.message) || '보내지 못했습니다.', 1); });
     });
@@ -226,6 +235,7 @@
     else if (v === 'plan') html = planView();
     else if (v === 'admin' && ME.user.admin) html = '<h1 class="my-h1">관리자</h1><div id="adminBox">불러오는 중…</div>';
     else { html = hubView(); bk = 'home'; }
+    if (ME.company && ME.company.limit === '확인') html = '<div class="my-warn my-review" role="status"><b>가입 확인 중입니다.</b> ST&amp;T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드립니다. 그 전에는 회사 정보만 보고 고칠 수 있고, 인증 케어와 서비스 신청은 확인 후 열립니다.</div>' + html;
     root.innerHTML = shell(html);
     document.title = '마이페이지 | ST&T';
     $$('[data-logout]').forEach(function (b) { b.addEventListener('click', function () { call('auth.logout').then(logoutLocal, logoutLocal); }); });
@@ -762,8 +772,11 @@
       var popts = SCHEMA.plans.map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + '</option>'; }).join('');
       b.innerHTML = '<div class="my-card"><h2 class="my-h2">결제 신청 <small>' + r.requests.length + '건</small></h2>' + (r.requests.length ? '<table class="my-stat"><thead><tr><th>신청일</th><th>회사</th><th>요금제</th><th>금액</th><th></th></tr></thead><tbody>' +
         r.requests.map(function (q) { var co = r.companies.filter(function (c) { return c.id === q.cid; })[0] || {}; return '<tr><td>' + h(q.at) + '</td><td>' + h(co.name) + '</td><td>' + h(q.plan) + ' ' + (q.cycle === 'year' ? '연간' : '월간') + '</td><td>' + won(q.amount) + '원</td><td><button class="btn btn-sm btn-navy" data-ok="' + h(q.cid) + '" data-plan="' + h(q.plan) + '" data-cycle="' + h(q.cycle) + '" data-row="' + q.row + '">입금 확인·켜기</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="my-muted">대기 중인 신청이 없습니다.</p>') + '</div>' +
-        '<div class="my-card"><h2 class="my-h2">가입 회사 <small>' + r.companies.length + '곳</small></h2><div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>회사</th><th>관리자</th><th>규격</th><th>요금제·상태</th><th>기간</th><th>변경</th></tr></thead><tbody>' +
-        r.companies.map(function (c) { return '<tr><td>' + h(c.name) + '<br><small>' + h(c.bizNo) + ' · 가입 ' + h(c.joined) + '</small></td><td>' + h(c.owner) + '</td><td>' + h(c.certs) + '</td><td>' + h(c.plan) + ' · ' + h(c.status) + '</td><td>' + h(c.plan === 'trial' ? '체험 ' + c.trialEnd : c.plan === 'free' ? '무료 회원' : c.end) + '</td>' +
+        '<div class="my-card"><h2 class="my-h2">가입 회사 <small>' + r.companies.length + '곳</small></h2><div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>회사</th><th>이용 상태(동종업 확인)</th><th>관리자</th><th>규격</th><th>요금제·상태</th><th>기간</th><th>변경</th></tr></thead><tbody>' +
+        r.companies.slice().sort(function (a, b2) { var o = { '확인': 0, '제한': 2 }; return (o[a.limit] == null ? 1 : o[a.limit]) - (o[b2.limit] == null ? 1 : o[b2.limit]); }).map(function (c) { return '<tr' + (c.limit === '확인' ? ' class="my-tr-warn"' : '') + '><td>' + h(c.name) + '<br><small>' + h(c.bizNo) + ' · ' + h(c.industry || '업종 미입력') + ' · 가입 ' + h(c.joined) + '</small></td>' +
+          '<td>' + (c.limit === '제한' ? '<b class="my-no">이용 제한</b>' : c.limit === '확인' ? '<b class="my-no">가입 확인 중</b>' : '<span class="my-ok">정상</span>') + (c.limitWhy ? '<br><small>' + h(c.limitWhy) + '</small>' : '') + '<br>' +
+            (c.limit === '확인' ? '<button class="btn btn-sm btn-navy" data-lim="clear" data-cid="' + h(c.id) + '">승인</button> ' : '') +
+            (c.limit === '제한' ? '<button class="btn btn-sm btn-line-d" data-lim="' + (c.limitSet === '제한' ? 'clear' : 'allow') + '" data-cid="' + h(c.id) + '">' + (c.limitSet === '제한' ? '제한 해제' : '예외 허용') + '</button>' : '<button class="btn btn-sm btn-line-d" data-lim="block" data-cid="' + h(c.id) + '">이용 제한</button>') + '</td><td>' + h(c.owner) + '</td><td>' + h(c.certs) + '</td><td>' + h(c.plan) + ' · ' + h(c.status) + '</td><td>' + h(c.plan === 'trial' ? '체험 ' + c.trialEnd : c.plan === 'free' ? '무료 회원' : c.end) + '</td>' +
           '<td><select data-p="' + h(c.id) + '">' + popts + '</select> <select data-cy="' + h(c.id) + '"><option value="year">연간</option><option value="month">월간</option></select> <button class="btn btn-sm btn-navy" data-set="' + h(c.id) + '">연장</button> <button class="btn-text" data-stop="' + h(c.id) + '">정지</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
       var sst = ((SCHEMA.hub || {}).status || []), svcN = function (id) { var x = ((SCHEMA.hub || {}).services || []).filter(function (s) { return s.id === id; })[0]; return x ? x.name : id; };
       b.insertAdjacentHTML('afterbegin', '<div class="my-card"><h2 class="my-h2">서비스 상담·견적 신청 <small>' + (r.svcs || []).length + '건</small></h2><p class="my-muted">마이페이지 홈에서 들어온 컨설팅 신청입니다. 상태와 안내 문구를 저장하면 고객 화면과 메일(신청자)에 반영됩니다.</p>' +
@@ -796,6 +809,11 @@
       var act = function (o) { call('admin.plan', o).then(function (x) { toast(x && x.ok ? '반영했습니다.' : (x && x.message) || '실패', !(x && x.ok)); bind.admin(); }); };
       $$('[data-ok]', b).forEach(function (x) { x.addEventListener('click', function () { act({ cid: x.dataset.ok, plan: x.dataset.plan, cycle: x.dataset.cycle, payRow: x.dataset.row }); }); });
       $$('[data-set]', b).forEach(function (x) { x.addEventListener('click', function () { var id = x.dataset.set; act({ cid: id, plan: $('[data-p="' + id + '"]', b).value, cycle: $('[data-cy="' + id + '"]', b).value }); }); });
+      $$('[data-lim]', b).forEach(function (x) { x.addEventListener('click', function () {
+        var op = x.dataset.lim, co = r.companies.filter(function (c) { return c.id === x.dataset.cid; })[0] || {}, why = '';
+        if (op === 'block') { why = window.prompt(co.name + ' 이용을 제한합니다. 자료는 지우지 않고, 이 회사 구성원은 로그인해도 안내 화면만 봅니다.\n사유(관리자만 봄):', '동종업(인증·경영 컨설팅)'); if (why === null) return; }
+        call('admin.limit', { cid: x.dataset.cid, op: op, why: why }).then(function (rr) { toast(rr && rr.ok ? '반영했습니다.' : (rr && rr.message) || '실패', !(rr && rr.ok)); bind.admin(); });
+      }); });
       $$('[data-stop]', b).forEach(function (x) { x.addEventListener('click', function () { if (window.confirm('이 회사 이용을 정지할까요?')) act({ cid: x.dataset.stop, op: 'stop' }); }); });
     });
   };
@@ -1195,7 +1213,8 @@
     }
     function newCo(email, f) {
       var cid = id('C');
-      db.cos[cid] = { id: cid, name: f.company, bizNo: f.bizNo || '', industry: f.industry || '', tel: '', taxEmail: email, plan: 'free', status: '회원', trialEnd: '', end: '', joined: CareCalc.iso(new Date()) };
+      var rv = /컨설팅|컨설턴트|consult|인증 ?대행|인증 ?심사|경영 ?지도|경영 ?자문|행정사/i.test(f.industry || '');
+      db.cos[cid] = { id: cid, name: f.company, bizNo: f.bizNo || '', industry: f.industry || '', tel: '', taxEmail: email, plan: 'free', status: '회원', trialEnd: '', end: '', joined: CareCalc.iso(new Date()), limit: rv ? '확인' : '', limitWhy: rv ? '자동 표시: 업종에 컨설팅·인증 관련 말 포함' : '' };
       db.users[email] = { email: email, name: f.name, phone: f.phone || '', cid: cid, role: 'owner', status: '사용', last: CareCalc.iso(new Date()), notify: true };
       log(cid, email, '가입', f.company, '무료 회원');
       var t = id('T'); db.sessions[t] = email; S(); return t;
@@ -1231,14 +1250,18 @@
       }
       if (a === 'auth.signup') {
         if (!q.name || !q.company) return { ok: false, message: '이름과 회사명을 입력해 주세요.' };
-        if (!q.agreeTerms || !q.agreePrivacy) return { ok: false, message: '필수 동의에 체크해 주세요.' };
+        if (!q.agreeTerms || !q.agreePrivacy || !q.agreeBiz) return { ok: false, message: '필수 동의에 체크해 주세요.' };
+        if (/컨설턴트|컨설팅|consult|인증원|인증센터|인증기관|심사원|심사기관|certification|경영지도|품질경영원|행정사/i.test(q.company)) return { ok: false, message: '인증·경영 컨설팅, 인증·심사기관은 가입할 수 없습니다(이용약관 제3조 ③).' };
         var bz = String(q.bizNo || '').replace(/[^0-9]/g, ''), sameCo = bz && Object.keys(db.cos).map(function (k) { return db.cos[k]; }).filter(function (x) { return String(x.bizNo || '').replace(/[^0-9]/g, '') === bz; })[0];
         if (sameCo) { var em2 = q.ticket.slice(5); db.users[em2] = { email: em2, name: q.name, phone: q.phone || '', cid: sameCo.id, role: 'member', status: '승인 대기', last: '', notify: true }; log(sameCo.id, em2, '가입 신청', q.name); S(); return { ok: true, pending: true, company: sameCo.name }; }
         return { ok: true, token: newCo(q.ticket.slice(5), q) };
       }
       var email = db.sessions[q.token], u = email && db.users[email];
       if (!u) return { ok: false, auth: false, message: '다시 로그인해 주세요.' };
-      var co = db.cos[u.cid], cid = co.id, p = plan(co), mine = function (arr) { return arr.filter(function (x) { return x.cid === cid; }); };
+      var co = db.cos[u.cid];
+      if (co.limit === '제한' && a !== 'auth.logout') return { ok: a === 'me', limit: '제한', company: { name: co.name }, message: '이 회사 계정은 이용이 제한되었습니다(체험 화면).' };
+      if (co.limit === '확인' && !/^(me|auth\.logout|company\.save|profile\.save|log\.list|admin\.)/.test(a)) return { ok: false, limit: '확인', message: '가입 확인 중입니다. ST&T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드리면 바로 이용할 수 있습니다.' };
+      var cid = co.id, p = plan(co), mine = function (arr) { return arr.filter(function (x) { return x.cid === cid; }); };
       var needActive = function () { return p.active ? null : { ok: false, message: '이용 기간이 끝났습니다. 요금제를 선택해 주세요.' }; };
       var used = mine(db.files).reduce(function (s, f) { return s + f.size; }, 0), r;
       switch (a) {
@@ -1350,7 +1373,11 @@
         case 'admin.list':
           return { ok: true, requests: db.pays.filter(function (x) { return x.st === '신청'; }),
             applies: (db.applies || []).filter(function (x) { return ['작성 중', '취소'].indexOf(x.status) < 0 && (x.status !== '심사 완료' || (x.fee && !/^수령 확인/.test(x.tax || ''))); }).map(function (x) { var c3 = db.certs.filter(function (k) { return k.id === x.certId; })[0]; return Object.assign({ std: c3 ? c3.std : '' }, x); }),
-            svcs: (db.svcs || []).filter(function (x) { return x.status !== '완료'; }), companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', taxEmail: c2.taxEmail, ceo: c2.ceo, addr: c2.addr, bizType: c2.bizType, bizItem: c2.bizItem, taxContact: c2.taxContact, certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
+            svcs: (db.svcs || []).filter(function (x) { return x.status !== '완료'; }), companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', taxEmail: c2.taxEmail, ceo: c2.ceo, addr: c2.addr, bizType: c2.bizType, bizItem: c2.bizItem, taxContact: c2.taxContact, industry: c2.industry, limit: c2.limit || '', limitSet: c2.limit || '', limitWhy: c2.limitWhy || '', certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
+        case 'admin.limit':
+          var lc = db.cos[q.cid]; if (!lc) return { ok: false, message: '회사를 찾지 못했습니다.' };
+          if (lc.id === cid) return { ok: false, message: 'ST&T 회사 계정은 제한할 수 없습니다.' };
+          lc.limit = { block: '제한', review: '확인', clear: '', allow: '' }[q.op] || ''; lc.limitWhy = (q.why || (lc.limit ? '' : '관리자 승인')) + ' · ' + CareCalc.iso(new Date()); S(); return { ok: true };
         case 'admin.plan':
           var tc = db.cos[q.cid]; if (!tc) return { ok: false, message: '회사 없음' };
           if (q.op === 'stop') tc.status = '정지';
