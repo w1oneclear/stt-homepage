@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-28",
  "site": "https://stnt.co.kr/",
  "events": [
   {
@@ -25,18 +25,6 @@
    "path": "diagnosis/#rc-eu-cpnp",
    "src": "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-product-notification-portal_en",
    "url": "https://stnt.co.kr/diagnosis/#rc-eu-cpnp"
-  },
-  {
-   "d": "2026-12-24",
-   "title": "[부산] 2026년 중소기업 ISO 인증 지원사업: 신청 마감",
-   "name": "[부산] 2026년 중소기업 ISO 인증 지원사업",
-   "what": "신청 마감",
-   "region": "국내",
-   "kind": "prog",
-   "desc": "부산 소재 중소기업·소상공인의 ISO 9001(품질), 14001(환경), 45001(안전보건) 인증 취득과 인증 심사원 양성과정 교육을 지원합니다. 이메일로 신청합니다.",
-   "path": "notices/#busan-iso-2026",
-   "src": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118467",
-   "url": "https://stnt.co.kr/notices/#busan-iso-2026"
   },
   {
    "d": "2026-12-29",
@@ -97,6 +85,18 @@
    "path": "diagnosis/#rc-cbam",
    "src": "https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en",
    "url": "https://stnt.co.kr/diagnosis/#rc-cbam"
+  },
+  {
+   "d": "2027-01-03",
+   "title": "EU CBAM 전환기간 보고 포털 2027년 1월 4일 폐쇄: 과거 분기 보고서는 1월 3일까지 내려받기: 보고서 내려받기 권고 기한",
+   "name": "EU CBAM 전환기간 보고 포털 2027년 1월 4일 폐쇄: 과거 분기 보고서는 1월 3일까지 내려받기",
+   "what": "보고서 내려받기 권고 기한",
+   "region": "EU",
+   "kind": "notice",
+   "desc": "CBAM 전환기간(2023년 10월~2025년 12월) 분기 보고에 쓰던 보고 포털이 2027년 1월 4일 문을 닫습니다. 집행위는 신고자에게 지난 분기 보고서를 1월 3일까지 내려받아 보관하라고 권고했으며, 폐쇄 후에는 각국 담당 기관을 통해서만 자료를 받을 수 있습니다. 신고인 승인·배출량 신고·인증서 업무는 기존 CBAM 등록부에서 계속됩니다.",
+   "path": "notices/#cbam-transitional-portal-close",
+   "src": "https://gmk.center/en/news/european-commission-to-close-cbam-transitional-period-reporting-portal-on-january-4-2027/",
+   "url": "https://stnt.co.kr/notices/#cbam-transitional-portal-close"
   },
   {
    "d": "2027-01-05",
@@ -193,6 +193,18 @@
    "path": "diagnosis/#rc-eudr",
    "src": "https://environment.ec.europa.eu/topics/forests/eu-deforestation-regulation-eudr_en",
    "url": "https://stnt.co.kr/diagnosis/#rc-eudr"
+  },
+  {
+   "d": "2027-07-10",
+   "title": "미·중 무역 휴전 2027년 7월 10일까지 6개월 연장: 중국 희토류 추가 수출통제 유예도 연장: 휴전 만료",
+   "name": "미·중 무역 휴전 2027년 7월 10일까지 6개월 연장: 중국 희토류 추가 수출통제 유예도 연장",
+   "what": "휴전 만료",
+   "region": "중국",
+   "kind": "notice",
+   "desc": "미국(12월 23일)과 중국 상무부(12월 24일)가 2027년 1월 10일 끝날 예정이던 무역 휴전을 7월 10일까지 6개월 연장한다고 밝혔습니다. 이에 따라 중국이 2025년 10월 발표한 희토류·배터리 소재·0.1% 역외 적용 규정 등 추가 수출통제의 유예도 7월 10일까지 이어집니다. 다만 2025년 4월부터 시행 중인 7개 중·중희토류 수출허가제는 그대로이며, 양국의 세부 시행 공고는 추후 발표됩니다.",
+   "path": "notices/#us-cn-truce-2027-07",
+   "src": "https://abcnews.com/US/wireStory/trump-administration-us-china-agreed-extend-trade-truce-139154848",
+   "url": "https://stnt.co.kr/notices/#us-cn-truce-2027-07"
   },
   {
    "d": "2027-08-18",
@@ -305,6 +317,24 @@
  ],
  "notices": [
   {
+   "id": "us-cn-truce-2027-07",
+   "type": "notice",
+   "title": "미·중 무역 휴전 2027년 7월 10일까지 6개월 연장: 중국 희토류 추가 수출통제 유예도 연장",
+   "summary": "미국(12월 23일)과 중국 상무부(12월 24일)가 2027년 1월 10일 끝날 예정이던 무역 휴전을 7월 10일까지 6개월 연장한다고 밝혔습니다. 이에 따라 중국이 2025년 10월 발표한 희토류·배터리 소재·0.1% 역외 적용 규정 등 추가 수출통제의 유예도 7월 10일까지 이어집니다. 다만 2025년 4월부터 시행 중인 7개 중·중희토류 수출허가제는 그대로이며, 양국의 세부 시행 공고는 추후 발표됩니다.",
+   "date": "2026-12-24",
+   "deadline": "2027-07-10",
+   "url": "https://stnt.co.kr/notices/#us-cn-truce-2027-07"
+  },
+  {
+   "id": "cbam-transitional-portal-close",
+   "type": "notice",
+   "title": "EU CBAM 전환기간 보고 포털 2027년 1월 4일 폐쇄: 과거 분기 보고서는 1월 3일까지 내려받기",
+   "summary": "CBAM 전환기간(2023년 10월~2025년 12월) 분기 보고에 쓰던 보고 포털이 2027년 1월 4일 문을 닫습니다. 집행위는 신고자에게 지난 분기 보고서를 1월 3일까지 내려받아 보관하라고 권고했으며, 폐쇄 후에는 각국 담당 기관을 통해서만 자료를 받을 수 있습니다. 신고인 승인·배출량 신고·인증서 업무는 기존 CBAM 등록부에서 계속됩니다.",
+   "date": "2026-12-23",
+   "deadline": "2027-01-03",
+   "url": "https://stnt.co.kr/notices/#cbam-transitional-portal-close"
+  },
+  {
    "id": "us-cbp-foreign-ior-ctpat",
    "type": "notice",
    "title": "미국 CBP, 외국 수입자(IOR) 통관에 CTPAT 요건 적용: 2027년 1월 5일 시행",
@@ -397,10 +427,10 @@
   {
    "id": "cn-critical-minerals-suspension",
    "type": "notice",
-   "title": "중국 희토류·갈륨·게르마늄 수출통제 유예 연장, 2027년 1월 만료",
-   "summary": "중국 상무부가 공고 2026년 제59호로 미국향 갈륨·게르마늄·안티모니·초경질 소재의 수출 원칙적 불허 조항(2024년 제46호 공고 제2항) 유예를 2027년 1월 27일까지 연장했습니다. 2025년 10월 발표한 희토류 추가 수출통제(제55~58호, 제61·62호 공고) 유예는 2027년 1월 10일까지입니다. 유예는 폐지가 아니어서 수출허가 절차는 그대로이며, 사마륨·디스프로슘·터븀 등 7개 희토류 수출허가제도 계속 시행 중입니다.",
+   "title": "중국, 미국향 갈륨·게르마늄·안티모니 수출 불허 조항 유예 1월 27일 만료",
+   "summary": "중국 상무부가 공고 2026년 제59호로 미국향 갈륨·게르마늄·안티모니·초경질 소재의 수출 원칙적 불허 조항(2024년 제46호 공고 제2항) 유예를 2027년 1월 27일까지 연장했습니다. 2025년 10월 발표한 희토류 추가 수출통제(제55~58호, 제61·62호 공고) 유예는 12월 미·중 휴전 연장으로 2027년 7월 10일까지 이어질 예정입니다. 유예는 폐지가 아니어서 수출허가 절차는 그대로이며, 사마륨·디스프로슘·터븀 등 7개 희토류 수출허가제도 계속 시행 중입니다.",
    "date": "2026-11-24",
-   "deadline": "2027-01-10",
+   "deadline": "2027-01-27",
    "url": "https://stnt.co.kr/notices/#cn-critical-minerals-suspension"
   },
   {
@@ -420,15 +450,6 @@
    "date": "2026-10-29",
    "deadline": "",
    "url": "https://stnt.co.kr/notices/#us-uflpa-entity-2026-10"
-  },
-  {
-   "id": "busan-iso-2026",
-   "type": "program",
-   "title": "[부산] 2026년 중소기업 ISO 인증 지원사업",
-   "summary": "부산 소재 중소기업·소상공인의 ISO 9001(품질), 14001(환경), 45001(안전보건) 인증 취득과 인증 심사원 양성과정 교육을 지원합니다. 이메일로 신청합니다.",
-   "date": "2026-02-12",
-   "deadline": "2026-12-24",
-   "url": "https://stnt.co.kr/notices/#busan-iso-2026"
   },
   {
    "id": "keco-cbam-consulting-2026-2",
