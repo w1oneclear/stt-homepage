@@ -332,7 +332,7 @@ function meGet_(me) {
   const used = rows_('file').filter(function (r) { return r[1] === me.cid; }).reduce(function (a, r) { return a + (+r[6] || 0); }, 0);
   return {
     ok: true,
-    user: { email: me.email, name: me.name, phone: me.phone, role: me.role, admin: me.admin, notify: me.userRow[8] !== 'N' },
+    user: { email: me.email, name: me.name, phone: me.phone, role: me.role, admin: me.admin, notify: me.userRow[8] !== 'N', mkt: me.userRow[10] === 'Y' },
     company: { id: co[0], name: co[1], bizNo: co[2], industry: co[3], tel: co[4], taxEmail: co[13], joined: ymd_(co[11]), ceo: co[15], addr: co[16], bizType: co[17], bizItem: co[18], taxContact: co[19], limit: me.admin ? '' : limitOf_(co), limitSet: String(co[20] || ''), bizUp: !!co[22] },
     plan: plan_(co), used: used,
     members: users.map(function (r) { return { email: r[0], name: r[1], role: r[4], status: r[5], last: ymd_(r[7]) }; }),
@@ -370,6 +370,7 @@ function profileSave_(me, q) {
     setCell_('user', me.userRow._row, 2, str_(q.name, 40) || me.name);
     setCell_('user', me.userRow._row, 3, str_(q.phone, 20));
     setCell_('user', me.userRow._row, 9, q.notify ? 'Y' : 'N');
+    if (q.mkt != null) setCell_('user', me.userRow._row, 11, q.mkt ? 'Y' : 'N'); // 소식·상담 안내(광고) 수신 동의
     return { ok: true };
   });
 }
@@ -1032,7 +1033,8 @@ function dailyCare() {
   rows_('input').forEach(function (r) { inputs[r[0] + '|' + r[1] + '|' + r[2]] = safeJSON_(r[3]); });
   const marks = [];
   rows_('company').forEach(function (co) {
-    const p = plan_(co), to = users.filter(function (u) { return u[3] === co[0] && u[5] === '사용' && u[8] !== 'N'; }).map(function (u) { return u[0]; });
+    const p = plan_(co), rcpt = users.filter(function (u) { return u[3] === co[0] && u[5] === '사용' && u[8] !== 'N'; });
+    const to = rcpt.map(function (u) { return u[0]; }), mkt = {}; rcpt.forEach(function (u) { mkt[u[0]] = u[10] === 'Y'; }); // 광고 수신 동의(가입 시 선택)
     if (!to.length || limitOf_(co) === '제한') return;
     const items = [];
     if (co[5] === 'trial') {
@@ -1085,7 +1087,9 @@ function dailyCare() {
       try {
         mail_(email, '[ST&T 인증 케어] ' + co[1] + ' 인증 관리 알림 ' + items.length + '건',
           '<p>' + esc_(co[1]) + (p.active ? '의 절차서 기준 할 일과 심사 일정을 알려 드립니다.' : '의 심사·인증서 만료 일정을 알려 드립니다.') + '</p><ul>' + items.join('') + '</ul>' +
-          (p.active ? '' : '<p>ISO 인증 케어 이용 기간이 끝나 절차서 기준 할 일 안내는 멈춰 있습니다. 심사 준비를 이어서 하시려면 마이페이지에서 요금제를 선택하시거나 ST&amp;T 상담(' + CARE.TEL + ')을 이용해 주세요. 심사 일정 알림은 무료로 계속 보내 드립니다.</p>') +
+          // 이용 종료 회사의 요금제·상담 안내는 광고성 정보로 볼 수 있어 광고 수신 동의 회원에게만(정보통신망법 제50조)
+          (p.active ? '' : '<p>ISO 인증 케어 이용 기간이 끝나 절차서 기준 할 일 안내는 멈춰 있고, 심사 일정 알림만 무료로 계속 보내 드립니다.</p>' +
+            (mkt[email] ? '<p>(광고) 심사 준비를 이어서 하시려면 마이페이지에서 요금제를 선택하시거나 ST&amp;T 상담(' + CARE.TEL + ')을 이용해 주세요. 광고성 안내를 그만 받으시려면 마이페이지 내 정보에서 소식·상담 안내 메일 수신을 해제해 주세요.</p>' : '')) +
           '<p><a href="' + site_() + 'my/" style="display:inline-block;background:#141421;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">마이페이지에서 입력하기</a></p>' +
           '<p style="color:#7a7c8c;font-size:12px">알림을 끄려면 마이페이지 &gt; 내 정보에서 "알림 메일 받기"를 해제하세요.</p>');
       } catch (e) { console.error(e); }

@@ -690,7 +690,8 @@
       '<label>세금계산서 담당자(이름·연락처)<input name="taxContact" maxlength="80" placeholder="예: 재무팀 김회계 02-000-0000" value="' + h(co.taxContact) + '"' + dis + '></label>' +
       (own ? '<button class="btn btn-navy" type="submit">저장</button>' : '') + '</form>' +
       '<form id="fMe" class="my-card my-form"><h2 class="my-h2">내 정보</h2><p class="my-muted">' + h(ME.user.email) + '</p><label>이름<input name="name" value="' + h(ME.user.name) + '"></label><label>휴대폰<input name="phone" value="' + h(ME.user.phone) + '"></label>' +
-      '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
+      '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label>' +
+      '<label class="my-check"><input type="checkbox" name="mkt"' + (ME.user.mkt ? ' checked' : '') + '> 인증·규제 소식과 상담 안내 메일 받기(광고성 정보, 선택)</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
       '<div class="my-card"><h2 class="my-h2">구성원 <small>' + ME.members.length + ' / ' + (ME.plan.users > 90 ? '무제한' : ME.plan.users + '명') + '</small></h2><p class="my-muted">담당자마다 본인 이메일로 로그인합니다. 초대하거나, 담당자가 같은 사업자등록번호로 가입 신청하면 승인해 주세요. 퇴사자는 삭제하면 바로 로그인이 막히고, 올린 자료와 이력은 회사에 그대로 남습니다. 회사 관리자가 바뀌면 "관리자 넘기기"를 써 주세요.</p>' +
       '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>상태</th><th>최근 로그인</th><th></th></tr></thead><tbody>' + ME.members.map(function (m) {
         return '<tr><td>' + h(m.email) + '</td><td>' + h(m.name) + '</td><td>' + (m.role === 'owner' ? '회사 관리자' : '구성원') + '</td><td>' + h(m.status) + '</td><td>' + h(m.last || '-') + '</td><td>' + (own && m.status === '승인 대기' ? '<button type="button" class="btn btn-sm btn-navy" data-appr="' + h(m.email) + '">승인</button> <button type="button" class="btn-text" data-rej="' + h(m.email) + '">거절</button>' :
@@ -702,7 +703,7 @@
     var f = $('#fCo');
     f.addEventListener('submit', function (e) { e.preventDefault(); call('company.save', { name: f.name.value, bizNo: f.bizNo.value, tel: f.tel.value, industry: f.industry.value, taxEmail: f.taxEmail.value, ceo: f.ceo.value, addr: f.addr.value, bizType: f.bizType.value, bizItem: f.bizItem.value, taxContact: f.taxContact.value }).then(done); });
     var m = $('#fMe');
-    m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked }).then(done); });
+    m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked, mkt: m.mkt.checked }).then(done); });
     if ($('#fInv')) $('#fInv').addEventListener('submit', function (e) { e.preventDefault(); var t = this; call('member.invite', { email: t.email.value, name: t.name.value }).then(done); });
     $$('[data-appr]').forEach(function (b) { b.addEventListener('click', function () { call('member.approve', { email: b.dataset.appr, ok: true }).then(done); }); });
     $$('[data-rej]').forEach(function (b) { b.addEventListener('click', function () { if (window.confirm(b.dataset.rej + ' 가입 신청을 거절할까요?')) call('member.approve', { email: b.dataset.rej, ok: false }).then(done); }); });
@@ -1279,7 +1280,7 @@
       switch (a) {
         case 'me':
           var inputs = {}; Object.keys(db.inputs).forEach(function (k) { if (mine(db.certs).some(function (c) { return k.indexOf(c.id + '|') === 0; })) inputs[k] = db.inputs[k]; });
-          return { ok: true, user: { email: u.email, name: u.name, phone: u.phone, role: u.role, admin: u.role === 'owner', notify: u.notify }, company: co, plan: p, used: used,
+          return { ok: true, user: { email: u.email, name: u.name, phone: u.phone, role: u.role, admin: u.role === 'owner', notify: u.notify, mkt: !!u.mkt }, company: co, plan: p, used: used,
             members: Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) { return x.cid === cid && x.status !== '삭제'; }), certs: mine(db.certs), inputs: inputs, svcs: mine(db.svcs || []), card: false };
         case 'care.start':
           if (!p.free) return { ok: true, already: true };
@@ -1311,7 +1312,7 @@
           log(cid, email, '간이계약 동의·착수 예약', sb.items || sb.svc); S(); return { ok: true };
         case 'auth.logout': delete db.sessions[q.token]; S(); return { ok: true };
         case 'company.save': ['name', 'bizNo', 'tel', 'industry', 'taxEmail', 'ceo', 'addr', 'bizType', 'bizItem', 'taxContact'].forEach(function (k) { co[k] = q[k] || co[k]; }); log(cid, email, '회사 정보 수정'); S(); return { ok: true };
-        case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; S(); return { ok: true };
+        case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; u.mkt = !!q.mkt; S(); return { ok: true };
         case 'member.invite':
           if (db.users[q.email]) return { ok: false, message: '이미 등록된 이메일입니다.' };
           db.users[q.email] = { email: q.email, name: q.name, cid: cid, role: 'member', status: '초대', last: '', notify: true }; log(cid, email, '구성원 초대', q.email); S(); return { ok: true };
