@@ -48,16 +48,18 @@
   }
   function load(keep, meP) {
     var shown = false, c = !keep && !DEMO ? meCached() : null;
-    if (c) { ME = c; shown = true; route(); }
+    if (c) { ME = c; applyKb(c); shown = true; route(); }
     return (meP || call('me')).then(function (r) {
       if (r && r.limit === '제한') { meCache(null); return limitedView(r); }
       if (!r || !r.ok) { meCache(null); if (r && r.auth === false) return; loginView(); if (r && r.message) toast(r.message, 1); return; }
       var same = shown && JSON.stringify(r) === JSON.stringify(c);
-      ME = r; if (!DEMO) meCache(r); memberLead();
+      ME = r; applyKb(r); if (!DEMO) meCache(r); memberLead();
       if (same) return;
       if (!keep && !shown) route(); else render();
     });
   }
+  // 절차서별 가이드(왜·어떻게·예시)는 공개 파일에 없고, 로그인한 체험·유료 회원에게 서버가 내려줌
+  function applyKb(r) { if (r && r.kb && r.kb.guide && SCHEMA) SCHEMA.guide = r.kb.guide; }
   // 이용 제한된 회사: 자료는 보관, 화면은 안내만
   function limitedView(r) {
     ME = null; headerLogin(true); document.title = '마이페이지 | ST&T';
@@ -192,7 +194,7 @@
       }
       TOKEN = r.token; try { localStorage.setItem(TK, TOKEN); } catch (er) { /* 무시 */ }
       if (new URLSearchParams(location.search).get('care')) {
-        return call('care.start', {}).then(function () { toast('가입을 마치고 ISO 인증 케어 14일 무료 체험을 시작했습니다.'); location.hash = '#/care'; load(); });
+        toast('가입을 마쳤습니다. 사업자등록증을 올리면 ISO 인증 케어 체험이 시작됩니다.'); location.hash = '#/care'; return load();
       }
       toast('가입을 마쳤습니다. 마이페이지 홈에서 필요한 서비스를 골라 보세요.'); location.hash = '#/home'; load();
     });
@@ -235,7 +237,9 @@
     else if (v === 'plan') html = planView();
     else if (v === 'admin' && ME.user.admin) html = '<h1 class="my-h1">관리자</h1><div id="adminBox">불러오는 중…</div>';
     else { html = hubView(); bk = 'home'; }
-    if (ME.company && ME.company.limit === '확인') html = '<div class="my-warn my-review" role="status"><b>가입 확인 중입니다.</b> ST&amp;T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드립니다. 그 전에는 회사 정보만 보고 고칠 수 있고, 인증 케어와 서비스 신청은 확인 후 열립니다.</div>' + html;
+    if (ME.company && ME.company.limit === '확인') html = '<div class="my-warn my-review" role="status">' + (ME.company.bizUp
+      ? '<b>사업자등록증 확인 중입니다.</b> ST&amp;T가 영업일 1일 이내에 업태·종목을 확인한 뒤 메일로 알려 드립니다. 그 전에는 회사 정보만 보고 고칠 수 있습니다.'
+      : '<b>업종 확인이 필요합니다.</b> 회사명이나 업종에 컨설팅·인증 관련 말이 있어 확인 후 열어 드립니다. <a href="#/care">ISO 인증 케어</a>에서 사업자등록증을 올리시면 업태·종목을 확인해 바로 시작됩니다.') + '</div>' + html;
     root.innerHTML = shell(html);
     document.title = '마이페이지 | ST&T';
     $$('[data-logout]').forEach(function (b) { b.addEventListener('click', function () { call('auth.logout').then(logoutLocal, logoutLocal); }); });
@@ -686,7 +690,8 @@
       '<label>세금계산서 담당자(이름·연락처)<input name="taxContact" maxlength="80" placeholder="예: 재무팀 김회계 02-000-0000" value="' + h(co.taxContact) + '"' + dis + '></label>' +
       (own ? '<button class="btn btn-navy" type="submit">저장</button>' : '') + '</form>' +
       '<form id="fMe" class="my-card my-form"><h2 class="my-h2">내 정보</h2><p class="my-muted">' + h(ME.user.email) + '</p><label>이름<input name="name" value="' + h(ME.user.name) + '"></label><label>휴대폰<input name="phone" value="' + h(ME.user.phone) + '"></label>' +
-      '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
+      '<label class="my-check"><input type="checkbox" name="notify"' + (ME.user.notify ? ' checked' : '') + '> 할 일·심사 일정 알림 메일 받기</label>' +
+      '<label class="my-check"><input type="checkbox" name="mkt"' + (ME.user.mkt ? ' checked' : '') + '> 인증·규제 소식과 상담 안내 메일 받기(광고성 정보, 선택)</label><button class="btn btn-navy" type="submit">저장</button></form></div>' +
       '<div class="my-card"><h2 class="my-h2">구성원 <small>' + ME.members.length + ' / ' + (ME.plan.users > 90 ? '무제한' : ME.plan.users + '명') + '</small></h2><p class="my-muted">담당자마다 본인 이메일로 로그인합니다. 초대하거나, 담당자가 같은 사업자등록번호로 가입 신청하면 승인해 주세요. 퇴사자는 삭제하면 바로 로그인이 막히고, 올린 자료와 이력은 회사에 그대로 남습니다. 회사 관리자가 바뀌면 "관리자 넘기기"를 써 주세요.</p>' +
       '<div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>이메일</th><th>이름</th><th>역할</th><th>상태</th><th>최근 로그인</th><th></th></tr></thead><tbody>' + ME.members.map(function (m) {
         return '<tr><td>' + h(m.email) + '</td><td>' + h(m.name) + '</td><td>' + (m.role === 'owner' ? '회사 관리자' : '구성원') + '</td><td>' + h(m.status) + '</td><td>' + h(m.last || '-') + '</td><td>' + (own && m.status === '승인 대기' ? '<button type="button" class="btn btn-sm btn-navy" data-appr="' + h(m.email) + '">승인</button> <button type="button" class="btn-text" data-rej="' + h(m.email) + '">거절</button>' :
@@ -698,7 +703,7 @@
     var f = $('#fCo');
     f.addEventListener('submit', function (e) { e.preventDefault(); call('company.save', { name: f.name.value, bizNo: f.bizNo.value, tel: f.tel.value, industry: f.industry.value, taxEmail: f.taxEmail.value, ceo: f.ceo.value, addr: f.addr.value, bizType: f.bizType.value, bizItem: f.bizItem.value, taxContact: f.taxContact.value }).then(done); });
     var m = $('#fMe');
-    m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked }).then(done); });
+    m.addEventListener('submit', function (e) { e.preventDefault(); call('profile.save', { name: m.name.value, phone: m.phone.value, notify: m.notify.checked, mkt: m.mkt.checked }).then(done); });
     if ($('#fInv')) $('#fInv').addEventListener('submit', function (e) { e.preventDefault(); var t = this; call('member.invite', { email: t.email.value, name: t.name.value }).then(done); });
     $$('[data-appr]').forEach(function (b) { b.addEventListener('click', function () { call('member.approve', { email: b.dataset.appr, ok: true }).then(done); }); });
     $$('[data-rej]').forEach(function (b) { b.addEventListener('click', function () { if (window.confirm(b.dataset.rej + ' 가입 신청을 거절할까요?')) call('member.approve', { email: b.dataset.rej, ok: false }).then(done); }); });
@@ -770,12 +775,13 @@
     call('admin.list', {}).then(function (r) {
       var b = $('#adminBox'); if (!r || !r.ok) { b.textContent = (r && r.message) || '불러오지 못했습니다.'; return; }
       var popts = SCHEMA.plans.map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + '</option>'; }).join('');
-      b.innerHTML = '<div class="my-card"><h2 class="my-h2">결제 신청 <small>' + r.requests.length + '건</small></h2>' + (r.requests.length ? '<table class="my-stat"><thead><tr><th>신청일</th><th>회사</th><th>요금제</th><th>금액</th><th></th></tr></thead><tbody>' +
+      b.innerHTML = '<p class="my-muted my-sm">서버(Apps Script) 버전: <b>' + h(r.apiVer || '이전 버전(2026-12-30 만료일 알림 전)') + '</b></p><div class="my-card"><h2 class="my-h2">결제 신청 <small>' + r.requests.length + '건</small></h2>' + (r.requests.length ? '<table class="my-stat"><thead><tr><th>신청일</th><th>회사</th><th>요금제</th><th>금액</th><th></th></tr></thead><tbody>' +
         r.requests.map(function (q) { var co = r.companies.filter(function (c) { return c.id === q.cid; })[0] || {}; return '<tr><td>' + h(q.at) + '</td><td>' + h(co.name) + '</td><td>' + h(q.plan) + ' ' + (q.cycle === 'year' ? '연간' : '월간') + '</td><td>' + won(q.amount) + '원</td><td><button class="btn btn-sm btn-navy" data-ok="' + h(q.cid) + '" data-plan="' + h(q.plan) + '" data-cycle="' + h(q.cycle) + '" data-row="' + q.row + '">입금 확인·켜기</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="my-muted">대기 중인 신청이 없습니다.</p>') + '</div>' +
         '<div class="my-card"><h2 class="my-h2">가입 회사 <small>' + r.companies.length + '곳</small></h2><div class="my-tbl-wrap"><table class="my-stat"><thead><tr><th>회사</th><th>이용 상태(동종업 확인)</th><th>관리자</th><th>규격</th><th>요금제·상태</th><th>기간</th><th>변경</th></tr></thead><tbody>' +
         r.companies.slice().sort(function (a, b2) { var o = { '확인': 0, '제한': 2 }; return (o[a.limit] == null ? 1 : o[a.limit]) - (o[b2.limit] == null ? 1 : o[b2.limit]); }).map(function (c) { return '<tr' + (c.limit === '확인' ? ' class="my-tr-warn"' : '') + '><td>' + h(c.name) + '<br><small>' + h(c.bizNo) + ' · ' + h(c.industry || '업종 미입력') + ' · 가입 ' + h(c.joined) + '</small></td>' +
           '<td>' + (c.limit === '제한' ? '<b class="my-no">이용 제한</b>' : c.limit === '확인' ? '<b class="my-no">가입 확인 중</b>' : '<span class="my-ok">정상</span>') + (c.limitWhy ? '<br><small>' + h(c.limitWhy) + '</small>' : '') + '<br>' +
-            (c.limit === '확인' ? '<button class="btn btn-sm btn-navy" data-lim="clear" data-cid="' + h(c.id) + '">승인</button> ' : '') +
+            (c.bizFile ? '<small>등록증: ' + h(c.bizText || '') + ' <a href="' + h(c.bizFile) + '" target="_blank" rel="noopener">보기</a></small><br>' : '') +
+            (c.limit === '확인' ? '<button class="btn btn-sm btn-navy" data-lim="allow" data-cid="' + h(c.id) + '">승인' + (c.bizFile && c.plan === 'free' ? '(체험 시작)' : '') + '</button> ' : '') +
             (c.limit === '제한' ? '<button class="btn btn-sm btn-line-d" data-lim="' + (c.limitSet === '제한' ? 'clear' : 'allow') + '" data-cid="' + h(c.id) + '">' + (c.limitSet === '제한' ? '제한 해제' : '예외 허용') + '</button>' : '<button class="btn btn-sm btn-line-d" data-lim="block" data-cid="' + h(c.id) + '">이용 제한</button>') + '</td><td>' + h(c.owner) + '</td><td>' + h(c.certs) + '</td><td>' + h(c.plan) + ' · ' + h(c.status) + '</td><td>' + h(c.plan === 'trial' ? '체험 ' + c.trialEnd : c.plan === 'free' ? '무료 회원' : c.end) + '</td>' +
           '<td><select data-p="' + h(c.id) + '">' + popts + '</select> <select data-cy="' + h(c.id) + '"><option value="year">연간</option><option value="month">월간</option></select> <button class="btn btn-sm btn-navy" data-set="' + h(c.id) + '">연장</button> <button class="btn-text" data-stop="' + h(c.id) + '">정지</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
       var sst = ((SCHEMA.hub || {}).status || []), svcN = function (id) { var x = ((SCHEMA.hub || {}).services || []).filter(function (s) { return s.id === id; })[0]; return x ? x.name : id; };
@@ -1162,7 +1168,7 @@
     var box = $('#hubNews');
     var paint = function () { if (box && HUB) box.innerHTML = newsHtml(HUB); };
     if (HUB) paint(); else fetch((CFG.root || '../') + 'calendar.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { HUB = d; paint(); }, function () { if (box) box.innerHTML = '<p class="my-muted">소식을 불러오지 못했습니다.</p>'; });
-    var cs = $('#careStart'); if (cs) cs.addEventListener('click', function () { startCare(cs); });
+    var cs = $('#careStart'); if (cs) cs.addEventListener('click', function () { go('#/care'); });
     bind.quote();
     $$('[data-svc]').forEach(function (b) { b.addEventListener('click', function () {
       var id = b.dataset.svc, f = $('[data-svcf="' + id + '"]'), x = hubSvcs().filter(function (s) { return s.id === id; })[0];
@@ -1178,10 +1184,16 @@
     }); });
   };
   function startCare(btn, then) {
-    busy(btn, 1, '시작하는 중…');
-    call('care.start', {}).then(function (r) {
+    var fi = $('#bizFile'), file = fi && fi.files[0];
+    if (fi && !file) { toast('사업자등록증 파일을 선택해 주세요.', 1); fi.focus(); return; }
+    if (file && file.size > 10 * 1048576) return toast('파일은 10MB까지 올릴 수 있습니다.', 1);
+    busy(btn, 1, file ? '등록증 확인 중…' : '시작하는 중…');
+    var send = function (o) { return call('care.start', o); };
+    var p = file ? new Promise(function (ok) { var rd = new FileReader(); rd.onload = function () { ok({ name: file.name, mime: file.type, b64: String(rd.result).split(',')[1] || '' }); }; rd.readAsDataURL(file); }).then(send) : send({});
+    p.then(function (r) {
       busy(btn, 0);
       if (!r || !r.ok) return toast((r && r.message) || '시작하지 못했습니다.', 1);
+      if (r.review) { toast(r.message); return load(1).then(function () { go('#/home'); }); }
       toast('ISO 인증 케어 14일 무료 체험을 시작했습니다. 보유 인증을 등록하거나 신규 구축을 시작하세요.');
       load(1).then(function () { go(then || '#/care'); });
     });
@@ -1189,6 +1201,8 @@
   function careStartView() {
     return '<h1 class="my-h1">ISO 인증 케어</h1><div class="my-empty"><h2>14일 무료 체험으로 시작하세요</h2>' +
       '<p>ISO 인증이 있는 회사는 사후심사·갱신심사 준비를, 아직 없는 회사는 절차서 구축부터 요구사항 실행까지 할 일을 하나씩 안내합니다. 회사가 기록과 실행 자료를 올리면 그 해 심사 대응 자료가 표준 양식으로 묶입니다. 체험 후 자동 결제는 없습니다.</p>' +
+      (ME.company && ME.company.limitSet === '허용' ? '' : '<div class="my-bizup"><label><b>사업자등록증</b> (PDF·사진, 필수)<input type="file" id="bizFile" accept="application/pdf,image/*"></label>' +
+        '<p class="my-hint">업태·종목을 확인하는 데만 씁니다. 인증·경영 컨설팅업, 인증·심사기관은 이용할 수 없습니다(<a href="' + (CFG.root || '../') + 'terms/#rival" target="_blank">약관 제3조 ③</a>). 대부분 바로 시작되고, 확인이 필요한 경우 영업일 1일 이내에 열어 드립니다.</p></div>') +
       '<button class="btn btn-y" type="button" id="careStart2">14일 무료 체험 시작</button> <a class="btn-text" href="' + (CFG.root || '../') + 'care/" target="_blank" rel="noopener">서비스·요금 보기</a></div>';
   }
   bind.carestart = function () { var b = $('#careStart2'); if (b) b.addEventListener('click', function () { startCare(b, location.hash.indexOf('cert-new') > -1 ? location.hash : '#/care'); }); };
@@ -1213,8 +1227,8 @@
     }
     function newCo(email, f) {
       var cid = id('C');
-      var rv = /컨설팅|컨설턴트|consult|인증 ?대행|인증 ?심사|경영 ?지도|경영 ?자문|행정사/i.test(f.industry || '');
-      db.cos[cid] = { id: cid, name: f.company, bizNo: f.bizNo || '', industry: f.industry || '', tel: '', taxEmail: email, plan: 'free', status: '회원', trialEnd: '', end: '', joined: CareCalc.iso(new Date()), limit: rv ? '확인' : '', limitWhy: rv ? '자동 표시: 업종에 컨설팅·인증 관련 말 포함' : '' };
+      var rv = /컨설팅|컨설턴트|consult|인증 ?대행|인증 ?심사|경영 ?지도|경영 ?자문|행정사/i.test(f.industry || '') || /컨설턴트|컨설팅|consult|인증원|인증센터|인증기관|심사원|심사기관|certification|경영지도|품질경영원|행정사/i.test(f.company || '');
+      db.cos[cid] = { id: cid, name: f.company, bizNo: f.bizNo || '', industry: f.industry || '', tel: '', taxEmail: email, plan: 'free', status: '회원', trialEnd: '', end: '', joined: CareCalc.iso(new Date()), limit: rv ? '확인' : '', limitWhy: rv ? '자동 표시: 회사명·업종에 컨설팅·인증 관련 말 포함' : '' };
       db.users[email] = { email: email, name: f.name, phone: f.phone || '', cid: cid, role: 'owner', status: '사용', last: CareCalc.iso(new Date()), notify: true };
       log(cid, email, '가입', f.company, '무료 회원');
       var t = id('T'); db.sessions[t] = email; S(); return t;
@@ -1251,7 +1265,6 @@
       if (a === 'auth.signup') {
         if (!q.name || !q.company) return { ok: false, message: '이름과 회사명을 입력해 주세요.' };
         if (!q.agreeTerms || !q.agreePrivacy || !q.agreeBiz) return { ok: false, message: '필수 동의에 체크해 주세요.' };
-        if (/컨설턴트|컨설팅|consult|인증원|인증센터|인증기관|심사원|심사기관|certification|경영지도|품질경영원|행정사/i.test(q.company)) return { ok: false, message: '인증·경영 컨설팅, 인증·심사기관은 가입할 수 없습니다(이용약관 제3조 ③).' };
         var bz = String(q.bizNo || '').replace(/[^0-9]/g, ''), sameCo = bz && Object.keys(db.cos).map(function (k) { return db.cos[k]; }).filter(function (x) { return String(x.bizNo || '').replace(/[^0-9]/g, '') === bz; })[0];
         if (sameCo) { var em2 = q.ticket.slice(5); db.users[em2] = { email: em2, name: q.name, phone: q.phone || '', cid: sameCo.id, role: 'member', status: '승인 대기', last: '', notify: true }; log(sameCo.id, em2, '가입 신청', q.name); S(); return { ok: true, pending: true, company: sameCo.name }; }
         return { ok: true, token: newCo(q.ticket.slice(5), q) };
@@ -1260,17 +1273,21 @@
       if (!u) return { ok: false, auth: false, message: '다시 로그인해 주세요.' };
       var co = db.cos[u.cid];
       if (co.limit === '제한' && a !== 'auth.logout') return { ok: a === 'me', limit: '제한', company: { name: co.name }, message: '이 회사 계정은 이용이 제한되었습니다(체험 화면).' };
-      if (co.limit === '확인' && !/^(me|auth\.logout|company\.save|profile\.save|log\.list|admin\.)/.test(a)) return { ok: false, limit: '확인', message: '가입 확인 중입니다. ST&T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드리면 바로 이용할 수 있습니다.' };
+      if (co.limit === '확인' && !/^(me|auth\.logout|care\.start|company\.save|profile\.save|log\.list|admin\.)/.test(a)) return { ok: false, limit: '확인', message: '가입 확인 중입니다. ST&T가 영업일 1일 이내에 확인한 뒤 메일로 알려 드리면 바로 이용할 수 있습니다.' };
       var cid = co.id, p = plan(co), mine = function (arr) { return arr.filter(function (x) { return x.cid === cid; }); };
       var needActive = function () { return p.active ? null : { ok: false, message: '이용 기간이 끝났습니다. 요금제를 선택해 주세요.' }; };
       var used = mine(db.files).reduce(function (s, f) { return s + f.size; }, 0), r;
       switch (a) {
         case 'me':
           var inputs = {}; Object.keys(db.inputs).forEach(function (k) { if (mine(db.certs).some(function (c) { return k.indexOf(c.id + '|') === 0; })) inputs[k] = db.inputs[k]; });
-          return { ok: true, user: { email: u.email, name: u.name, phone: u.phone, role: u.role, admin: u.role === 'owner', notify: u.notify }, company: co, plan: p, used: used,
+          return { ok: true, user: { email: u.email, name: u.name, phone: u.phone, role: u.role, admin: u.role === 'owner', notify: u.notify, mkt: !!u.mkt }, company: co, plan: p, used: used,
             members: Object.keys(db.users).map(function (k) { return db.users[k]; }).filter(function (x) { return x.cid === cid && x.status !== '삭제'; }), certs: mine(db.certs), inputs: inputs, svcs: mine(db.svcs || []), card: false };
         case 'care.start':
           if (!p.free) return { ok: true, already: true };
+          if (co.limit !== '허용' && !q.b64) return { ok: false, needBiz: true, message: '사업자등록증(PDF·사진)을 올려 주세요.' };
+          if (q.b64) co.bizUp = true;
+          if (/컨설팅|consult|인증/i.test(q.name || '')) { co.limit = '확인'; co.limitWhy = '등록증 업태·종목에 컨설팅·인증 관련 말(체험 화면: 파일 이름으로 흉내)'; co.bizFile = '#'; co.bizText = '업태 서비스 종목 경영컨설팅(예시)'; S(); return { ok: true, review: true, message: '사업자등록증을 받았습니다. ST&T가 영업일 1일 이내에 확인한 뒤 체험을 열어 드립니다.' }; }
+          if (co.limit === '확인') { co.limit = '허용'; co.limitWhy = '사업자등록증 업태·종목 판독 통과'; }
           co.plan = 'trial'; co.status = '체험'; co.trialEnd = CareCalc.iso(CareCalc.addD(new Date(), SCHEMA.trialDays)); log(cid, email, '인증 케어 시작', '무료 체험 ' + SCHEMA.trialDays + '일'); S(); return { ok: true, trialEnd: co.trialEnd };
         case 'svc.request':
           var sv = (SCHEMA.hub.services || []).filter(function (x) { return x.id === q.svc; })[0];
@@ -1295,7 +1312,7 @@
           log(cid, email, '간이계약 동의·착수 예약', sb.items || sb.svc); S(); return { ok: true };
         case 'auth.logout': delete db.sessions[q.token]; S(); return { ok: true };
         case 'company.save': ['name', 'bizNo', 'tel', 'industry', 'taxEmail', 'ceo', 'addr', 'bizType', 'bizItem', 'taxContact'].forEach(function (k) { co[k] = q[k] || co[k]; }); log(cid, email, '회사 정보 수정'); S(); return { ok: true };
-        case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; S(); return { ok: true };
+        case 'profile.save': u.name = q.name || u.name; u.phone = q.phone; u.notify = !!q.notify; u.mkt = !!q.mkt; S(); return { ok: true };
         case 'member.invite':
           if (db.users[q.email]) return { ok: false, message: '이미 등록된 이메일입니다.' };
           db.users[q.email] = { email: q.email, name: q.name, cid: cid, role: 'member', status: '초대', last: '', notify: true }; log(cid, email, '구성원 초대', q.email); S(); return { ok: true };
@@ -1373,11 +1390,11 @@
         case 'admin.list':
           return { ok: true, requests: db.pays.filter(function (x) { return x.st === '신청'; }),
             applies: (db.applies || []).filter(function (x) { return ['작성 중', '취소'].indexOf(x.status) < 0 && (x.status !== '심사 완료' || (x.fee && !/^수령 확인/.test(x.tax || ''))); }).map(function (x) { var c3 = db.certs.filter(function (k) { return k.id === x.certId; })[0]; return Object.assign({ std: c3 ? c3.std : '' }, x); }),
-            svcs: (db.svcs || []).filter(function (x) { return x.status !== '완료'; }), companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', taxEmail: c2.taxEmail, ceo: c2.ceo, addr: c2.addr, bizType: c2.bizType, bizItem: c2.bizItem, taxContact: c2.taxContact, industry: c2.industry, limit: c2.limit || '', limitSet: c2.limit || '', limitWhy: c2.limitWhy || '', certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
+            svcs: (db.svcs || []).filter(function (x) { return x.status !== '완료'; }), companies: Object.keys(db.cos).map(function (k) { var c2 = db.cos[k]; return { id: c2.id, name: c2.name, bizNo: c2.bizNo, plan: c2.plan, status: c2.status, trialEnd: c2.trialEnd, end: c2.end, joined: c2.joined, owner: '', taxEmail: c2.taxEmail, ceo: c2.ceo, addr: c2.addr, bizType: c2.bizType, bizItem: c2.bizItem, taxContact: c2.taxContact, industry: c2.industry, limit: c2.limit === '허용' ? '' : (c2.limit || ''), limitSet: c2.limit || '', bizFile: c2.bizFile || '', bizText: c2.bizText || '', limitWhy: c2.limitWhy || '', certs: db.certs.filter(function (x) { return x.cid === k; }).map(function (x) { return x.std; }).join(', ') }; }) };
         case 'admin.limit':
           var lc = db.cos[q.cid]; if (!lc) return { ok: false, message: '회사를 찾지 못했습니다.' };
           if (lc.id === cid) return { ok: false, message: 'ST&T 회사 계정은 제한할 수 없습니다.' };
-          lc.limit = { block: '제한', review: '확인', clear: '', allow: '' }[q.op] || ''; lc.limitWhy = (q.why || (lc.limit ? '' : '관리자 승인')) + ' · ' + CareCalc.iso(new Date()); S(); return { ok: true };
+          var wasRev = lc.limit === '확인'; lc.limit = { block: '제한', review: '확인', clear: '', allow: '허용' }[q.op] || ''; if (wasRev && lc.limit === '허용' && lc.bizFile && lc.plan === 'free') { lc.plan = 'trial'; lc.status = '체험'; lc.trialEnd = CareCalc.iso(CareCalc.addD(new Date(), SCHEMA.trialDays)); } lc.limitWhy = (q.why || (lc.limit ? '' : '관리자 승인')) + ' · ' + CareCalc.iso(new Date()); S(); return { ok: true };
         case 'admin.plan':
           var tc = db.cos[q.cid]; if (!tc) return { ok: false, message: '회사 없음' };
           if (q.op === 'stop') tc.status = '정지';
