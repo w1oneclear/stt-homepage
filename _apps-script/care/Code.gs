@@ -24,7 +24,7 @@
  */
 
 const CARE = {
-  VERSION: '2026-12-24 등록증 판독', // 관리자 화면 맨 위에 표시: 새 버전 배포 확인용
+  VERSION: '2026-12-30 만료일 알림', // 관리자 화면 맨 위에 표시: 새 버전 배포 확인용
   SESSION_DAYS: 30,
   OTP_MIN: 10,
   MAX_FILE_MB: 10,
@@ -1033,7 +1033,7 @@ function dailyCare() {
   const marks = [];
   rows_('company').forEach(function (co) {
     const p = plan_(co), to = users.filter(function (u) { return u[3] === co[0] && u[5] === '사용' && u[8] !== 'N'; }).map(function (u) { return u[0]; });
-    if (!to.length) return;
+    if (!to.length || limitOf_(co) === '제한') return;
     const items = [];
     if (co[5] === 'trial') {
       const left = CareCalc.diff(CareCalc.d0(ymd_(co[7])), CareCalc.d0(ymd_(today)));
@@ -1050,15 +1050,25 @@ function dailyCare() {
         items.push('<li><b>심사비 세금계산서를 받으셨나요?</b> ' + esc_(a[4]) + ' 심사비 납부 후 14일이 지났습니다. 받으셨으면 마이페이지에서 "세금계산서 받음"을, 아직이면 "ST&amp;T에 확인 요청"을 눌러 주세요. 인증기관에 재발행을 요청해 드립니다.</li>'); marks.push(key);
       }
     });
-    if (p.active) certs.filter(function (c) { return c[1] === co[0]; }).forEach(function (c) {
+    // 심사일(90·30·7일 전)·인증서 만료일(180·90·30일 전) 알림은 체험이 끝난 회사에도 무료로 계속 보냄(2026-12-30 대표님 승인).
+    // 절차서 기준 할 일 알림은 체험·유료 이용 중(p.active)인 회사만.
+    certs.filter(function (c) { return c[1] === co[0]; }).forEach(function (c) {
       const cert = certObj_(c), na = CareCalc.nextAudit(cert, today);
-      if (!na) return;
       const std = (s.standards.filter(function (x) { return x.id === cert.std; })[0] || {}).name || cert.std;
+      if (cert.mode !== 'build' && cert.expiry) {
+        const ed = CareCalc.diff(CareCalc.d0(cert.expiry), CareCalc.d0(ymd_(today))), ek = c[0] + '|expiry|' + cert.expiry + '|' + ed;
+        if ([180, 90, 30].indexOf(ed) > -1 && !sent[ek]) {
+          items.push('<li><b>' + esc_(std) + ' 인증서 만료 D-' + ed + '</b> (' + cert.expiry + ') · 만료 전에 갱신심사를 마쳐야 인증이 끊기지 않습니다.' + (ed >= 90 ? ' 지금 갱신심사 일정을 잡을 때입니다.' : '') + '</li>');
+          marks.push(ek);
+        }
+      }
+      if (!na) return;
       const ad = CareCalc.diff(CareCalc.d0(na.date), CareCalc.d0(ymd_(today)));
       if ([90, 30, 7].indexOf(ad) > -1 && !sent[c[0] + '|audit|' + na.date + '|' + ad]) {
         items.push('<li><b>' + esc_(std) + ' ' + esc_(na.type) + ' D-' + ad + '</b> (' + na.date + (na.set ? '' : ', 예상일') + ')</li>');
         marks.push(c[0] + '|audit|' + na.date + '|' + ad);
       }
+      if (!p.active) return;
       const data = inputs[co[0] + '|' + c[0] + '|' + na.date.slice(0, 4)] || {};
       CareCalc.tasks(s, cert, data, today).forEach(function (t) {
         if (t.done) return;
@@ -1074,7 +1084,8 @@ function dailyCare() {
     to.forEach(function (email) {
       try {
         mail_(email, '[ST&T 인증 케어] ' + co[1] + ' 인증 관리 알림 ' + items.length + '건',
-          '<p>' + esc_(co[1]) + '의 절차서 기준 할 일과 심사 일정을 알려 드립니다.</p><ul>' + items.join('') + '</ul>' +
+          '<p>' + esc_(co[1]) + (p.active ? '의 절차서 기준 할 일과 심사 일정을 알려 드립니다.' : '의 심사·인증서 만료 일정을 알려 드립니다.') + '</p><ul>' + items.join('') + '</ul>' +
+          (p.active ? '' : '<p>ISO 인증 케어 이용 기간이 끝나 절차서 기준 할 일 안내는 멈춰 있습니다. 심사 준비를 이어서 하시려면 마이페이지에서 요금제를 선택하시거나 ST&amp;T 상담(' + CARE.TEL + ')을 이용해 주세요. 심사 일정 알림은 무료로 계속 보내 드립니다.</p>') +
           '<p><a href="' + site_() + 'my/" style="display:inline-block;background:#141421;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">마이페이지에서 입력하기</a></p>' +
           '<p style="color:#7a7c8c;font-size:12px">알림을 끄려면 마이페이지 &gt; 내 정보에서 "알림 메일 받기"를 해제하세요.</p>');
       } catch (e) { console.error(e); }
